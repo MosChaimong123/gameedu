@@ -61,6 +61,15 @@ export async function POST(
             return createAppErrorResponse("INVALID_PAYLOAD", "Name is required", 400);
         }
 
+        const effectiveType = String(type || "score").toLowerCase();
+        if (!["score", "standard", "checklist"].includes(effectiveType)) {
+            return createAppErrorResponse(
+                "CLASSROOM_ASSIGNMENT_TYPE_RETIRED",
+                "Create quizzes and worksheets inside a lesson",
+                400
+            );
+        }
+
         if (type === "quiz" && !quizSetId) {
             return createAppErrorResponse("INVALID_PAYLOAD", "Quiz requires a question set", 400);
         }
@@ -107,7 +116,6 @@ export async function POST(
             resolvedMaxScore = sumWorksheetMaxScore(parsedWorksheet.data);
         }
 
-        const effectiveType = String(type || "score").toLowerCase();
         let quizReviewMode: string | null | undefined;
         if (effectiveType === "quiz" && body.quizReviewMode !== undefined) {
             const parsed = parseQuizReviewModeFromRequest(body.quizReviewMode);
@@ -149,13 +157,7 @@ export async function POST(
             );
         }
 
-        const assignmentType = String(assignment.type || type || "score").toLowerCase();
-        const notifyLink =
-            assignmentType === "quiz"
-                ? (_student: { loginCode: string }) => "/student"
-                : assignmentType === "worksheet"
-                  ? (_student: { loginCode: string }) => "/student"
-                : (_student: { loginCode: string }) => "/student";
+        const notifyLink = "/student";
 
         const dueStr = assignment.deadline
             ? assignment.deadline.toLocaleString("en-US", {
@@ -169,7 +171,7 @@ export async function POST(
                 sendNotification({
                     studentId: student.id,
                     type: "ASSIGNMENT",
-                    link: notifyLink(student),
+                    link: notifyLink,
                     i18n: dueStr
                         ? {
                               titleKey: "notifNewAssignmentTitle",

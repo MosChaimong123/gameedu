@@ -251,8 +251,50 @@ describe("classroom students and assignments auth contract", () => {
     });
   });
 
-  it("returns not found when quiz assignment references another teacher's question set", async () => {
-    mockQuestionSetFindUnique.mockResolvedValueOnce(null);
+  it("continues to create score work after the lesson cutover", async () => {
+    const { POST } = await import("@/app/api/classrooms/[id]/assignments/route");
+
+    const response = await POST(
+      makeJsonRequest({ name: "Midterm score", type: "score", maxScore: 20 }),
+      makeRouteParams({ id: "class-1" })
+    );
+
+    expect(response.status).toBe(200);
+    expect(mockAssignmentCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        classId: "class-1",
+        name: "Midterm score",
+        type: "score",
+        maxScore: 20,
+      }),
+    });
+  });
+
+  it("continues to create checklist work after the lesson cutover", async () => {
+    const { POST } = await import("@/app/api/classrooms/[id]/assignments/route");
+
+    const response = await POST(
+      makeJsonRequest({
+        name: "Presentation rubric",
+        type: "checklist",
+        maxScore: 5,
+        checklists: [{ text: "Clear explanation", points: 5 }],
+      }),
+      makeRouteParams({ id: "class-1" })
+    );
+
+    expect(response.status).toBe(200);
+    expect(mockAssignmentCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        classId: "class-1",
+        name: "Presentation rubric",
+        type: "checklist",
+        checklists: [{ text: "Clear explanation", points: 5 }],
+      }),
+    });
+  });
+
+  it("rejects creating standalone quizzes after the lesson cutover", async () => {
     const { POST } = await import("@/app/api/classrooms/[id]/assignments/route");
 
     const response = await POST(
@@ -261,10 +303,27 @@ describe("classroom students and assignments auth contract", () => {
     );
 
     await expectAppErrorResponse(response, {
-      status: 404,
-      code: "NOT_FOUND",
-      message: "Not found",
+      status: 400,
+      code: "CLASSROOM_ASSIGNMENT_TYPE_RETIRED",
+      message: "Create quizzes and worksheets inside a lesson",
     });
+    expect(mockAssignmentCreate).not.toHaveBeenCalled();
+  });
+
+  it("rejects creating standalone worksheets after the lesson cutover", async () => {
+    const { POST } = await import("@/app/api/classrooms/[id]/assignments/route");
+
+    const response = await POST(
+      makeJsonRequest({ name: "Worksheet 1", type: "worksheet", worksheetData: {} }),
+      makeRouteParams({ id: "class-1" })
+    );
+
+    await expectAppErrorResponse(response, {
+      status: 400,
+      code: "CLASSROOM_ASSIGNMENT_TYPE_RETIRED",
+      message: "Create quizzes and worksheets inside a lesson",
+    });
+    expect(mockAssignmentCreate).not.toHaveBeenCalled();
   });
 
   it("returns invalid payload when assignment patch has invalid review mode", async () => {

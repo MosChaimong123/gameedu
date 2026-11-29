@@ -99,7 +99,9 @@ describe("dashboard classroom page", () => {
       highlightAssignmentId: "507f1f77bcf86cd799439011",
     });
     expect(result).toEqual({
-      defaultTab: "classroom",
+      defaultTab: "work",
+      workSection: "assignments",
+      attendanceSection: "take",
       classFocus: "assignments",
       highlightAssignmentId: "507f1f77bcf86cd799439011",
       studentLookup: null,
@@ -118,7 +120,9 @@ describe("dashboard classroom page", () => {
       studentLookup: "Alice Example",
     });
     expect(result).toEqual({
-      defaultTab: "classroom",
+      defaultTab: "students",
+      workSection: "assignments",
+      attendanceSection: "take",
       classFocus: null,
       highlightAssignmentId: null,
       studentLookup: "Alice Example",
@@ -138,7 +142,9 @@ describe("dashboard classroom page", () => {
       historyStudentId: "507f1f77bcf86cd799439012",
     });
     expect(result).toEqual({
-      defaultTab: "classroom",
+      defaultTab: "students",
+      workSection: "assignments",
+      attendanceSection: "take",
       classFocus: null,
       highlightAssignmentId: null,
       studentLookup: null,
@@ -157,7 +163,9 @@ describe("dashboard classroom page", () => {
       rewardGamePin: "  GAME-PIN-1234567890-ABCDEFGHIJKL-extra  ",
     });
     expect(result).toEqual({
-      defaultTab: "classroom",
+      defaultTab: "students",
+      workSection: "assignments",
+      attendanceSection: "take",
       classFocus: null,
       highlightAssignmentId: null,
       studentLookup: null,
@@ -177,13 +185,70 @@ describe("dashboard classroom page", () => {
       highlightAssignmentId: "bad-id",
     });
     expect(result).toEqual({
-      defaultTab: "classroom",
+      defaultTab: "overview",
+      workSection: "assignments",
+      attendanceSection: "take",
       classFocus: null,
       highlightAssignmentId: null,
       studentLookup: null,
       manageStudentId: null,
       historyStudentId: null,
       rewardGamePin: null,
+    });
+  });
+
+  it("maps legacy navigation tabs to the new classroom workspaces", async () => {
+    const { normalizeClassroomPageQuery } = await import(
+      "@/app/dashboard/classrooms/[id]/classroom-page-query"
+    );
+
+    expect(normalizeClassroomPageQuery({ tab: "lessons" })).toMatchObject({
+      defaultTab: "work",
+      workSection: "lessons",
+    });
+    expect(normalizeClassroomPageQuery({ tab: "courses" })).toMatchObject({
+      defaultTab: "work",
+      workSection: "courses",
+    });
+    expect(normalizeClassroomPageQuery({ tab: "analytics" })).toMatchObject({
+      defaultTab: "results",
+    });
+    expect(normalizeClassroomPageQuery({ tab: "classroom" })).toMatchObject({
+      defaultTab: "students",
+    });
+  });
+
+  it("lets a specific assignment deep link override a generic navigation tab", async () => {
+    const { normalizeClassroomPageQuery } = await import(
+      "@/app/dashboard/classrooms/[id]/classroom-page-query"
+    );
+
+    expect(normalizeClassroomPageQuery({
+      tab: "board",
+      highlightAssignmentId: "507f1f77bcf86cd799439011",
+    })).toMatchObject({
+      defaultTab: "work",
+      workSection: "assignments",
+      highlightAssignmentId: "507f1f77bcf86cd799439011",
+    });
+  });
+
+  it("normalizes attendance sub-workspaces", async () => {
+    const { normalizeClassroomPageQuery } = await import(
+      "@/app/dashboard/classrooms/[id]/classroom-page-query"
+    );
+
+    expect(normalizeClassroomPageQuery({ tab: "attendance", attendance: "history" })).toMatchObject({
+      defaultTab: "attendance",
+      attendanceSection: "history",
+    });
+    expect(normalizeClassroomPageQuery({ tab: "attendance", attendance: "behavior" })).toMatchObject({
+      defaultTab: "attendance",
+      attendanceSection: "behavior",
+    });
+    expect(normalizeClassroomPageQuery({ tab: "attendance", attendance: "unsupported" })).toMatchObject({
+      defaultTab: "attendance",
+      attendanceSection: "take",
     });
   });
 

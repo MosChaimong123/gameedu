@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
-import { Eye, CheckCircle2, CircleDashed, XCircle } from "lucide-react";
+import { Eye, CheckCircle2, CircleDashed, Loader2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/use-toast";
 import {
   Dialog,
   DialogContent,
@@ -51,6 +52,11 @@ type WorksheetSubmissionLike = {
   submittedAt: Date | string;
 };
 
+export type WorksheetReviewSaveResult = {
+  score: number;
+  content: string;
+};
+
 interface WorksheetSubmissionReviewDialogProps {
   classId: string;
   assignment: WorksheetAssignmentLike;
@@ -58,6 +64,11 @@ interface WorksheetSubmissionReviewDialogProps {
   submission: WorksheetSubmissionLike;
   triggerClassName?: string;
   pendingCountOverride?: number;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  onSaved?: (result: WorksheetReviewSaveResult) => void;
+  onSaveAndNext?: () => void;
+  queuePosition?: { current: number; total: number };
 }
 
 function renderAnswerValue(
@@ -208,13 +219,26 @@ export function WorksheetSubmissionReviewDialog({
   submission,
   triggerClassName,
   pendingCountOverride,
+  open: controlledOpen,
+  onOpenChange,
+  onSaved,
+  onSaveAndNext,
+  queuePosition,
 }: WorksheetSubmissionReviewDialogProps) {
   const { t, language } = useLanguage();
-  const [open, setOpen] = useState(false);
+  const { toast } = useToast();
+  const [internalOpen, setInternalOpen] = useState(false);
   const [reviewState, setReviewState] = useState<WorksheetSubmissionContent | null>(null);
   const [submissionScore, setSubmissionScore] = useState(submission.score);
   const [manualScores, setManualScores] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = (nextOpen: boolean) => {
+    if (controlledOpen === undefined) {
+      setInternalOpen(nextOpen);
+    }
+    onOpenChange?.(nextOpen);
+  };
 
   const worksheet = useMemo(
     () => parseWorksheetDataFromAssignmentPayload(assignment.quizData),
@@ -257,7 +281,7 @@ export function WorksheetSubmissionReviewDialog({
     timeStyle: "short",
   }).format(new Date(submission.submittedAt));
 
-  const saveManualReview = async () => {
+  const saveManualReview = async (): Promise<WorksheetReviewSaveResult | null> => {
     const payload = Object.fromEntries(
       Object.entries(manualScores).map(([itemId, raw]) => [itemId, Number(raw || 0)])
     );
@@ -283,9 +307,24 @@ export function WorksheetSubmissionReviewDialog({
         setReviewState(parsed);
       }
       setSubmissionScore(updated.score);
+      onSaved?.(updated);
+      return updated;
+    } catch {
+      toast({
+        title: t("worksheetReviewSaveFailedTitle"),
+        description: t("worksheetReviewSaveFailedDescription"),
+        variant: "destructive",
+      });
+      return null;
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSaveAndNext = async () => {
+    const updated = await saveManualReview();
+    if (!updated) return;
+    onSaveAndNext?.();
   };
 
   if (!worksheet || !reviewState) {
@@ -346,6 +385,11 @@ export function WorksheetSubmissionReviewDialog({
             {pendingCount > 0 ? (
               <span className="rounded-full bg-amber-100 px-3 py-1 text-amber-800">
                 {t("worksheetReviewPendingPill", { count: pendingCount })}
+              </span>
+            ) : null}
+            {queuePosition ? (
+              <span className="rounded-full bg-violet-100 px-3 py-1 text-violet-700">
+                {t("worksheetReviewQueuePosition", queuePosition)}
               </span>
             ) : null}
           </div>
@@ -520,9 +564,6 @@ export function WorksheetSubmissionReviewDialog({
                                 }
                                 className="h-10 w-28 rounded-xl border border-amber-300 bg-white px-3 text-sm font-semibold text-slate-800"
                               />
-                              <Button type="button" size="sm" onClick={saveManualReview} disabled={saving}>
-                                {saving ? t("worksheetReviewSavingAction") : t("worksheetReviewSaveAction")}
-                              </Button>
                             </div>
                           </div>
                         ) : null}
@@ -541,6 +582,20 @@ export function WorksheetSubmissionReviewDialog({
             </section>
           ))}
         </div>
+        {pendingCount > 0 ? (
+          <div className="flex flex-col-reverse gap-2 border-t border-slate-200 bg-white px-4 py-4 sm:flex-row sm:justify-end sm:px-6">
+            <Button type="button" variant="outline" onClick={() => void saveManualReview()} disabled={saving}>
+              {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              {saving ? t("worksheetReviewSavingAction") : t("worksheetReviewSaveAction")}
+            </Button>
+            {onSaveAndNext ? (
+              <Button type="button" onClick={() => void handleSaveAndNext()} disabled={saving}>
+                {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                {t("worksheetReviewSaveAndNextAction")}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
       </DialogContent>
     </Dialog>
   );

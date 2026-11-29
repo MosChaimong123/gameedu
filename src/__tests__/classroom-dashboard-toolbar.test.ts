@@ -15,6 +15,15 @@ vi.mock("@/components/ui/button", () => ({
     React.createElement("button", props, children),
 }));
 
+vi.mock("@/components/ui/dropdown-menu", () => ({
+  DropdownMenu: ({ children }: { children: React.ReactNode }) => React.createElement("div", null, children),
+  DropdownMenuTrigger: ({ children }: { children: React.ReactNode }) => React.createElement(React.Fragment, null, children),
+  DropdownMenuContent: ({ children }: { children: React.ReactNode }) => React.createElement("div", null, children),
+  DropdownMenuItem: ({ children }: { children: React.ReactNode }) => React.createElement("div", null, children),
+  DropdownMenuLabel: ({ children }: { children: React.ReactNode }) => React.createElement("div", null, children),
+  DropdownMenuSeparator: () => React.createElement("hr"),
+}));
+
 vi.mock("@/components/classroom/add-student-dialog", () => ({
   AddStudentDialog: (props: unknown) => {
     mockAddStudentDialogSpy(props);
@@ -48,19 +57,16 @@ describe("classroom dashboard toolbar", () => {
   });
 
   it("passes classroom slices into extracted toolbar dialogs", () => {
-    renderToStaticMarkup(
+    const markup = renderToStaticMarkup(
       React.createElement(ClassroomDashboardToolbar, {
         t: (key: string) => key,
         classroom: baseClassroom,
         onlineStudentIds: new Set<string>(),
         isConnected: true,
-        viewMode: "table",
         mobileToolbarOpen: true,
         isSelectMultiple: false,
         selectedStudentIds: [],
         onToggleMobileToolbar: vi.fn(),
-        onOpenAddAssignment: vi.fn(),
-        onSelectViewMode: vi.fn(),
         onOpenTimer: vi.fn(),
         onOpenRandomPicker: vi.fn(),
         onOpenGroupMaker: vi.fn(),
@@ -68,12 +74,19 @@ describe("classroom dashboard toolbar", () => {
         onOpenStudentManager: vi.fn(),
         onEnterAttendanceMode: vi.fn(),
         onToggleSelectMultiple: vi.fn(),
+        onOpenLineManager: vi.fn(),
         onOpenSettings: vi.fn(),
       })
     );
 
     expect(mockAddStudentDialogSpy).toHaveBeenCalled();
     expect((mockAddStudentDialogSpy.mock.calls[0][0] as { classId: string }).classId).toBe("class-1");
-
+    expect(markup).not.toContain("assignmentShortLabel");
+    expect(markup).toContain("classroomToolsMenu");
+    expect(markup).toContain("classroomManageMenu");
+    expect(markup).toContain("classroomManageLine");
+    expect(markup).toContain("openSettings");
+    expect(markup).not.toContain(">grid<");
+    expect(markup).not.toContain(">table<");
   });
 });

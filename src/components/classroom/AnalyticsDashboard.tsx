@@ -1,15 +1,19 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
+import Link from "next/link";
 import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend
 } from "recharts";
 import { motion } from "framer-motion";
 import {
-  TrendingUp, Users, Star, Trophy,
-  FileSpreadsheet, Loader2, BarChart3, Award,
+  TrendingUp, Star, Trophy,
+  FileSpreadsheet, Loader2, BarChart3,
   ClipboardList, CheckCircle2, AlertCircle, ChevronDown, ChevronUp,
+  BookOpenCheck, Gauge, UserRoundSearch,
+  Settings2,
+  Calculator,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/components/providers/language-provider";
@@ -20,6 +24,7 @@ import {
   normalizeAttendanceStatus,
 } from "@/lib/attendance-status";
 import { loadClassroomAnalytics, type AnalyticsData } from "@/lib/classroom-tab-loaders";
+import { AcademicGradingSettingsDialog } from "@/components/classroom/academic-grading-settings-dialog";
 
 function attendanceSegmentLabel(
   t: (key: string, params?: Record<string, string | number>) => string,
@@ -44,6 +49,7 @@ export function AnalyticsDashboard({ classId }: { classId: string }) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [expandedAssignment, setExpandedAssignment] = useState<string | null>(null);
   const [assignmentSearch, setAssignmentSearch] = useState("");
+  const [academicSettingsOpen, setAcademicSettingsOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -70,15 +76,34 @@ export function AnalyticsDashboard({ classId }: { classId: string }) {
     const studentsData = [
       [
         t("studentName"),
+        t("analyticsAcademicAverageLabel"),
+        t("academicGradeColumnLabel"),
+        t("analyticsSubmittedWorkLabel"),
+        t("analyticsMissingWorkLabel"),
+        t("analyticsBelowPassLabel"),
         t("analyticsTableBehaviorColumn"),
         t("analyticsExportEarnedSum"),
         t("analyticsExportDeductedSum"),
         t("analyticsTeacherRewardsTotalLabel"),
         t("attendance"),
       ],
-      ...data.studentStats.sort((a, b) => b.behaviorPoints - a.behaviorPoints).map(s => [
-        s.name, s.behaviorPoints, s.totalPositive, s.totalNeedsWork, s.achievementCount, s.attendance
-      ])
+      ...data.studentStats.sort((a, b) => b.behaviorPoints - a.behaviorPoints).map((student) => {
+        const academic = data.academicStudentStats.find((entry) => entry.id === student.id);
+        const weighted = data.gradePreview.students.find((entry) => entry.id === student.id);
+        return [
+          student.name,
+          data.gradePreview.status === "active" ? weighted?.weightedPercent ?? 0 : academic?.averagePercent ?? 0,
+          data.gradePreview.status === "active" ? weighted?.gradeLabel ?? "" : "",
+          academic ? `${academic.submittedCount}/${academic.totalAssignments}` : "0/0",
+          academic?.missingCount ?? 0,
+          academic?.failedCount ?? 0,
+          student.behaviorPoints,
+          student.totalPositive,
+          student.totalNeedsWork,
+          student.achievementCount,
+          student.attendance,
+        ];
+      })
     ];
     const csv = studentsData.map((row) => row.map(csvCell).join(",")).join("\r\n");
     const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" });
@@ -90,8 +115,33 @@ export function AnalyticsDashboard({ classId }: { classId: string }) {
     URL.revokeObjectURL(url);
   };
 
-  const totalStud = data?.studentStats.length ?? 0;
-  const avgPoints = totalStud > 0 ? Math.round((data?.studentStats ?? []).reduce((s, st) => s + st.behaviorPoints, 0) / totalStud) : 0;
+  const attentionStudents = useMemo(() => {
+    return [...(data?.academicStudentStats ?? [])]
+      .filter((student) => student.missingCount > 0 || student.failedCount > 0)
+      .sort((a, b) =>
+        b.missingCount - a.missingCount ||
+        b.failedCount - a.failedCount ||
+        a.averagePercent - b.averagePercent
+      );
+  }, [data?.academicStudentStats]);
+
+  const assignmentsNeedingAction = useMemo(() => {
+    return [...(data?.assignmentStats ?? [])]
+      .filter((assignment) => assignment.notSubmitted.length > 0 || assignment.worksheetPendingSubmissionCount > 0)
+      .sort((a, b) =>
+        b.notSubmitted.length - a.notSubmitted.length ||
+        b.worksheetPendingSubmissionCount - a.worksheetPendingSubmissionCount ||
+        a.submissionRate - b.submissionRate
+      );
+  }, [data?.assignmentStats]);
+
+  const activeAcademicTerm = data?.academicConfig.terms.find(
+    (term) => term.id === data.academicConfig.activeTermId
+  );
+  const weightedFormulaActive = data?.gradePreview.status === "active";
+  const effectiveClassAverage = weightedFormulaActive && data?.gradePreview.classAveragePercent !== null
+    ? data.gradePreview.classAveragePercent
+    : data?.academicSummary.classAveragePercent ?? 0;
 
   const filteredAssignments = useMemo(() => {
     const q = assignmentSearch.toLowerCase();
@@ -155,12 +205,22 @@ export function AnalyticsDashboard({ classId }: { classId: string }) {
   return (
     <div className="space-y-6 animate-in fade-in">
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-black text-slate-800">{t("analyticsPageTitle")}</h2>
+          <h2 className="text-2xl font-black text-slate-800">{t("analyticsResultsPageTitle")}</h2>
           <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">{t("analyticsPageSubtitle")}</p>
+          <p className="mt-1 text-xs font-semibold text-slate-500">
+            {t("academicConfigSummary", {
+              year: data.academicConfig.academicYear || t("academicConfigYearNotSet"),
+              term: activeAcademicTerm?.name || t("academicConfigUnnamedTerm"),
+              count: data.academicConfig.categories.length,
+            })}
+          </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => setAcademicSettingsOpen(true)} size="sm" variant="outline" className="gap-2 rounded-xl font-bold">
+            <Settings2 className="h-4 w-4" /> {t("academicConfigOpenAction")}
+          </Button>
           <Button onClick={handleExportCsv} size="sm" className="gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black">
             <FileSpreadsheet className="w-4 h-4" /> {t("analyticsExportCsvButton")}
           </Button>
@@ -169,10 +229,10 @@ export function AnalyticsDashboard({ classId }: { classId: string }) {
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { icon: <Users className="w-5 h-5 text-indigo-500" />, label: t("analyticsAllStudentsLabel"), value: t("studentsCount", { count: totalStud }), bg: "bg-indigo-50", border: "border-indigo-100" },
-          { icon: <Star className="w-5 h-5 text-emerald-500" />, label: t("analyticsAvgBehaviorPoints"), value: String(avgPoints), bg: "bg-emerald-50", border: "border-emerald-100" },
-          { icon: <Award className="w-5 h-5 text-amber-500" />, label: t("analyticsTeacherRewardsTotalLabel"), value: `${data.achievementSummary.total}`, bg: "bg-amber-50", border: "border-amber-100" },
-          { icon: <Trophy className="w-5 h-5 text-purple-500" />, label: t("analyticsAvgTeacherRewardPerStudentLabel"), value: `${data.achievementSummary.avgPerStudent}`, bg: "bg-purple-50", border: "border-purple-100" },
+          { icon: <BookOpenCheck className="w-5 h-5 text-indigo-500" />, label: t("analyticsAssignmentCountLabel"), value: String(data.academicSummary.assignmentCount), bg: "bg-indigo-50", border: "border-indigo-100" },
+          { icon: <CheckCircle2 className="w-5 h-5 text-emerald-500" />, label: t("analyticsOverallSubmissionRateLabel"), value: `${data.academicSummary.submissionRate}%`, bg: "bg-emerald-50", border: "border-emerald-100" },
+          { icon: <Gauge className="w-5 h-5 text-sky-500" />, label: weightedFormulaActive ? t("academicWeightedClassAverageLabel") : t("analyticsClassAverageLabel"), value: `${effectiveClassAverage}%`, bg: "bg-sky-50", border: "border-sky-100" },
+          { icon: <UserRoundSearch className="w-5 h-5 text-rose-500" />, label: t("analyticsStudentsNeedAttentionLabel"), value: String(data.academicSummary.studentsNeedingAttention), bg: "bg-rose-50", border: "border-rose-100" },
         ].map((card, i) => (
           <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }}
             className={`rounded-2xl border-2 ${card.border} ${card.bg} p-4 flex items-center gap-3 shadow-sm`}>
@@ -185,6 +245,152 @@ export function AnalyticsDashboard({ classId }: { classId: string }) {
             </div>
           </motion.div>
         ))}
+      </div>
+
+      <section className="overflow-hidden rounded-2xl border border-indigo-200 bg-white shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-indigo-100 bg-indigo-50/70 px-5 py-4">
+          <div>
+            <h3 className="flex items-center gap-2 font-black text-slate-900">
+              <Calculator className="h-4 w-4 text-indigo-600" />
+              {t("academicGradePreviewTitle")}
+            </h3>
+            <p className="mt-1 text-xs text-slate-600">
+              {t("academicGradePreviewDescription", {
+                term: activeAcademicTerm?.name || t("academicConfigUnnamedTerm"),
+              })}
+            </p>
+          </div>
+          <span className={weightedFormulaActive
+            ? "rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-700"
+            : "rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-700"}
+          >
+            {weightedFormulaActive ? t("academicConfigStatusActive") : t("academicConfigStatusDraft")}
+          </span>
+        </div>
+        <div className="grid grid-cols-3 gap-2 border-b border-slate-100 p-4 text-center">
+          <div className="rounded-xl bg-slate-50 px-3 py-2">
+            <p className="text-[10px] font-bold uppercase text-slate-500">{t("academicMappedAssignmentsLabel")}</p>
+            <p className="text-lg font-black text-indigo-700">{data.gradePreview.mappedAssignmentCount}</p>
+          </div>
+          <div className="rounded-xl bg-slate-50 px-3 py-2">
+            <p className="text-[10px] font-bold uppercase text-slate-500">{t("academicUnmappedAssignmentsLabel")}</p>
+            <p className="text-lg font-black text-amber-700">{data.gradePreview.unmappedAssignmentCount}</p>
+          </div>
+          <div className="rounded-xl bg-slate-50 px-3 py-2">
+            <p className="text-[10px] font-bold uppercase text-slate-500">{t("academicWeightedClassAverageLabel")}</p>
+            <p className="text-lg font-black text-sky-700">
+              {data.gradePreview.classAveragePercent === null ? "—" : `${data.gradePreview.classAveragePercent}%`}
+            </p>
+          </div>
+        </div>
+        {data.gradePreview.mappedAssignmentCount === 0 ? (
+          <p className="px-5 py-6 text-center text-sm font-semibold text-slate-500">
+            {t("academicGradePreviewEmpty")}
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[560px] text-sm">
+              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                <tr>
+                  <th className="px-4 py-3 text-left">{t("analyticsTableNameHeader")}</th>
+                  <th className="px-4 py-3 text-center">{t("academicWeightedScoreLabel")}</th>
+                  <th className="px-4 py-3 text-center">{t("academicGradeColumnLabel")}</th>
+                  <th className="px-4 py-3 text-center">{t("analyticsMissingWorkLabel")}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {data.gradePreview.students.map((student) => (
+                  <tr key={student.id}>
+                    <td className="px-4 py-3 font-bold text-slate-800">{student.name}</td>
+                    <td className="px-4 py-3 text-center font-black text-sky-700">{student.weightedPercent ?? "—"}{student.weightedPercent !== null ? "%" : ""}</td>
+                    <td className="px-4 py-3 text-center font-black text-indigo-700">{student.gradeLabel ?? "—"}</td>
+                    <td className="px-4 py-3 text-center font-bold text-amber-700">{student.missingMappedCount}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <div className="overflow-hidden rounded-2xl border border-amber-200 bg-amber-50/60 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-amber-200/70 px-5 py-4">
+          <div>
+            <p className="flex items-center gap-2 font-black text-slate-900">
+              <AlertCircle className="h-4 w-4 text-amber-600" />
+              {t("analyticsAttentionTitle")}
+            </p>
+            <p className="mt-1 text-xs font-medium text-slate-600">
+              {t("analyticsAttentionSubtitle", {
+                missing: data.academicSummary.missingSubmissionCount,
+                review: data.academicSummary.pendingReviewCount,
+              })}
+            </p>
+          </div>
+          {attentionStudents.length === 0 && assignmentsNeedingAction.length === 0 ? (
+            <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-700">
+              {t("analyticsNoAttentionNeeded")}
+            </span>
+          ) : null}
+        </div>
+
+        {(attentionStudents.length > 0 || assignmentsNeedingAction.length > 0) ? (
+          <div className="grid gap-4 p-4 lg:grid-cols-2">
+            <section className="rounded-2xl border border-white/80 bg-white p-4">
+              <h3 className="text-sm font-black text-slate-800">{t("analyticsStudentsToFollowTitle")}</h3>
+              <div className="mt-3 space-y-2">
+                {attentionStudents.slice(0, 8).map((student) => (
+                  <div key={student.id} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-slate-800">{student.name}</p>
+                      <p className="text-[11px] font-semibold text-slate-500">
+                        {t("analyticsStudentAttentionDetail", {
+                          missing: student.missingCount,
+                          failed: student.failedCount,
+                        })}
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-lg bg-sky-50 px-2 py-1 text-xs font-black text-sky-700">
+                      {student.averagePercent}%
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section className="rounded-2xl border border-white/80 bg-white p-4">
+              <h3 className="text-sm font-black text-slate-800">{t("analyticsWorkToFollowTitle")}</h3>
+              <div className="mt-3 space-y-2">
+                {assignmentsNeedingAction.slice(0, 8).map((assignment) => (
+                  <div key={assignment.id} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-slate-800">{assignment.name}</p>
+                      <p className="text-[11px] font-semibold text-slate-500">
+                        {t("analyticsWorkAttentionDetail", {
+                          missing: assignment.notSubmitted.length,
+                          review: assignment.worksheetPendingSubmissionCount,
+                        })}
+                      </p>
+                    </div>
+                    <Button asChild variant="outline" size="sm" className="h-9 shrink-0 rounded-lg">
+                      <Link href={`/dashboard/classrooms/${classId}?tab=work&work=assignments&highlightAssignmentId=${assignment.id}`}>
+                        {t("analyticsOpenWorkAction")}
+                      </Link>
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        ) : null}
+      </div>
+
+      <div className="flex items-center gap-2 pt-2">
+        <div className="h-px flex-1 bg-slate-200" />
+        <p className="text-xs font-black uppercase tracking-wider text-slate-400">
+          {t("analyticsBehaviorAttendanceSectionTitle")}
+        </p>
+        <div className="h-px flex-1 bg-slate-200" />
       </div>
 
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
@@ -460,37 +666,64 @@ export function AnalyticsDashboard({ classId }: { classId: string }) {
               <p className="font-black text-slate-800">{t("analyticsStudentReportTitle")}</p>
             </div>
             <div className="overflow-x-auto scrollbar-hide">
-              <table className="w-full text-sm text-slate-600 divide-y divide-slate-50 min-w-[640px]">
+              <table className="w-full min-w-[820px] divide-y divide-slate-50 text-sm text-slate-600">
                 <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
                   <tr>
                     <th className="px-4 py-3 text-left">{t("analyticsTableNameHeader")}</th>
+                    <th className="px-4 py-3 text-center text-sky-700">{t("analyticsAcademicAverageLabel")}</th>
+                    <th className="px-4 py-3 text-center text-indigo-700">{t("academicGradeColumnLabel")}</th>
+                    <th className="px-4 py-3 text-center">{t("analyticsSubmittedWorkLabel")}</th>
+                    <th className="px-4 py-3 text-center text-amber-700">{t("analyticsMissingWorkLabel")}</th>
+                    <th className="px-4 py-3 text-center text-rose-600">{t("analyticsBelowPassLabel")}</th>
                     <th className="px-4 py-3 text-center">{t("analyticsTableBehaviorColumn")}</th>
-                    <th className="px-4 py-3 text-center text-emerald-600">{t("analyticsTableEarnedHeader")}</th>
-                    <th className="px-4 py-3 text-center text-red-500">{t("analyticsTableDeductedHeader")}</th>
-                    <th className="px-4 py-3 text-center text-purple-600">{t("analyticsTableRewardsHeader")}</th>
                     <th className="px-4 py-3 text-center">{t("analyticsTableAttendanceHeader")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50">
-                  {[...data.studentStats].sort((a, b) => b.behaviorPoints - a.behaviorPoints).map((s, rowIdx) => (
-                    <tr key={`${s.name}-${rowIdx}`} className="hover:bg-slate-50 transition-colors">
-                      <td className="px-4 py-3 font-bold text-slate-800">{s.name}</td>
-                      <td className="px-4 py-3 text-center font-black text-indigo-600">{s.behaviorPoints}</td>
-                      <td className="px-4 py-3 text-center font-bold text-emerald-600">+{s.totalPositive}</td>
-                      <td className="px-4 py-3 text-center font-bold text-red-500">-{s.totalNeedsWork}</td>
-                      <td className="px-4 py-3 text-center font-bold text-purple-600">🏆 {s.achievementCount}</td>
+                  {[...data.academicStudentStats]
+                    .sort((a, b) => b.missingCount - a.missingCount || b.failedCount - a.failedCount || a.name.localeCompare(b.name))
+                    .map((student) => {
+                      const behavior = data.studentStats.find((entry) => entry.id === student.id);
+                      const weighted = data.gradePreview.students.find((entry) => entry.id === student.id);
+                      const attendance = normalizeAttendanceStatus(behavior?.attendance);
+                      const displayedAverage = weightedFormulaActive ? weighted?.weightedPercent : student.averagePercent;
+                      return (
+                    <tr key={student.id} className="transition-colors hover:bg-slate-50">
+                      <td className="px-4 py-3 font-bold text-slate-800">{student.name}</td>
+                      <td className="px-4 py-3 text-center font-black text-sky-700">{displayedAverage ?? "—"}{displayedAverage !== null && displayedAverage !== undefined ? "%" : ""}</td>
+                      <td className="px-4 py-3 text-center font-black text-indigo-700">{weightedFormulaActive ? weighted?.gradeLabel ?? "—" : "—"}</td>
+                      <td className="px-4 py-3 text-center font-bold text-slate-700">
+                        {student.submittedCount}/{student.totalAssignments}
+                      </td>
+                      <td className="px-4 py-3 text-center font-black text-amber-700">{student.missingCount}</td>
+                      <td className="px-4 py-3 text-center font-black text-rose-600">{student.failedCount}</td>
+                      <td className="px-4 py-3 text-center font-black text-indigo-600">{behavior?.behaviorPoints ?? 0}</td>
                       <td className="px-4 py-3 text-center">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${attendanceAnalyticsPillClass(normalizeAttendanceStatus(s.attendance))}`}>
-                          {t(attendanceLabelKey(normalizeAttendanceStatus(s.attendance)))}
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${attendanceAnalyticsPillClass(attendance)}`}>
+                          {t(attendanceLabelKey(attendance))}
                         </span>
                       </td>
                     </tr>
-                  ))}
+                      );
+                    })}
                 </tbody>
               </table>
             </div>
           </div>
         </motion.div>
+      <AcademicGradingSettingsDialog
+        classId={classId}
+        config={data.academicConfig}
+        open={academicSettingsOpen}
+        onOpenChange={setAcademicSettingsOpen}
+        onSaved={(academicConfig) =>
+          void loadClassroomAnalytics(fetch, classId, t, language).then((result) => {
+            if (result.ok) setData(result.data);
+            else setData((current) => current ? { ...current, academicConfig } : current);
+          })
+        }
+        assignments={data.assignmentStats.map((assignment) => ({ id: assignment.id, name: assignment.name }))}
+      />
     </div>
   );
 }

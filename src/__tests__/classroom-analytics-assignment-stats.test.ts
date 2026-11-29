@@ -99,6 +99,46 @@ describe("classroom analytics assignment stats", () => {
         notSubmitted: [{ id: "student-3", name: "Cara" }],
       },
     ]);
+    expect(body.academicSummary).toEqual({
+      assignmentCount: 1,
+      submissionRate: 67,
+      classAveragePercent: 50,
+      missingSubmissionCount: 1,
+      pendingReviewCount: 0,
+      studentsNeedingAttention: 1,
+    });
+    expect(body.academicStudentStats).toEqual([
+      {
+        id: "student-1",
+        name: "Alice",
+        nickname: null,
+        submittedCount: 1,
+        totalAssignments: 1,
+        missingCount: 0,
+        failedCount: 0,
+        averagePercent: 50,
+      },
+      {
+        id: "student-2",
+        name: "Bob",
+        nickname: null,
+        submittedCount: 1,
+        totalAssignments: 1,
+        missingCount: 0,
+        failedCount: 0,
+        averagePercent: 50,
+      },
+      {
+        id: "student-3",
+        name: "Cara",
+        nickname: null,
+        submittedCount: 0,
+        totalAssignments: 1,
+        missingCount: 1,
+        failedCount: 0,
+        averagePercent: 0,
+      },
+    ]);
   });
 
   it("counts pending manual worksheet review items", async () => {
@@ -159,5 +199,6 @@ describe("classroom analytics assignment stats", () => {
         worksheetReviewCompletionRate: 0,
       })
     );
+    expect(body.academicSummary.pendingReviewCount).toBe(1);
   });
 });

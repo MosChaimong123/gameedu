@@ -7,8 +7,8 @@ export function buildAssignmentOverviewUrl(rangeDays: AssignmentOverviewRangeDay
 
 export function buildAssignmentClassroomHref(classId: string, assignmentId?: string) {
     const q = new URLSearchParams({
-        tab: "classroom",
-        focus: "assignments",
+        tab: "work",
+        work: "assignments",
     });
     if (assignmentId) q.set("highlightAssignmentId", assignmentId);
     return `/dashboard/classrooms/${classId}?${q.toString()}`;

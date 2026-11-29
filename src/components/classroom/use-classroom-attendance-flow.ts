@@ -28,6 +28,7 @@ type UseClassroomAttendanceFlowArgs = {
     setClassroom: React.Dispatch<React.SetStateAction<ClassroomDashboardViewModel>>;
     toast: DashboardToastFn;
     t: DashboardTranslateFn;
+    initialActive?: boolean;
 };
 
 export function useClassroomAttendanceFlow({
@@ -36,10 +37,11 @@ export function useClassroomAttendanceFlow({
     setClassroom,
     toast,
     t,
+    initialActive = false,
 }: UseClassroomAttendanceFlowArgs) {
     const [attendanceSnapshot, setAttendanceSnapshot] =
-        useState<ClassroomDashboardViewModel["students"] | null>(null);
-    const [isAttendanceMode, setIsAttendanceMode] = useState(false);
+        useState<ClassroomDashboardViewModel["students"] | null>(initialActive ? students : null);
+    const [isAttendanceMode, setIsAttendanceMode] = useState(initialActive);
 
     const enterAttendanceMode = useCallback(() => {
         setAttendanceSnapshot(students);
@@ -77,6 +79,17 @@ export function useClassroomAttendanceFlow({
         restoreAttendanceSnapshot();
         setIsAttendanceMode(false);
     }, [restoreAttendanceSnapshot]);
+
+    const discardAttendanceChanges = useCallback(() => {
+        if (!attendanceSnapshot) return;
+        setClassroom((prev) => ({ ...prev, students: attendanceSnapshot }));
+        setIsAttendanceMode(true);
+    }, [attendanceSnapshot, setClassroom]);
+
+    const restartAttendanceMode = useCallback(() => {
+        setAttendanceSnapshot(students);
+        setIsAttendanceMode(true);
+    }, [students]);
 
     const hasChanges = useMemo(() => {
         if (!isAttendanceMode || !attendanceSnapshot) return false;
@@ -129,6 +142,8 @@ export function useClassroomAttendanceFlow({
         cycleStudentAttendance,
         restoreAttendanceSnapshot,
         exitAttendanceMode,
+        discardAttendanceChanges,
+        restartAttendanceMode,
         saveAttendance,
     };
 }

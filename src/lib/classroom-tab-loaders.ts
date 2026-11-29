@@ -1,5 +1,6 @@
 import { getLocalizedErrorMessageFromResponse, tryLocalizeFetchNetworkFailureMessage } from "@/lib/ui-error-messages";
 import type { Language } from "@/lib/translations";
+import type { ClassroomAcademicConfig } from "@/lib/services/classroom-settings/academic-config";
 
 type TranslateFn = (key: string, params?: Record<string, string | number>) => string;
 
@@ -98,6 +99,7 @@ export type AnalyticsHistoryEntry = {
 };
 
 export type AnalyticsStudentStat = {
+  id: string;
   name: string;
   nickname?: string | null;
   behaviorPoints: number;
@@ -138,6 +140,47 @@ export type AnalyticsData = {
   };
   achievementDistribution: { id: string; count: number }[];
   assignmentStats: AssignmentStat[];
+  academicSummary: {
+    assignmentCount: number;
+    submissionRate: number;
+    classAveragePercent: number;
+    missingSubmissionCount: number;
+    pendingReviewCount: number;
+    studentsNeedingAttention: number;
+  };
+  academicStudentStats: {
+    id: string;
+    name: string;
+    nickname: string | null;
+    submittedCount: number;
+    totalAssignments: number;
+    missingCount: number;
+    failedCount: number;
+    averagePercent: number;
+  }[];
+  academicConfig: ClassroomAcademicConfig;
+  gradePreview: {
+    status: "draft" | "active";
+    missingScorePolicy: "exclude" | "zero";
+    activeTermId: string;
+    mappedAssignmentCount: number;
+    unmappedAssignmentCount: number;
+    classAveragePercent: number | null;
+    students: {
+      id: string;
+      name: string;
+      weightedPercent: number | null;
+      gradeLabel: string | null;
+      missingMappedCount: number;
+      categoryBreakdown: {
+        categoryId: string;
+        name: string;
+        weight: number;
+        assignmentCount: number;
+        percent: number | null;
+      }[];
+    }[];
+  };
 };
 
 export type AnalyticsLoadResult =

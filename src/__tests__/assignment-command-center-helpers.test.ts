@@ -18,13 +18,13 @@ describe("assignment command center helpers", () => {
 
   it("builds classroom deep-link with assignment focus", () => {
     expect(buildAssignmentClassroomHref("class-1")).toBe(
-      "/dashboard/classrooms/class-1?tab=classroom&focus=assignments"
+      "/dashboard/classrooms/class-1?tab=work&work=assignments"
     );
   });
 
   it("adds highlightAssignmentId when provided", () => {
     expect(buildAssignmentClassroomHref("class-1", "507f1f77bcf86cd799439011")).toBe(
-      "/dashboard/classrooms/class-1?tab=classroom&focus=assignments&highlightAssignmentId=507f1f77bcf86cd799439011"
+      "/dashboard/classrooms/class-1?tab=work&work=assignments&highlightAssignmentId=507f1f77bcf86cd799439011"
     );
   });
 
@@ -34,7 +34,7 @@ describe("assignment command center helpers", () => {
 
   it("builds classroom assignment deep-link alias", () => {
     expect(buildClassroomAssignmentsHref("class-1")).toBe(
-      "/dashboard/classrooms/class-1?tab=classroom&focus=assignments"
+      "/dashboard/classrooms/class-1?tab=work&work=assignments"
     );
   });
 

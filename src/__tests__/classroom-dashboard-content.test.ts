@@ -4,23 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ClassroomDashboardContent } from "@/components/classroom/classroom-dashboard-content";
 import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashboard/classroom-dashboard.types";
 
-const mockAddStudentDialogSpy = vi.fn();
-const mockStudentAvatarSpy = vi.fn();
 const mockClassroomTableSpy = vi.fn();
-
-vi.mock("@/components/classroom/add-student-dialog", () => ({
-  AddStudentDialog: (props: unknown) => {
-    mockAddStudentDialogSpy(props);
-    return React.createElement("div");
-  },
-}));
-
-vi.mock("@/components/classroom/student-avatar", () => ({
-  StudentAvatar: (props: unknown) => {
-    mockStudentAvatarSpy(props);
-    return React.createElement("div");
-  },
-}));
 
 vi.mock("@/components/classroom/classroom-table", () => ({
   ClassroomTable: (props: unknown) => {
@@ -76,12 +60,10 @@ describe("classroom dashboard content", () => {
     vi.clearAllMocks();
   });
 
-  it("renders add-student CTA when grid view is empty", () => {
+  it("routes an empty classroom through the single table view", () => {
     renderToStaticMarkup(
       React.createElement(ClassroomDashboardContent, {
-        t: (key: string) => key,
         classroom: { ...baseClassroom, students: [] },
-        viewMode: "grid",
         isAttendanceMode: false,
         isSelectMultiple: false,
         groupFilter: "all",
@@ -89,53 +71,59 @@ describe("classroom dashboard content", () => {
         selectedStudentIds: [],
         onStudentClick: vi.fn(),
         onHistoryStudent: vi.fn(),
-        onStudentsAdded: vi.fn(),
-      })
-    );
-
-    expect(mockAddStudentDialogSpy).toHaveBeenCalledTimes(1);
-    expect((mockAddStudentDialogSpy.mock.calls[0][0] as { classId: string }).classId).toBe("class-1");
-  });
-
-  it("routes populated grid view through student avatar cards", () => {
-    renderToStaticMarkup(
-      React.createElement(ClassroomDashboardContent, {
-        t: (key: string) => key,
-        classroom: baseClassroom,
-        viewMode: "grid",
-        isAttendanceMode: false,
-        isSelectMultiple: false,
-        groupFilter: "all",
-        visibleStudentIds: [],
-        selectedStudentIds: [],
-        onStudentClick: vi.fn(),
-        onHistoryStudent: vi.fn(),
-        onStudentsAdded: vi.fn(),
-      })
-    );
-
-    expect(mockStudentAvatarSpy).toHaveBeenCalledTimes(1);
-    expect((mockStudentAvatarSpy.mock.calls[0][0] as { id: string }).id).toBe("student-1");
-  });
-
-  it("routes table view through classroom table", () => {
-    renderToStaticMarkup(
-      React.createElement(ClassroomDashboardContent, {
-        t: (key: string) => key,
-        classroom: baseClassroom,
-        viewMode: "table",
-        isAttendanceMode: false,
-        isSelectMultiple: false,
-        groupFilter: "all",
-        visibleStudentIds: [],
-        selectedStudentIds: [],
-        onStudentClick: vi.fn(),
-        onHistoryStudent: vi.fn(),
-        onStudentsAdded: vi.fn(),
       })
     );
 
     expect(mockClassroomTableSpy).toHaveBeenCalledTimes(1);
-    expect((mockClassroomTableSpy.mock.calls[0][0] as { classId: string }).classId).toBe("class-1");
+    expect((mockClassroomTableSpy.mock.calls[0][0] as { students: unknown[] }).students).toEqual([]);
+  });
+
+  it("routes a populated classroom through the single table view", () => {
+    renderToStaticMarkup(
+      React.createElement(ClassroomDashboardContent, {
+        classroom: baseClassroom,
+        isAttendanceMode: false,
+        isSelectMultiple: false,
+        groupFilter: "all",
+        visibleStudentIds: [],
+        selectedStudentIds: [],
+        onStudentClick: vi.fn(),
+        onHistoryStudent: vi.fn(),
+      })
+    );
+
+    expect(mockClassroomTableSpy).toHaveBeenCalledTimes(1);
+    const props = mockClassroomTableSpy.mock.calls[0][0] as {
+      classId: string;
+      students: Array<{ id: string }>;
+      onHistoryStudent: (studentId: string) => void;
+    };
+    expect(props.classId).toBe("class-1");
+    expect(props.students.map((student) => student.id)).toEqual(["student-1"]);
+    expect(props.onHistoryStudent).toBeTypeOf("function");
+  });
+
+  it("filters the table to the active saved group during multi-select", () => {
+    renderToStaticMarkup(
+      React.createElement(ClassroomDashboardContent, {
+        classroom: baseClassroom,
+        isAttendanceMode: false,
+        isSelectMultiple: true,
+        groupFilter: "group-1",
+        visibleStudentIds: ["other-student"],
+        selectedStudentIds: ["other-student"],
+        onStudentClick: vi.fn(),
+        onHistoryStudent: vi.fn(),
+      })
+    );
+
+    const props = mockClassroomTableSpy.mock.calls[0][0] as {
+      students: unknown[];
+      isSelectMultiple: boolean;
+      selectedStudentIds: string[];
+    };
+    expect(props.students).toEqual([]);
+    expect(props.isSelectMultiple).toBe(true);
+    expect(props.selectedStudentIds).toEqual(["other-student"]);
   });
 });

@@ -7,17 +7,22 @@ import {
     ChevronDown,
     ChevronUp,
     ClipboardCheck,
-    LayoutGrid,
     MessageCircleMore,
-    Plus,
     Settings,
     Shuffle,
-    TableProperties,
     Timer,
     UserCog,
     Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { AddStudentDialog } from "./add-student-dialog";
 import { StudentLoginsDialog } from "./student-logins-dialog";
 import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashboard/classroom-dashboard.types";
@@ -28,13 +33,10 @@ interface ClassroomDashboardToolbarProps {
     classroom: ClassroomDashboardViewModel;
     onlineStudentIds: Set<string>;
     isConnected: boolean;
-    viewMode: "grid" | "table";
     mobileToolbarOpen: boolean;
     isSelectMultiple: boolean;
     selectedStudentIds: string[];
     onToggleMobileToolbar: () => void;
-    onOpenAddAssignment: () => void;
-    onSelectViewMode: (mode: "grid" | "table") => void;
     onOpenTimer: () => void;
     onOpenRandomPicker: () => void;
     onOpenGroupMaker: () => void;
@@ -51,13 +53,10 @@ export function ClassroomDashboardToolbar({
     classroom,
     onlineStudentIds,
     isConnected,
-    viewMode,
     mobileToolbarOpen,
     isSelectMultiple,
     selectedStudentIds,
     onToggleMobileToolbar,
-    onOpenAddAssignment,
-    onSelectViewMode,
     onOpenTimer,
     onOpenRandomPicker,
     onOpenGroupMaker,
@@ -128,52 +127,64 @@ export function ClassroomDashboardToolbar({
                     </div>
                 </div>
 
-                <div className="shrink-0 rounded-full border border-[#e5e7eb] bg-white p-1">
+                <div className="rounded-2xl border border-[#e5e7eb] bg-white p-1 sm:shrink-0 sm:rounded-full">
                     <div className="flex flex-wrap items-center justify-end gap-1 sm:gap-0.5">
-                        <Button
-                            type="button"
-                            size="sm"
-                            title={t("assignmentManageTooltip")}
-                            className="h-9 min-h-[44px] min-w-[44px] rounded-full border border-[#d9d9dd] bg-white px-3 text-sm font-medium leading-snug text-[#212121] shadow-none hover:border-[color:var(--toolbar-accent)] hover:text-[color:var(--toolbar-accent)] touch-manipulation lg:hidden"
-                            onClick={onOpenAddAssignment}
-                        >
-                            <Plus className="h-4 w-4 sm:mr-1" />
-                            <span className="hidden sm:inline">{t("assignmentShortLabel")}</span>
-                        </Button>
-                        <Button
-                            size="sm"
-                            className={`h-9 min-h-[44px] rounded-full px-4 text-sm font-medium transition-all touch-manipulation ${
-                                viewMode === "grid"
-                                    ? "bg-[#000000] text-white shadow-none hover:opacity-85"
-                                    : "bg-transparent text-[#212121] shadow-none hover:text-[color:var(--toolbar-accent)]"
-                            }`}
-                            onClick={() => onSelectViewMode("grid")}
-                        >
-                            <LayoutGrid className="h-4 w-4 md:mr-2" />
-                            <span className="hidden sm:inline">{t("grid")}</span>
-                        </Button>
-                        <Button
-                            size="sm"
-                            className={`h-9 min-h-[44px] rounded-full px-4 text-sm font-medium transition-all touch-manipulation ${
-                                viewMode === "table"
-                                    ? "bg-[#000000] text-white shadow-none hover:opacity-85"
-                                    : "bg-transparent text-[#212121] shadow-none hover:text-[color:var(--toolbar-accent)]"
-                            }`}
-                            onClick={() => onSelectViewMode("table")}
-                        >
-                            <TableProperties className="h-4 w-4 md:mr-2" />
-                            <span className="hidden sm:inline">{t("table")}</span>
-                        </Button>
-                        {viewMode === "table" && (
-                            <Button
-                                size="sm"
-                                className="hidden h-9 min-h-[44px] rounded-full bg-[#000000] px-4 text-sm font-medium text-white shadow-none hover:opacity-85 touch-manipulation lg:inline-flex"
-                                onClick={onOpenAddAssignment}
-                            >
-                                <Plus className="h-4 w-4 md:mr-2" />
-                                <span className="hidden md:inline">{t("assignmentDialogTitle")}</span>
-                            </Button>
-                        )}
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-11 min-h-[44px] rounded-full px-3 text-sm font-medium text-[#212121] shadow-none hover:text-[color:var(--toolbar-accent)]"
+                                >
+                                    <Timer className="mr-2 h-4 w-4" />
+                                    {t("classroomToolsMenu")}
+                                    <ChevronDown className="ml-1.5 h-4 w-4" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-56 rounded-2xl p-2">
+                                <DropdownMenuLabel>{t("classroomToolsMenu")}</DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem className="min-h-11 rounded-xl" onSelect={onOpenTimer}>
+                                    <Timer />
+                                    {t("timer")}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem className="min-h-11 rounded-xl" onSelect={onOpenRandomPicker}>
+                                    <Shuffle />
+                                    {t("random")}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem className="min-h-11 rounded-xl" onSelect={onOpenGroupMaker}>
+                                    <Users />
+                                    {t("groups")}
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-11 min-h-[44px] rounded-full px-3 text-sm font-medium text-[#212121] shadow-none hover:text-[color:var(--toolbar-accent)]"
+                                >
+                                    <Settings className="mr-2 h-4 w-4" />
+                                    {t("classroomManageMenu")}
+                                    <ChevronDown className="ml-1.5 h-4 w-4" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-60 rounded-2xl p-2">
+                                <DropdownMenuLabel>{t("classroomManageMenu")}</DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem className="min-h-11 rounded-xl" onSelect={onOpenLineManager}>
+                                    <MessageCircleMore />
+                                    {t("classroomManageLine")}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem className="min-h-11 rounded-xl" onSelect={onOpenSettings}>
+                                    <Settings />
+                                    {t("openSettings")}
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                     </div>
                 </div>
             </div>
@@ -195,41 +206,6 @@ export function ClassroomDashboardToolbar({
 
             {/* Toolbar sections */}
             <div className={`w-full flex-wrap bg-white ${mobileToolbarOpen ? "flex" : "max-lg:hidden"}`}>
-                <div className="flex flex-grow flex-col justify-center border-r border-b border-[#f2f2f2] px-5 py-4 sm:flex-grow-0">
-                    <p className="mb-2.5 text-xs font-normal uppercase tracking-[0.28px] text-[#93939f]">
-                        {t("toolbarSectionTools")}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-9 min-h-[44px] rounded-full border-[#d9d9dd] bg-white px-3 text-sm font-medium leading-snug text-[#212121] shadow-none hover:border-[color:var(--toolbar-accent)] hover:text-[color:var(--toolbar-accent)] touch-manipulation lg:h-8 lg:min-h-0"
-                            onClick={onOpenTimer}
-                        >
-                            <Timer className="mr-1.5 h-4 w-4" />
-                            {t("timer")}
-                        </Button>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-9 min-h-[44px] rounded-full border-[#d9d9dd] bg-white px-3 text-sm font-medium leading-snug text-[#212121] shadow-none hover:border-[color:var(--toolbar-accent)] hover:text-[color:var(--toolbar-accent)] touch-manipulation lg:h-8 lg:min-h-0"
-                            onClick={onOpenRandomPicker}
-                        >
-                            <Shuffle className="mr-1.5 h-4 w-4" />
-                            {t("random")}
-                        </Button>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-9 min-h-[44px] rounded-full border-[#d9d9dd] bg-white px-3 text-sm font-medium leading-snug text-[#212121] shadow-none hover:border-[color:var(--toolbar-accent)] hover:text-[color:var(--toolbar-accent)] touch-manipulation lg:h-8 lg:min-h-0"
-                            onClick={onOpenGroupMaker}
-                        >
-                            <Users className="mr-1.5 h-4 w-4" />
-                            {t("groups")}
-                        </Button>
-                    </div>
-                </div>
-
                 <div className="flex flex-grow flex-col justify-center border-r border-b border-[#f2f2f2] px-5 py-4 sm:flex-grow-0">
                     <p className="mb-2.5 text-xs font-normal uppercase tracking-[0.28px] text-[#93939f]">
                         {t("toolbarSectionStudents")}
@@ -288,24 +264,6 @@ export function ClassroomDashboardToolbar({
                             <CheckSquare className="mr-1.5 h-4 w-4" />
                             {t("selectMultipleStudents")}
                             {isSelectMultiple ? ` (${selectedStudentIds.length})` : ""}
-                        </Button>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-9 min-h-[44px] rounded-full border-[#d9d9dd] bg-white px-3 text-sm font-medium leading-snug text-[#212121] shadow-none hover:border-[color:var(--toolbar-accent)] hover:text-[color:var(--toolbar-accent)] touch-manipulation lg:h-8 lg:min-h-0"
-                            onClick={onOpenLineManager}
-                        >
-                            <MessageCircleMore className="mr-1.5 h-4 w-4" />
-                            จัดการ LINE
-                        </Button>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-9 min-h-[44px] rounded-full border-[#d9d9dd] bg-white px-3 text-sm font-medium leading-snug text-[#212121] shadow-none hover:border-[color:var(--toolbar-accent)] hover:text-[color:var(--toolbar-accent)] touch-manipulation lg:h-8 lg:min-h-0"
-                            onClick={onOpenSettings}
-                        >
-                            <Settings className="mr-1.5 h-4 w-4" />
-                            {t("openSettings")}
                         </Button>
                     </div>
                 </div>

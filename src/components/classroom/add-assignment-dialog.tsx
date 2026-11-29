@@ -18,7 +18,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/components/ui/use-toast";
 import {
     Plus, X, Star, Eye, EyeOff, Edit, Trash2, GripVertical,
-    Settings2, CheckSquare, BookOpen, Save, XCircle, PanelsTopLeft
+    Settings2, CheckSquare, BookOpen, Save, XCircle
 } from "lucide-react";
 import { Assignment } from "@prisma/client";
 import {
@@ -286,6 +286,7 @@ export function AddAssignmentDialog({
     const [worksheetData, setWorksheetData] = useState<WorksheetData>(buildDefaultWorksheetData());
     const [worksheetMediaId, setWorksheetMediaId] = useState("");
     const [mediaReferences, setMediaReferences] = useState<TeachingMediaReference[]>([]);
+    const isLegacyEdit = Boolean(editId && (type === "quiz" || type === "worksheet"));
 
     const resetForm = useCallback(() => {
         setEditId(null);
@@ -729,7 +730,20 @@ export function AddAssignmentDialog({
 
                             <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
                                 {/* Type Selector */}
-                                <RadioGroup
+                                {isLegacyEdit ? (
+                                    <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+                                        <div className="flex items-start gap-3">
+                                            <BookOpen className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+                                            <div>
+                                                <p className="font-black text-amber-900">{t("assignmentLegacyEditTitle")}</p>
+                                                <p className="mt-1 text-sm text-amber-800">{t("assignmentLegacyEditDesc")}</p>
+                                                <p className="mt-2 text-xs font-bold text-amber-700">
+                                                    {assignmentFormTypeLabel(t, type)}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ) : <RadioGroup
                                     key={editId ?? "new-assignment"}
                                     value={type}
                                     onValueChange={(v) => {
@@ -737,7 +751,7 @@ export function AddAssignmentDialog({
                                         setType(next);
                                         if (next !== "quiz") setQuizSetId("");
                                     }}
-                                    className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:grid sm:grid-cols-4 sm:gap-2 sm:overflow-visible sm:pb-0 [&::-webkit-scrollbar]:hidden"
+                                    className="grid grid-cols-2 gap-2"
                                 >
                                     <Label
                                         htmlFor="scoreType"
@@ -763,31 +777,7 @@ export function AddAssignmentDialog({
                                         <CheckSquare className="w-8 h-8 mb-2" />
                                         <span className="font-bold text-xs">{t("assignmentFormTypeChecklist")}</span>
                                     </Label>
-                                    <Label
-                                        htmlFor="quizType"
-                                        className={`flex min-h-[88px] min-w-[calc(33.333%-0.35rem)] shrink-0 snap-center flex-col items-center justify-center rounded-xl border-2 p-3 cursor-pointer transition-all sm:min-h-0 sm:min-w-0 ${
-                                            type === "quiz"
-                                                ? "border-[#eab308] bg-yellow-50 text-[#eab308]"
-                                                : "border-slate-100 bg-white text-slate-400 hover:border-yellow-200"
-                                        }`}
-                                    >
-                                        <RadioGroupItem value="quiz" id="quizType" className="sr-only" />
-                                        <BookOpen className="w-8 h-8 mb-2" />
-                                        <span className="font-bold text-xs">{t("assignmentFormTypeQuiz")}</span>
-                                    </Label>
-                                    <Label
-                                        htmlFor="worksheetType"
-                                        className={`flex min-h-[88px] min-w-[calc(33.333%-0.35rem)] shrink-0 snap-center flex-col items-center justify-center rounded-xl border-2 p-3 cursor-pointer transition-all sm:min-h-0 sm:min-w-0 ${
-                                            type === "worksheet"
-                                                ? "border-fuchsia-300 bg-fuchsia-50 text-fuchsia-700"
-                                                : "border-slate-100 bg-white text-slate-400 hover:border-fuchsia-200"
-                                        }`}
-                                    >
-                                        <RadioGroupItem value="worksheet" id="worksheetType" className="sr-only" />
-                                        <PanelsTopLeft className="w-8 h-8 mb-2" />
-                                        <span className="font-bold text-xs">{t("assignmentFormTypeWorksheet")}</span>
-                                    </Label>
-                                </RadioGroup>
+                                </RadioGroup>}
 
                                 <div className="space-y-2">
                                     <Label className="text-slate-700 font-bold text-sm">{t("assignmentNameLabel")}</Label>

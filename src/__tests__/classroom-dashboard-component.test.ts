@@ -17,6 +17,7 @@ const mockUseSelectionFlow = vi.fn();
 const toolbarPropsSpy = vi.fn();
 const attendanceBannerPropsSpy = vi.fn();
 const selectionBannerPropsSpy = vi.fn();
+const tablePropsSpy = vi.fn();
 
 vi.mock("@/components/providers/language-provider", () => ({
   useLanguage: mockUseLanguage,
@@ -77,6 +78,13 @@ vi.mock("@/components/classroom/classroom-dashboard-banners", () => ({
   ClassroomSelectionBanner: (props: unknown) => {
     selectionBannerPropsSpy(props);
     return React.createElement("div", { "data-testid": "selection-banner" });
+  },
+}));
+
+vi.mock("@/components/classroom/classroom-table", () => ({
+  ClassroomTable: (props: unknown) => {
+    tablePropsSpy(props);
+    return React.createElement("div", { "data-testid": "classroom-table" });
   },
 }));
 
@@ -159,8 +167,6 @@ describe("classroom dashboard component", () => {
       setMenuOpen: vi.fn(),
       loading: false,
       setLoading: vi.fn(),
-      viewMode: "grid",
-      setViewMode: vi.fn(),
       showTimer: false,
       setShowTimer: vi.fn(),
       showRandomPicker: false,
@@ -191,6 +197,8 @@ describe("classroom dashboard component", () => {
       cycleStudentAttendance: vi.fn(),
       restoreAttendanceSnapshot: vi.fn(),
       exitAttendanceMode: vi.fn(),
+      discardAttendanceChanges: vi.fn(),
+      restartAttendanceMode: vi.fn(),
       saveAttendance: vi.fn().mockResolvedValue(true),
     });
 
@@ -231,30 +239,20 @@ describe("classroom dashboard component", () => {
 
     expect(toolbarPropsSpy).toHaveBeenCalledTimes(1);
     const toolbarProps = toolbarPropsSpy.mock.calls[0][0] as {
-      viewMode: string;
       isConnected: boolean;
-      onSelectViewMode: (mode: "grid" | "table") => void;
+      onEnterAttendanceMode: () => void;
     };
 
-    expect(toolbarProps.viewMode).toBe("grid");
+    expect(toolbarProps).not.toHaveProperty("viewMode");
+    expect(toolbarProps).not.toHaveProperty("onSelectViewMode");
     expect(toolbarProps.isConnected).toBe(true);
     expect(toolbarProps).not.toHaveProperty("gamificationToolbarMode");
 
-    toolbarProps.onSelectViewMode("table");
-
-    const { setViewMode } = mockUseUiState.mock.results[0].value as {
-      setViewMode: ReturnType<typeof vi.fn>;
+    toolbarProps.onEnterAttendanceMode();
+    const { enterAttendanceMode } = mockUseAttendanceFlow.mock.results[0].value as {
+      enterAttendanceMode: ReturnType<typeof vi.fn>;
     };
-    const { exitAttendanceMode } = mockUseAttendanceFlow.mock.results[0].value as {
-      exitAttendanceMode: ReturnType<typeof vi.fn>;
-    };
-    const { clearSelectionMode } = mockUseSelectionFlow.mock.results[0].value as {
-      clearSelectionMode: ReturnType<typeof vi.fn>;
-    };
-
-    expect(setViewMode).toHaveBeenCalledWith("table");
-    expect(exitAttendanceMode).toHaveBeenCalled();
-    expect(clearSelectionMode).toHaveBeenCalled();
+    expect(enterAttendanceMode).toHaveBeenCalled();
     },
     30_000
   );
@@ -270,6 +268,8 @@ describe("classroom dashboard component", () => {
       cycleStudentAttendance: vi.fn(),
       restoreAttendanceSnapshot: vi.fn(),
       exitAttendanceMode: vi.fn(),
+      discardAttendanceChanges: vi.fn(),
+      restartAttendanceMode: vi.fn(),
       saveAttendance: vi.fn().mockResolvedValue(true),
     });
 
@@ -307,4 +307,90 @@ describe("classroom dashboard component", () => {
     },
     30_000
   );
+
+  it("uses focused table modes for attendance and behavior workspaces", async () => {
+    const { ClassroomDashboard } = await import("@/components/classroom/classroom-dashboard");
+
+    mockUseAttendanceFlow.mockReturnValue({
+      isAttendanceMode: true,
+      setIsAttendanceMode: vi.fn(),
+      hasChanges: false,
+      enterAttendanceMode: vi.fn(),
+      cycleStudentAttendance: vi.fn(),
+      restoreAttendanceSnapshot: vi.fn(),
+      exitAttendanceMode: vi.fn(),
+      discardAttendanceChanges: vi.fn(),
+      restartAttendanceMode: vi.fn(),
+      saveAttendance: vi.fn().mockResolvedValue(true),
+    });
+    renderToStaticMarkup(React.createElement(ClassroomDashboard, {
+      classroom: baseClassroom,
+      workspace: "attendance",
+    }));
+    expect(tablePropsSpy.mock.calls.at(-1)?.[0]).toMatchObject({
+      assignments: [],
+      viewMode: "attendance",
+      isAttendanceMode: true,
+    });
+
+    mockUseAttendanceFlow.mockReturnValue({
+      isAttendanceMode: false,
+      setIsAttendanceMode: vi.fn(),
+      hasChanges: false,
+      enterAttendanceMode: vi.fn(),
+      cycleStudentAttendance: vi.fn(),
+      restoreAttendanceSnapshot: vi.fn(),
+      exitAttendanceMode: vi.fn(),
+      discardAttendanceChanges: vi.fn(),
+      restartAttendanceMode: vi.fn(),
+      saveAttendance: vi.fn().mockResolvedValue(true),
+    });
+    renderToStaticMarkup(React.createElement(ClassroomDashboard, {
+      classroom: baseClassroom,
+      workspace: "behavior",
+    }));
+    expect(tablePropsSpy.mock.calls.at(-1)?.[0]).toMatchObject({
+      assignments: [],
+      viewMode: "behavior",
+      isAttendanceMode: false,
+    });
+  });
+
+  it("filters assignments inside the dedicated work workspace", async () => {
+    const { ClassroomDashboard } = await import("@/components/classroom/classroom-dashboard");
+    const workClassroom = {
+      ...baseClassroom,
+      assignments: [
+        { id: "score-1", type: "score", visible: true, deadline: null },
+        { id: "checklist-1", type: "checklist", visible: true, deadline: null },
+        { id: "quiz-legacy", type: "quiz", visible: false, deadline: null },
+      ],
+    } as ClassroomDashboardViewModel;
+    mockUseDashboardState.mockReturnValue({
+      classroom: workClassroom,
+      setClassroom: vi.fn(),
+      applyUpdatedStudentPoints: vi.fn(),
+      updateAssignments: vi.fn(),
+      updateStudents: vi.fn(),
+      appendStudents: vi.fn(),
+      updateSkills: vi.fn(),
+      updateClassroomBasics: vi.fn(),
+      resetLocalBehaviorPoints: vi.fn(),
+    });
+
+    renderToStaticMarkup(React.createElement(ClassroomDashboard, {
+      classroom: workClassroom,
+      workspace: "work",
+      assignmentTypeFilter: "legacy",
+      assignmentStatusFilter: "hidden",
+    }));
+
+    expect(toolbarPropsSpy).not.toHaveBeenCalled();
+    const tableProps = tablePropsSpy.mock.calls.at(-1)?.[0] as {
+      assignments: Array<{ id: string }>;
+      viewMode: string;
+    };
+    expect(tableProps.assignments.map((assignment) => assignment.id)).toEqual(["quiz-legacy"]);
+    expect(tableProps.viewMode).toBe("full");
+  });
 });

@@ -16,6 +16,8 @@ import {
   createAppErrorResponse,
 } from "@/lib/api-error";
 import { parseWorksheetSubmissionContent } from "@/lib/worksheet-review";
+import { buildClassroomAcademicAnalytics } from "@/lib/services/classroom-analytics/build-academic-analytics";
+import { parseClassroomAcademicConfig } from "@/lib/services/classroom-settings/academic-config";
 
 type StudentAnalyticsRecord = {
   id: string;
@@ -73,6 +75,7 @@ export async function GET(
     const classroom = await db.classroom.findUnique({
       where: { id, teacherId: user.id },
       select: {
+        academicConfig: true,
         assignments: {
           orderBy: { order: "asc" },
           select: {
@@ -214,8 +217,10 @@ export async function GET(
       }
     }
 
-    const assignmentStats = ((classroom.assignments ?? []) as AnalyticsAssignment[])
-      .filter((a) => a.visible !== false)
+    const visibleAssignments = ((classroom.assignments ?? []) as AnalyticsAssignment[])
+      .filter((assignment) => assignment.visible !== false);
+
+    const assignmentStats = visibleAssignments
       .map((assignment) => {
         const subs = subMap.get(assignment.id) ?? new Map<string, number>();
         const submittedCount = subs.size;
@@ -279,6 +284,17 @@ export async function GET(
         };
       });
 
+    const academicConfig = parseClassroomAcademicConfig(classroom.academicConfig);
+    const { academicSummary, academicStudentStats, gradePreview } = buildClassroomAcademicAnalytics({
+      assignments: visibleAssignments,
+      students,
+      config: academicConfig,
+      pendingReviewCount: assignmentStats.reduce(
+        (sum, assignment) => sum + assignment.worksheetPendingSubmissionCount,
+        0
+      ),
+    });
+
     return NextResponse.json({
       summary: [
         { name: "Positive", value: totalPositive, fill: "#22c55e" },
@@ -301,6 +317,10 @@ export async function GET(
       },
       achievementDistribution,
       assignmentStats,
+      academicSummary,
+      academicStudentStats,
+      academicConfig,
+      gradePreview,
     });
 
   } catch (error) {

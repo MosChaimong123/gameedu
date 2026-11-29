@@ -114,6 +114,7 @@ export default function LessonsPage() {
     const router = useRouter()
     const searchParams = useSearchParams()
     const initialCurriculumContext = useMemo(() => parseLessonCurriculumContext(searchParams), [searchParams])
+    const assignClassId = searchParams.get("assignClassId")?.trim() || null
     const [lessons, setLessons] = useState<Lesson[]>([])
     const [filter, setFilter] = useState<LessonFilter>((searchParams.get("filter") as LessonFilter) || "all")
     const [subjectId, setSubjectId] = useState<CanonicalSubjectId | "ALL">(initialCurriculumContext.subjectId ?? "ALL")
@@ -184,13 +185,13 @@ export default function LessonsPage() {
                 subjectId: subjectId === "ALL" ? null : subjectId,
                 unitId: unitId === "ALL" ? null : unitId,
             },
-            { filter }
+            { filter, assignClassId }
         )
         const currentHref = `/dashboard/lessons${searchParams.toString() ? `?${searchParams.toString()}` : ""}`
         if (href !== currentHref) {
             router.replace(href)
         }
-    }, [filter, router, searchParams, subjectId, unitId])
+    }, [assignClassId, filter, router, searchParams, subjectId, unitId])
 
     const publishedCount = lessonItems.filter((lesson) => lesson.status === "PUBLISHED").length
     const draftCount = lessonItems.filter((lesson) => lesson.status === "DRAFT").length
@@ -446,7 +447,7 @@ export default function LessonsPage() {
                                             </Button>
                                         ) : (
                                             <Button asChild size="sm" variant="outline" className="rounded-xl font-bold" aria-label="Assign">
-                                                <Link href={`/dashboard/lessons/${lesson.id}/edit#assign`}>
+                                                <Link href={`/dashboard/lessons/${lesson.id}/edit${assignClassId ? `?assignClassId=${encodeURIComponent(assignClassId)}` : ""}#assign`}>
                                                     <Send className="h-3.5 w-3.5" />
                                                 </Link>
                                             </Button>

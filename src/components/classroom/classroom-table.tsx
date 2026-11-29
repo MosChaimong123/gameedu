@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/components/ui/use-toast";
 import { useLanguage } from "@/components/providers/language-provider";
-import { AlertTriangle, Check, Loader2, RotateCcw } from "lucide-react";
+import { AlertTriangle, Check, History, Loader2, RotateCcw } from "lucide-react";
 import {
     attendanceBadgeClass,
     attendanceLabelKey,
@@ -33,7 +33,10 @@ import {
     getLocalizedErrorMessageFromResponse,
     tryLocalizeFetchNetworkFailureMessage,
 } from "@/lib/ui-error-messages";
-import { WorksheetSubmissionReviewDialog } from "@/components/classroom/worksheet-submission-review-dialog";
+import {
+    WorksheetSubmissionReviewDialog,
+    type WorksheetReviewSaveResult,
+} from "@/components/classroom/worksheet-submission-review-dialog";
 import { QuizAllowRetakeButton } from "@/components/classroom/quiz-allow-retake-button";
 import { parseWorksheetSubmissionContent } from "@/lib/worksheet-review";
 import { parseLineTextSubmissionContent } from "@/lib/line-bot/submission-content";
@@ -88,9 +91,14 @@ interface ClassroomTableProps {
     students: StudentWithSubmissions[];
     assignments: AssignmentWithChecklist[];
     isAttendanceMode?: boolean;
+    isSelectMultiple?: boolean;
+    selectedStudentIds?: string[];
     onStudentClick?: (student: StudentWithSubmissions) => void;
+    onHistoryStudent?: (studentId: string) => void;
     /** Scroll to and briefly highlight this assignment (desktop column or mobile card block). */
     highlightAssignmentId?: string | null;
+    viewMode?: "full" | "attendance" | "behavior";
+    assignmentEmptyMessage?: string;
 }
 
 export function ClassroomTable({ 
@@ -98,8 +106,13 @@ export function ClassroomTable({
     students, 
     assignments, 
     isAttendanceMode = false,
+    isSelectMultiple = false,
+    selectedStudentIds = [],
     onStudentClick,
+    onHistoryStudent,
     highlightAssignmentId = null,
+    viewMode = "full",
+    assignmentEmptyMessage,
 }: ClassroomTableProps) {
     const { t, language } = useLanguage();
 
@@ -127,6 +140,7 @@ export function ClassroomTable({
     const [savingChecklist, setSavingChecklist] = useState<string | null>(null);
     const [savingLineAiReview, setSavingLineAiReview] = useState<string | null>(null);
     const [refreshingSubmissions, setRefreshingSubmissions] = useState(false);
+    const [activeWorksheetReviewKey, setActiveWorksheetReviewKey] = useState<string | null>(null);
     const { toast } = useToast();
 
     useEffect(() => {
@@ -171,6 +185,51 @@ export function ClassroomTable({
             });
         });
     }, [assignments, getLiveSubmission, sortedStudents]);
+
+    const worksheetReviewSummary = useMemo(() => {
+        let submitted = 0;
+        let reviewed = 0;
+        assignments.forEach((assignment) => {
+            if (dbAssignmentTypeToFormType(assignment.type) !== "worksheet") return;
+            sortedStudents.forEach((student) => {
+                const submission = getLiveSubmission(student.id, assignment.id);
+                if (!submission) return;
+                const parsed = parseWorksheetSubmissionContent(submission.content);
+                if (!parsed) return;
+                submitted += 1;
+                if (!parsed.itemResults.some((item) => item.needsReview)) {
+                    reviewed += 1;
+                }
+            });
+        });
+        return { submitted, reviewed };
+    }, [assignments, getLiveSubmission, sortedStudents]);
+
+    const applyWorksheetReviewResult = useCallback((
+        studentId: string,
+        assignmentId: string,
+        result: WorksheetReviewSaveResult
+    ) => {
+        setSubmissionMap((prev) => ({
+            ...prev,
+            [studentId]: {
+                ...(prev[studentId] ?? {}),
+                [assignmentId]: {
+                    ...prev[studentId]?.[assignmentId],
+                    score: result.score,
+                    content: result.content,
+                    updatedAt: new Date(),
+                },
+            },
+        }));
+        setScores((prev) => ({
+            ...prev,
+            [studentId]: {
+                ...(prev[studentId] ?? {}),
+                [assignmentId]: result.score,
+            },
+        }));
+    }, []);
 
     const resolveMutationFailureDescription = (
         error: unknown,
@@ -521,7 +580,7 @@ export function ClassroomTable({
 
     return (
         <div className="flex h-full min-h-0 flex-col gap-3">
-            {pendingWorksheetReviews.length > 0 ? (
+            {worksheetReviewSummary.submitted > 0 ? (
                 <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <div>
@@ -532,11 +591,24 @@ export function ClassroomTable({
                                 {t("worksheetReviewQueueSubtitle", { count: pendingWorksheetReviews.length })}
                             </p>
                         </div>
+                        <div className="flex flex-wrap gap-2 text-xs font-bold">
+                            <span className="rounded-full bg-amber-100 px-3 py-1 text-amber-800">
+                                {t("worksheetReviewPendingSummary", { count: pendingWorksheetReviews.length })}
+                            </span>
+                            <span className="rounded-full bg-emerald-100 px-3 py-1 text-emerald-700">
+                                {t("worksheetReviewCompletedSummary", { count: worksheetReviewSummary.reviewed })}
+                            </span>
+                        </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        {pendingWorksheetReviews.map((entry) => (
+                        {pendingWorksheetReviews.map((entry, index) => {
+                            const reviewKey = `${entry.assignment.id}-${entry.student.id}`;
+                            const nextEntry = pendingWorksheetReviews.length > 1
+                                ? pendingWorksheetReviews[(index + 1) % pendingWorksheetReviews.length]
+                                : null;
+                            return (
                             <div
-                                key={`${entry.assignment.id}-${entry.student.id}`}
+                                key={reviewKey}
                                 className="rounded-2xl border border-amber-200 bg-white px-3 py-2"
                             >
                                 <p className="text-sm font-bold text-slate-900">{entry.student.name}</p>
@@ -549,10 +621,39 @@ export function ClassroomTable({
                                         submission={entry.submission}
                                         pendingCountOverride={entry.pendingCount}
                                         triggerClassName="h-8 rounded-lg px-2 text-[11px]"
+                                        open={activeWorksheetReviewKey === reviewKey}
+                                        onOpenChange={(nextOpen) =>
+                                            setActiveWorksheetReviewKey(nextOpen ? reviewKey : null)
+                                        }
+                                        onSaved={(result) =>
+                                            applyWorksheetReviewResult(
+                                                entry.student.id,
+                                                entry.assignment.id,
+                                                result
+                                            )
+                                        }
+                                        onSaveAndNext={() => {
+                                            if (nextEntry) {
+                                                setActiveWorksheetReviewKey(
+                                                    `${nextEntry.assignment.id}-${nextEntry.student.id}`
+                                                );
+                                            } else {
+                                                setActiveWorksheetReviewKey(null);
+                                                toast({
+                                                    title: t("worksheetReviewQueueCompleteTitle"),
+                                                    description: t("worksheetReviewQueueCompleteDescription"),
+                                                });
+                                            }
+                                        }}
+                                        queuePosition={{
+                                            current: index + 1,
+                                            total: pendingWorksheetReviews.length,
+                                        }}
                                     />
                                 </div>
                             </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 </div>
             ) : null}
@@ -586,21 +687,24 @@ export function ClassroomTable({
                     sortedStudents.map((student, index) => (
                         <div
                             key={student.id}
-                            role={isAttendanceMode ? "button" : undefined}
-                            tabIndex={isAttendanceMode ? 0 : undefined}
-                            onClick={() => isAttendanceMode && onStudentClick?.(student)}
-                            onKeyDown={(e) => {
-                                if (isAttendanceMode && (e.key === "Enter" || e.key === " ")) {
-                                    e.preventDefault();
-                                    onStudentClick?.(student);
-                                }
-                            }}
                             className={cn(
                                 "space-y-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-4 shadow-sm",
-                                isAttendanceMode && "cursor-pointer touch-manipulation active:scale-[0.99] active:bg-indigo-50"
+                                selectedStudentIds.includes(student.id) && "border-indigo-400 bg-indigo-50 ring-2 ring-indigo-200"
                             )}
                         >
-                            <div className="flex items-start gap-3">
+                            <div
+                                role="button"
+                                tabIndex={0}
+                                aria-pressed={isSelectMultiple ? selectedStudentIds.includes(student.id) : undefined}
+                                onClick={() => onStudentClick?.(student)}
+                                onKeyDown={(event) => {
+                                    if (event.key === "Enter" || event.key === " ") {
+                                        event.preventDefault();
+                                        onStudentClick?.(student);
+                                    }
+                                }}
+                                className="flex cursor-pointer items-start gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                            >
                                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-lg font-black text-indigo-700">
                                     {(student.order ?? index) + 1}
                                 </div>
@@ -631,21 +735,46 @@ export function ClassroomTable({
                                             </span>
                                         )}
                                     </div>
+                                    {onHistoryStudent ? (
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon"
+                                            className="h-11 w-11 shrink-0 rounded-full text-slate-500"
+                                            title={t("classroomStudentLookupHistory")}
+                                            aria-label={t("classroomStudentLookupHistory")}
+                                            onClick={(event) => {
+                                                event.stopPropagation();
+                                                onHistoryStudent(student.id);
+                                            }}
+                                        >
+                                            <History className="h-4 w-4" />
+                                        </Button>
+                                    ) : null}
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-2 rounded-xl bg-white/90 p-3">
-                                <div className="rounded-lg bg-emerald-50 px-3 py-2 text-center">
+                            <div className={cn("grid gap-2 rounded-xl bg-white/90 p-3", viewMode === "full" && "grid-cols-2")}>
+                                {viewMode !== "attendance" && <div className="rounded-lg bg-emerald-50 px-3 py-2 text-center">
                                     <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-700">{t("classroomTableBehaviorShort")}</p>
                                     <p className="text-xl font-black text-emerald-600">{student.behaviorPoints}</p>
-                                </div>
-                                <div className="rounded-lg bg-blue-50 px-3 py-2 text-center">
+                                </div>}
+                                {viewMode === "full" && <div className="rounded-lg bg-blue-50 px-3 py-2 text-center">
                                     <p className="text-[10px] font-bold uppercase tracking-wide text-blue-700">{t("academicPointsColumnLabel")}</p>
                                     <p className="text-xl font-black text-blue-600">{formatScore(calculateTotalAcademicPoints(student.id))}</p>
-                                </div>
+                                </div>}
+                                {viewMode === "attendance" && (
+                                    <button
+                                        type="button"
+                                        className={cn("min-h-11 rounded-lg px-3 py-2 text-center text-sm font-black text-white", attendanceBadgeClass(normalizeAttendanceStatus(student.attendance)))}
+                                        onClick={() => onStudentClick?.(student)}
+                                    >
+                                        {t(attendanceLabelKey(normalizeAttendanceStatus(student.attendance)))}
+                                    </button>
+                                )}
                             </div>
 
-                            {assignments.length > 0 && (
+                            {viewMode === "full" && assignments.length > 0 && (
                                 <div className="space-y-3 border-t border-slate-200/80 pt-3">
                                     <p className="text-xs font-bold uppercase tracking-wide text-slate-500">{t("classroomTableMissionsSection")}</p>
                                     {assignments.map((a) => {
@@ -863,6 +992,9 @@ export function ClassroomTable({
                                                                     studentName={student.name}
                                                                     submission={sub}
                                                                     triggerClassName="h-10 min-h-[40px] rounded-xl"
+                                                                    onSaved={(result) =>
+                                                                        applyWorksheetReviewResult(student.id, a.id, result)
+                                                                    }
                                                                 />
                                                             </>
                                                         ) : (
@@ -883,8 +1015,8 @@ export function ClassroomTable({
                         </div>
                     ))
                 )}
-                {sortedStudents.length > 0 && assignments.length === 0 && (
-                    <p className="rounded-xl border border-amber-100 bg-amber-50/50 py-6 text-center text-sm text-amber-900/80">{t("noAssignmentsYet")}</p>
+                {viewMode === "full" && sortedStudents.length > 0 && assignments.length === 0 && (
+                    <p className="rounded-xl border border-amber-100 bg-amber-50/50 py-6 text-center text-sm text-amber-900/80">{assignmentEmptyMessage ?? t("noAssignmentsYet")}</p>
                 )}
             </div>
 
@@ -896,9 +1028,10 @@ export function ClassroomTable({
                         <TableRow>
                             <TableHead className="sticky left-0 top-0 z-40 w-[60px] min-w-[60px] border-r bg-slate-50 text-center">#</TableHead>
                             <TableHead className="sticky left-[60px] top-0 z-40 w-[180px] min-w-[180px] border-r bg-slate-50 shadow-[8px_0_12px_-12px_rgba(15,23,42,0.45)]">{t("studentName")}</TableHead>
-                            <TableHead className="sticky top-0 z-30 w-[100px] border-r bg-emerald-50 text-center text-emerald-700">{t("classroomTableBehaviorShort")}</TableHead>
-                            <TableHead className="sticky top-0 z-30 w-[100px] border-r bg-blue-50 text-center text-blue-700">{t("academicPointsColumnLabel")}</TableHead>
-                            {assignments.map((a) => {
+                            {viewMode !== "attendance" && <TableHead className="sticky top-0 z-30 w-[100px] border-r bg-emerald-50 text-center text-emerald-700">{t("classroomTableBehaviorShort")}</TableHead>}
+                            {viewMode === "attendance" && <TableHead className="sticky top-0 z-30 min-w-[140px] border-r bg-sky-50 text-center text-sky-700">{t("status")}</TableHead>}
+                            {viewMode === "full" && <TableHead className="sticky top-0 z-30 w-[100px] border-r bg-blue-50 text-center text-blue-700">{t("academicPointsColumnLabel")}</TableHead>}
+                            {viewMode === "full" && assignments.map((a) => {
                                 const formType = dbAssignmentTypeToFormType(a.type);
                                 const dl = formatDeadlineDisplayTh(a.deadline);
                                 const dlPast = isAssignmentDeadlinePast(a.deadline);
@@ -947,16 +1080,30 @@ export function ClassroomTable({
                     </TableHeader>
                     <TableBody>
                         {sortedStudents.map((student, index) => (
-                            <TableRow key={student.id} className="group hover:bg-slate-50/50">
+                            <TableRow
+                                key={student.id}
+                                data-state={selectedStudentIds.includes(student.id) ? "selected" : undefined}
+                                className="group hover:bg-slate-50/50 data-[state=selected]:bg-indigo-50/70"
+                            >
                                 <TableCell className="sticky left-0 z-20 w-[60px] min-w-[60px] border-r bg-indigo-50 font-bold text-indigo-600 text-center group-hover:bg-indigo-50">
                                     {(student.order ?? index) + 1}
                                 </TableCell>
                                 <TableCell 
                                     className={cn(
                                         "sticky left-[60px] z-20 w-[180px] min-w-[180px] border-r bg-white transition-colors shadow-[8px_0_12px_-12px_rgba(15,23,42,0.45)] group-hover:bg-slate-50",
-                                        isAttendanceMode && "cursor-pointer hover:bg-indigo-50 active:bg-indigo-100"
+                                        "cursor-pointer hover:bg-indigo-50 active:bg-indigo-100",
+                                        selectedStudentIds.includes(student.id) && "bg-indigo-50"
                                     )}
-                                    onClick={() => isAttendanceMode && onStudentClick?.(student)}
+                                    role="button"
+                                    tabIndex={0}
+                                    aria-pressed={isSelectMultiple ? selectedStudentIds.includes(student.id) : undefined}
+                                    onClick={() => onStudentClick?.(student)}
+                                    onKeyDown={(event) => {
+                                        if (event.key === "Enter" || event.key === " ") {
+                                            event.preventDefault();
+                                            onStudentClick?.(student);
+                                        }
+                                    }}
                                 >
                                     <div className="flex items-center gap-2 relative">
                                         <div className={cn(
@@ -990,15 +1137,42 @@ export function ClassroomTable({
                                                 <span className="text-[10px] text-slate-400 italic truncate font-medium">({student.nickname})</span>
                                             )}
                                         </div>
+                                        {onHistoryStudent ? (
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon"
+                                                className="ml-auto h-9 w-9 shrink-0 rounded-full text-slate-400 hover:text-indigo-700"
+                                                title={t("classroomStudentLookupHistory")}
+                                                aria-label={t("classroomStudentLookupHistory")}
+                                                onClick={(event) => {
+                                                    event.stopPropagation();
+                                                    onHistoryStudent(student.id);
+                                                }}
+                                            >
+                                                <History className="h-4 w-4" />
+                                            </Button>
+                                        ) : null}
                                     </div>
                                 </TableCell>
-                                <TableCell className="text-center font-bold text-emerald-600 border-r bg-emerald-50/30">
+                                {viewMode !== "attendance" && <TableCell className="text-center font-bold text-emerald-600 border-r bg-emerald-50/30">
                                     {student.behaviorPoints}
-                                </TableCell>
-                                <TableCell className="text-center font-bold text-blue-600 border-r bg-blue-50/30">
+                                </TableCell>}
+                                {viewMode === "attendance" && (
+                                    <TableCell className="border-r bg-sky-50/30 text-center">
+                                        <button
+                                            type="button"
+                                            className={cn("min-h-10 min-w-28 rounded-full px-3 py-2 text-xs font-black text-white", attendanceBadgeClass(normalizeAttendanceStatus(student.attendance)))}
+                                            onClick={() => onStudentClick?.(student)}
+                                        >
+                                            {t(attendanceLabelKey(normalizeAttendanceStatus(student.attendance)))}
+                                        </button>
+                                    </TableCell>
+                                )}
+                                {viewMode === "full" && <TableCell className="text-center font-bold text-blue-600 border-r bg-blue-50/30">
                                     {formatScore(calculateTotalAcademicPoints(student.id))}
-                                </TableCell>
-                                {assignments.map((a) => (
+                                </TableCell>}
+                                {viewMode === "full" && assignments.map((a) => (
                                     <TableCell key={a.id} className="text-center p-1 border-r">
                                         {dbAssignmentTypeToFormType(a.type) === "score" && (
                                             (() => {
@@ -1174,6 +1348,9 @@ export function ClassroomTable({
                                                             studentName={student.name}
                                                             submission={sub}
                                                             triggerClassName="h-7 rounded-md px-2 text-[10px]"
+                                                            onSaved={(result) =>
+                                                                applyWorksheetReviewResult(student.id, a.id, result)
+                                                            }
                                                         />
                                                     </div>
                                                 ) : (

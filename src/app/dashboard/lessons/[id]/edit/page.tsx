@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { useParams } from "next/navigation"
+import { useParams, useSearchParams } from "next/navigation"
 import {
     AlertTriangle,
     BarChart3,
@@ -156,6 +156,8 @@ function getLatestAttemptsByStudentForTopic(
 
 export default function EditLessonPage() {
     const { id } = useParams<{ id: string }>()
+    const searchParams = useSearchParams()
+    const assignClassId = searchParams.get("assignClassId")?.trim() || null
     const [lesson, setLesson] = useState<Lesson | null>(null)
     const [loading, setLoading] = useState(true)
     const [legacyBlocked, setLegacyBlocked] = useState(false)
@@ -1253,7 +1255,9 @@ export default function EditLessonPage() {
                         {classrooms.length === 0 ? (
                             <p className="py-4 text-center text-sm text-slate-400">ยังไม่มีห้องเรียน</p>
                         ) : (
-                            classrooms.map((classroom) => {
+                            [...classrooms]
+                                .sort((a, b) => Number(b.id === assignClassId) - Number(a.id === assignClassId))
+                                .map((classroom) => {
                                 const assigned = assignedClassIds.has(classroom.id)
                                 return (
                                     <div key={classroom.id} className="flex items-center justify-between rounded-xl border border-slate-100 p-3">

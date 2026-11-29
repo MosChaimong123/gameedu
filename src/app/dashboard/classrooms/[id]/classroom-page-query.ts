@@ -1,7 +1,9 @@
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
 
 export type ClassroomPageQuery = {
-    defaultTab: "classroom" | "attendance" | "analytics" | "board" | "lessons" | "courses";
+    defaultTab: "overview" | "students" | "work" | "attendance" | "results" | "board";
+    workSection: "assignments" | "lessons" | "courses";
+    attendanceSection: "take" | "history" | "behavior";
     classFocus: "assignments" | null;
     highlightAssignmentId: string | null;
     studentLookup: string | null;
@@ -12,6 +14,8 @@ export type ClassroomPageQuery = {
 
 export function normalizeClassroomPageQuery(searchParams?: {
     tab?: string;
+    work?: string;
+    attendance?: string;
     focus?: string;
     highlightAssignmentId?: string;
     studentLookup?: string;
@@ -19,12 +23,6 @@ export function normalizeClassroomPageQuery(searchParams?: {
     historyStudentId?: string;
     rewardGamePin?: string;
 }): ClassroomPageQuery {
-    const tabParam = searchParams?.tab;
-    const allowedTabs = new Set(["classroom", "attendance", "analytics", "board", "lessons", "courses"]);
-    const defaultTab = (
-        tabParam && allowedTabs.has(tabParam) ? tabParam : "classroom"
-    ) as ClassroomPageQuery["defaultTab"];
-
     const focusParam = searchParams?.focus;
     const classFocus = focusParam === "assignments" ? "assignments" : null;
     const rawHighlight = searchParams?.highlightAssignmentId?.trim();
@@ -39,5 +37,47 @@ export function normalizeClassroomPageQuery(searchParams?: {
     const rawRewardGamePin = searchParams?.rewardGamePin?.trim();
     const rewardGamePin = rawRewardGamePin ? rawRewardGamePin.slice(0, 32) : null;
 
-    return { defaultTab, classFocus, highlightAssignmentId, studentLookup, manageStudentId, historyStudentId, rewardGamePin };
+    const requestedWorkSection = searchParams?.work;
+    let workSection: ClassroomPageQuery["workSection"] =
+        requestedWorkSection === "lessons" || requestedWorkSection === "courses"
+            ? requestedWorkSection
+            : "assignments";
+    const attendanceSection: ClassroomPageQuery["attendanceSection"] =
+        searchParams?.attendance === "history" || searchParams?.attendance === "behavior"
+            ? searchParams.attendance
+            : "take";
+
+    const tabParam = searchParams?.tab;
+    let defaultTab: ClassroomPageQuery["defaultTab"] = "overview";
+    if (tabParam === "students" || tabParam === "classroom") defaultTab = "students";
+    if (tabParam === "work") defaultTab = "work";
+    if (tabParam === "attendance") defaultTab = "attendance";
+    if (tabParam === "results" || tabParam === "analytics") defaultTab = "results";
+    if (tabParam === "board") defaultTab = "board";
+    if (tabParam === "lessons" || tabParam === "courses") {
+        defaultTab = "work";
+        workSection = tabParam;
+    }
+
+    // Specific deep-link intent wins over a generic tab so links from reports,
+    // LINE and student history continue to open the relevant workspace.
+    if (studentLookup || manageStudentId || historyStudentId || rewardGamePin) {
+        defaultTab = "students";
+    }
+    if (classFocus === "assignments" || highlightAssignmentId) {
+        defaultTab = "work";
+        workSection = "assignments";
+    }
+
+    return {
+        defaultTab,
+        workSection,
+        attendanceSection,
+        classFocus,
+        highlightAssignmentId,
+        studentLookup,
+        manageStudentId,
+        historyStudentId,
+        rewardGamePin,
+    };
 }

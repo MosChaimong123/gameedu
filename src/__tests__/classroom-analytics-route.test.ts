@@ -35,6 +35,7 @@ describe("classroom analytics route", () => {
     expect(mockClassroomFindUnique).toHaveBeenCalledWith({
       where: { id: "class-1", teacherId: "teacher-1" },
       select: {
+        academicConfig: true,
         assignments: {
           orderBy: { order: "asc" },
           select: {

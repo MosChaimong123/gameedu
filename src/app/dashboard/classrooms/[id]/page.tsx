@@ -1,17 +1,18 @@
 import { auth } from "@/auth";
 import { redirect, notFound } from "next/navigation";
 import { ClassroomDashboard } from "@/components/classroom/classroom-dashboard";
-import { Tabs, TabsContent, TabsList } from "@/components/ui/tabs";
+import { TabsContent, TabsList } from "@/components/ui/tabs";
 import { AnalyticsDashboard } from "@/components/classroom/AnalyticsDashboard";
-import { AttendanceHistoryTab } from "@/components/classroom/attendance-history-tab";
+import { ClassroomAttendanceBehaviorTabs } from "@/components/classroom/classroom-attendance-behavior-tabs";
 import { TranslatedTabsTriggers } from "@/components/classroom/translated-tabs-triggers";
 import { ClassBoard } from "@/components/board/ClassBoard";
-import { ClassroomLessonsProgressTab } from "@/components/classroom/classroom-lessons-progress-tab";
-import { ClassroomCoursesProgressTab } from "@/components/classroom/classroom-courses-progress-tab";
+import { ClassroomOverview } from "@/components/classroom/classroom-overview";
+import { ClassroomWorkTabs } from "@/components/classroom/classroom-work-tabs";
 import { ClassroomPageBackLink } from "./classroom-page-back-link";
 import { getClassroomDashboardForTeacher } from "@/lib/services/classroom-dashboard/get-classroom-dashboard";
 import { normalizeClassroomPageQuery } from "./classroom-page-query";
 import { isCoursesUiEnabled } from "@/lib/courses-ui-enabled";
+import { ClassroomPageTabs } from "./classroom-page-tabs";
 
 interface ClassroomPageProps {
     params: Promise<{
@@ -19,6 +20,8 @@ interface ClassroomPageProps {
     }>;
     searchParams?: Promise<{
         tab?: string;
+        work?: string;
+        attendance?: string;
         focus?: string;
         highlightAssignmentId?: string;
         studentLookup?: string;
@@ -33,6 +36,8 @@ export default async function ClassroomPage(props: ClassroomPageProps) {
     const searchParams = await props.searchParams;
     const {
         defaultTab: requestedTab,
+        workSection: requestedWorkSection,
+        attendanceSection,
         classFocus,
         highlightAssignmentId,
         studentLookup,
@@ -40,9 +45,8 @@ export default async function ClassroomPage(props: ClassroomPageProps) {
         historyStudentId,
         rewardGamePin,
     } = normalizeClassroomPageQuery(searchParams);
-    // คอร์สถูกซ่อนอยู่ — `?tab=courses` ต้องไม่พาไปที่แท็บที่ไม่มีเนื้อหา
-    const defaultTab =
-        requestedTab === "courses" && !isCoursesUiEnabled() ? "lessons" : requestedTab;
+    const coursesEnabled = isCoursesUiEnabled();
+    const workSection = requestedWorkSection === "courses" && !coursesEnabled ? "lessons" : requestedWorkSection;
     const session = await auth();
     if (!session?.user) return redirect("/");
     if (!session.user.id) return redirect("/dashboard/classrooms");
@@ -62,21 +66,28 @@ export default async function ClassroomPage(props: ClassroomPageProps) {
     return (
         <div className="flex min-h-[calc(100dvh-6rem)] flex-col">
             <ClassroomPageBackLink className="mb-3 shrink-0 self-start" />
-            <Tabs
-                key={`${params.id}-${defaultTab}-${classFocus ?? ""}-${highlightAssignmentId ?? ""}-${studentLookup ?? ""}-${manageStudentId ?? ""}-${historyStudentId ?? ""}-${rewardGamePin ?? ""}`}
-                defaultValue={defaultTab}
+            <ClassroomPageTabs
+                key={`${params.id}-${requestedTab}-${workSection}-${attendanceSection}-${classFocus ?? ""}-${highlightAssignmentId ?? ""}-${studentLookup ?? ""}-${manageStudentId ?? ""}-${historyStudentId ?? ""}-${rewardGamePin ?? ""}`}
+                defaultValue={requestedTab}
                 className="flex w-full flex-1 flex-col"
             >
                 <TabsList className="mb-4 h-auto w-full justify-start gap-0.5 overflow-x-auto overflow-y-hidden rounded-full border border-[#e5e7eb] bg-white p-1 text-[#212121] shadow-none">
                     <TranslatedTabsTriggers />
                 </TabsList>
 
-                <TabsContent value="classroom" className="mt-0 flex-1">
-                    {/* Height calculation to fit within dashboard layout without double scrollbars */}
+                <TabsContent value="overview" className="mt-0 flex-1 overflow-y-auto">
+                    <ClassroomOverview
+                        classId={classroom.id}
+                        className={classroom.name}
+                        grade={classroom.grade}
+                        studentCount={classroom.students.length}
+                        assignmentCount={classroom.assignments.length}
+                    />
+                </TabsContent>
+
+                <TabsContent value="students" className="mt-0 flex-1">
                     <ClassroomDashboard
                         classroom={classroom}
-                        initialClassFocus={classFocus}
-                        highlightAssignmentId={highlightAssignmentId}
                         initialStudentLookup={studentLookup}
                         initialManageStudentId={manageStudentId}
                         initialHistoryStudentId={historyStudentId}
@@ -84,11 +95,24 @@ export default async function ClassroomPage(props: ClassroomPageProps) {
                     />
                 </TabsContent>
 
-                <TabsContent value="attendance" className="mt-0 flex-1 overflow-y-auto">
-                    <AttendanceHistoryTab classId={classroom.id} />
+                <TabsContent value="work" className="mt-0 flex-1 overflow-y-auto">
+                    <ClassroomWorkTabs
+                        classroom={classroom}
+                        defaultSection={workSection}
+                        coursesEnabled={coursesEnabled}
+                        highlightAssignmentId={highlightAssignmentId}
+                    />
                 </TabsContent>
 
-                <TabsContent value="analytics" className="mt-0 flex-1 overflow-y-auto">
+                <TabsContent value="attendance" className="mt-0 flex-1 overflow-y-auto">
+                    <ClassroomAttendanceBehaviorTabs
+                        key={attendanceSection}
+                        classroom={classroom}
+                        defaultSection={attendanceSection}
+                    />
+                </TabsContent>
+
+                <TabsContent value="results" className="mt-0 flex-1 overflow-y-auto">
                     <AnalyticsDashboard classId={classroom.id} />
                 </TabsContent>
 
@@ -96,17 +120,7 @@ export default async function ClassroomPage(props: ClassroomPageProps) {
                     <ClassBoard classId={classroom.id} userId={session.user.id} isTeacher={true} />
                 </TabsContent>
 
-                <TabsContent value="lessons" className="mt-0 flex-1 overflow-y-auto">
-                    <ClassroomLessonsProgressTab classId={classroom.id} studentCount={classroom.students.length} />
-                </TabsContent>
-
-                {isCoursesUiEnabled() && (
-                    <TabsContent value="courses" className="mt-0 flex-1 overflow-y-auto">
-                        <ClassroomCoursesProgressTab classId={classroom.id} studentCount={classroom.students.length} />
-                    </TabsContent>
-                )}
-
-            </Tabs>
+            </ClassroomPageTabs>
         </div>
     );
 }

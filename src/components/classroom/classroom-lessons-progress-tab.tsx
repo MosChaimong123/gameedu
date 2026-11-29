@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BookOpen, Loader2, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/components/providers/language-provider";
 
 type ClassroomLessonAssignment = {
     id: string;
@@ -25,6 +26,7 @@ type ClassroomLessonsProgressTabProps = {
 };
 
 export function ClassroomLessonsProgressTab({ classId, studentCount }: ClassroomLessonsProgressTabProps) {
+    const { t } = useLanguage();
     const [assignments, setAssignments] = useState<ClassroomLessonAssignment[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -36,12 +38,12 @@ export function ClassroomLessonsProgressTab({ classId, studentCount }: Classroom
             .then(async (response) => {
                 const data = await response.json().catch(() => null);
                 if (!response.ok) {
-                    throw new Error(data?.error?.message ?? "โหลดบทเรียนไม่สำเร็จ");
+                    throw new Error(data?.error?.message ?? t("classroomLessonsLoadFailed"));
                 }
                 if (active && Array.isArray(data)) setAssignments(data);
             })
             .catch((err) => {
-                if (active) setError(err instanceof Error ? err.message : "โหลดบทเรียนไม่สำเร็จ");
+                if (active) setError(err instanceof Error ? err.message : t("classroomLessonsLoadFailed"));
             })
             .finally(() => {
                 if (active) setLoading(false);
@@ -50,7 +52,7 @@ export function ClassroomLessonsProgressTab({ classId, studentCount }: Classroom
         return () => {
             active = false;
         };
-    }, [classId]);
+    }, [classId, t]);
 
     if (loading) {
         return (
@@ -73,20 +75,23 @@ export function ClassroomLessonsProgressTab({ classId, studentCount }: Classroom
             <div className="rounded-[2rem] border border-slate-100 bg-white p-5 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h2 className="text-lg font-black text-slate-900">บทเรียนในห้องนี้</h2>
-                        <p className="text-sm font-bold text-slate-400">กดเข้าไปดู progress รายชื่อนักเรียนในแต่ละบทเรียน</p>
+                        <h2 className="text-lg font-black text-slate-900">{t("classroomLessonsTitle")}</h2>
+                        <p className="text-sm font-bold text-slate-400">{t("classroomLessonsDesc")}</p>
                     </div>
-                    <Link href="/dashboard/lessons">
-                        <Button variant="outline" className="rounded-xl font-bold">จัดการบทเรียนทั้งหมด</Button>
-                    </Link>
+                    <Button asChild variant="outline" className="min-h-11 rounded-xl font-bold">
+                        <Link href={`/dashboard/lessons?assignClassId=${classId}`}>{t("classroomWorkManageLessons")}</Link>
+                    </Button>
                 </div>
             </div>
 
             {assignments.length === 0 ? (
                 <div className="rounded-[2rem] border border-dashed border-slate-200 bg-white p-10 text-center">
                     <BookOpen className="mx-auto mb-3 h-8 w-8 text-slate-300" />
-                    <p className="font-black text-slate-700">ยังไม่มีบทเรียนที่ assign ให้ห้องนี้</p>
-                    <p className="mt-1 text-sm text-slate-400">สร้างหรือ publish บทเรียน แล้ว assign จากหน้าแก้ไขบทเรียน</p>
+                    <p className="font-black text-slate-700">{t("classroomLessonsEmptyTitle")}</p>
+                    <p className="mt-1 text-sm text-slate-400">{t("classroomLessonsEmptyDesc")}</p>
+                    <Button asChild className="mt-4 min-h-11 rounded-xl font-bold">
+                        <Link href={`/dashboard/lessons?assignClassId=${classId}`}>{t("classroomWorkManageLessons")}</Link>
+                    </Button>
                 </div>
             ) : (
                 <div className="grid gap-3">
@@ -108,24 +113,24 @@ export function ClassroomLessonsProgressTab({ classId, studentCount }: Classroom
                                         <div className="mb-1 flex flex-wrap items-center gap-2">
                                             <p className="truncate font-black text-slate-900">{assignment.lesson.title}</p>
                                             <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100">
-                                                {assignment.lesson.status}
+                                                {t("classroomLessonPublishedStatus")}
                                             </Badge>
                                         </div>
                                         <p className="text-xs font-bold text-slate-400">
-                                            {[assignment.lesson.subject, assignment.lesson.gradeLevel].filter(Boolean).join(" • ") || "ไม่ระบุวิชา"}
+                                            {[assignment.lesson.subject, assignment.lesson.gradeLevel].filter(Boolean).join(" • ") || t("classroomLessonSubjectUnspecified")}
                                         </p>
                                     </div>
                                     <div className="flex flex-wrap items-center gap-3">
                                         <span className="flex items-center gap-1 text-sm font-bold text-slate-600">
                                             <Users className="h-4 w-4" />
-                                            {completedCount}/{studentCount} คน ({percent}%)
+                                            {t("classroomLessonCompletionCount", { completed: completedCount, total: studentCount, percent })}
                                         </span>
                                         <span className="text-sm font-bold text-amber-600">
-                                            Quiz เฉลี่ย {avgScore === null ? "-" : `${avgScore}%`}
+                                            {t("classroomLessonAverageQuiz", { score: avgScore === null ? "-" : `${avgScore}%` })}
                                         </span>
                                         <Link href={`/dashboard/lessons/${assignment.lesson.id}/edit`}>
                                             <Button size="sm" className="rounded-xl bg-emerald-600 font-bold text-white hover:bg-emerald-700">
-                                                ดู progress
+                                                {t("classroomLessonViewProgress")}
                                             </Button>
                                         </Link>
                                     </div>

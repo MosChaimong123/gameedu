@@ -327,6 +327,7 @@ model Classroom {
   boards      Board[]
   omrQuizzes  OMRQuiz[]
   gamifiedSettings Json?   // events, customAchievements, etc.
+  academicConfig Json?     // Versioned terms, grading categories/weights, and grade bands
   /// Quiz result review: "end_only" | "never". null = follow QUIZ_REVIEW_MODE env default
   quizReviewMode String?
   battleSessions BattleSession[]

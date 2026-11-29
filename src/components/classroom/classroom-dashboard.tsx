@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { StudentAvatar } from "./student-avatar";
-import { AddStudentDialog } from "./add-student-dialog";
+import Link from "next/link";
+import { BookOpen, CheckSquare, ClipboardCheck, Plus } from "lucide-react";
 import { PointMenu } from "./point-menu";
 import { TimerWidget } from "./toolkit/timer-widget";
 import { RandomPicker } from "./toolkit/random-picker";
@@ -22,12 +22,10 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
-import { Users } from "lucide-react";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useToast } from "@/components/ui/use-toast";
 import { useSocket } from "@/components/providers/socket-provider";
 import useSound from "use-sound";
-import { sumAcademicTotal } from "@/lib/academic-score";
 import { fetchClassroomDashboard } from "@/lib/classroom-dashboard-actions";
 import {
     ClassroomAttendanceBanner,
@@ -42,6 +40,9 @@ import { useClassroomSelectionFlow } from "./use-classroom-selection-flow";
 import { ClassroomLineAssignmentPanel } from "./classroom-line-assignment-panel";
 import type { AssignmentWithChecklist } from "./classroom-table";
 import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashboard/classroom-dashboard.types";
+import { CLASSROOM_NAVIGATION_REQUEST_EVENT } from "./classroom-navigation-guard";
+import { dbAssignmentTypeToFormType } from "@/lib/assignment-type";
+import { isAssignmentDeadlinePast } from "@/lib/datetime-local";
 
 interface ClassroomDashboardProps {
     classroom: ClassroomDashboardViewModel;
@@ -57,16 +58,21 @@ interface ClassroomDashboardProps {
     initialHistoryStudentId?: string | null;
     /** When set from reward audit deep-links, keep game pin context for remediation audit logs. */
     initialRewardGamePin?: string | null;
+    workspace?: "default" | "work" | "attendance" | "behavior";
+    assignmentTypeFilter?: "all" | "score" | "checklist" | "legacy";
+    assignmentStatusFilter?: "all" | "open" | "overdue" | "no_due" | "hidden";
 }
 
 export function ClassroomDashboard({
     classroom: initialClassroom,
-    initialClassFocus = null,
     highlightAssignmentId = null,
     initialStudentLookup = null,
     initialManageStudentId = null,
     initialHistoryStudentId = null,
     initialRewardGamePin = null,
+    workspace = "default",
+    assignmentTypeFilter = "all",
+    assignmentStatusFilter = "all",
 }: ClassroomDashboardProps) {
     const { t } = useLanguage();
     const [selectedStudent, setSelectedStudent] = useState<ClassroomDashboardViewModel["students"][number] | null>(null);
@@ -93,8 +99,6 @@ export function ClassroomDashboard({
         setMenuOpen,
         loading,
         setLoading,
-        viewMode,
-        setViewMode,
         showTimer,
         setShowTimer,
         showRandomPicker,
@@ -113,15 +117,15 @@ export function ClassroomDashboard({
         setHistoryStudentId,
         mobileToolbarOpen,
         setMobileToolbarOpen,
-    } = useClassroomDashboardUiState({
-        initialViewMode: initialClassFocus === "assignments" ? "table" : "grid",
-    });
+    } = useClassroomDashboardUiState();
     const {
         isAttendanceMode,
         hasChanges,
         enterAttendanceMode,
         cycleStudentAttendance,
         exitAttendanceMode,
+        discardAttendanceChanges,
+        restartAttendanceMode,
         saveAttendance,
     } = useClassroomAttendanceFlow({
         classroomId: classroom.id,
@@ -129,6 +133,7 @@ export function ClassroomDashboard({
         setClassroom,
         toast,
         t,
+        initialActive: workspace === "attendance",
     });
     const {
         isSelectMultiple,
@@ -186,7 +191,8 @@ export function ClassroomDashboard({
         try {
             const ok = await saveAttendance();
             if (ok) {
-                exitAttendanceMode();
+                if (workspace === "attendance") restartAttendanceMode();
+                else exitAttendanceMode();
             }
         } catch {
         } finally {
@@ -234,6 +240,28 @@ export function ClassroomDashboard({
         : [];
     const studentLookupMatchedIds = new Set(studentLookupMatches.map((student) => student.id));
     const singleStudentLookupMatch = studentLookupMatches.length === 1 ? studentLookupMatches[0] : null;
+    const legacyAssignmentCount = classroom.assignments.filter((assignment) => {
+        const type = dbAssignmentTypeToFormType(assignment.type);
+        return type === "quiz" || type === "worksheet";
+    }).length;
+    const visibleAssignments = classroom.assignments.filter((assignment) => {
+        const type = dbAssignmentTypeToFormType(assignment.type);
+        const typeMatches =
+            assignmentTypeFilter === "all" ||
+            type === assignmentTypeFilter ||
+            (assignmentTypeFilter === "legacy" && (type === "quiz" || type === "worksheet"));
+        if (!typeMatches) return false;
+
+        if (assignmentStatusFilter === "hidden") return !assignment.visible;
+        if (assignmentStatusFilter === "overdue") {
+            return assignment.visible && Boolean(assignment.deadline) && isAssignmentDeadlinePast(assignment.deadline);
+        }
+        if (assignmentStatusFilter === "no_due") return assignment.visible && !assignment.deadline;
+        if (assignmentStatusFilter === "open") {
+            return assignment.visible && (!assignment.deadline || !isAssignmentDeadlinePast(assignment.deadline));
+        }
+        return true;
+    });
 
     useEffect(() => {
         if (!initialManageStudentId) return;
@@ -249,39 +277,103 @@ export function ClassroomDashboard({
         setActiveHighlightAssignmentId(highlightAssignmentId);
     }, [highlightAssignmentId]);
 
+    useEffect(() => {
+        if (workspace !== "attendance" || !hasChanges) return;
+
+        const confirmNavigation = (event: Event) => {
+            if (!window.confirm(t("classroomAttendanceUnsavedConfirm"))) {
+                event.preventDefault();
+            }
+        };
+        const confirmUnload = (event: BeforeUnloadEvent) => {
+            event.preventDefault();
+        };
+
+        window.addEventListener(CLASSROOM_NAVIGATION_REQUEST_EVENT, confirmNavigation);
+        window.addEventListener("beforeunload", confirmUnload);
+        return () => {
+            window.removeEventListener(CLASSROOM_NAVIGATION_REQUEST_EVENT, confirmNavigation);
+            window.removeEventListener("beforeunload", confirmUnload);
+        };
+    }, [hasChanges, t, workspace]);
+
     return (
         <div className="flex flex-col h-full space-y-6 relative">
             {/* Toolbar */}
-            {!isAttendanceMode && (
+            {workspace === "default" && !isAttendanceMode && (
                 <ClassroomDashboardToolbar
                     t={t}
                     classroom={classroom}
                     onlineStudentIds={onlineStudentIds}
                     isConnected={isConnected}
-                    viewMode={viewMode}
                     mobileToolbarOpen={mobileToolbarOpen}
                     isSelectMultiple={isSelectMultiple}
                     selectedStudentIds={selectedStudentIds}
                     onToggleMobileToolbar={() => setMobileToolbarOpen((open) => !open)}
-                    onOpenAddAssignment={() => setShowAddAssignment(true)}
-                    onSelectViewMode={(mode) => {
-                        setViewMode(mode);
-                        exitAttendanceMode();
-                        clearSelectionMode();
-                    }}
                     onOpenTimer={() => setShowTimer(true)}
                     onOpenRandomPicker={() => setShowRandomPicker(true)}
                     onOpenGroupMaker={() => setShowGroupMaker(true)}
                     onStudentsAdded={appendStudents as never}
                     onOpenStudentManager={() => setShowStudentManager(true)}
-                    onEnterAttendanceMode={() => {
-                        enterAttendanceMode();
-                        setViewMode("grid");
-                    }}
+                    onEnterAttendanceMode={enterAttendanceMode}
                     onToggleSelectMultiple={() => setIsSelectMultiple((value) => !value)}
                     onOpenLineManager={() => setLineManagerOpen(true)}
                     onOpenSettings={() => setShowSettings(true)}
                 />
+            )}
+
+            {workspace === "behavior" && !isSelectMultiple && (
+                <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <h2 className="text-lg font-black text-slate-950">{t("classroomBehaviorWorkspaceTitle")}</h2>
+                        <p className="mt-1 text-sm text-slate-600">{t("classroomBehaviorWorkspaceDesc")}</p>
+                    </div>
+                    <Button type="button" variant="outline" className="min-h-11" onClick={() => setIsSelectMultiple(true)}>
+                        <CheckSquare className="mr-2 h-4 w-4" />
+                        {t("selectMultipleStudents")}
+                    </Button>
+                </div>
+            )}
+
+            {workspace === "work" && (
+                <div className="space-y-3">
+                    <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <h2 className="text-lg font-black text-slate-950">{t("classroomWorkTitle")}</h2>
+                            <p className="mt-1 text-sm text-slate-600">{t("classroomWorkDesc")}</p>
+                            <p className="mt-2 text-xs font-bold text-slate-500">
+                                {t("classroomWorkVisibleCount", { visible: visibleAssignments.length, total: classroom.assignments.length })}
+                            </p>
+                        </div>
+                        <div className="flex flex-col gap-2 sm:flex-row">
+                            <Button type="button" className="min-h-11" onClick={() => setShowAddAssignment(true)}>
+                                <Plus className="mr-2 h-4 w-4" />{t("classroomWorkCreateClasswork")}
+                            </Button>
+                            <Button asChild type="button" variant="outline" className="min-h-11">
+                                <Link href={`/dashboard/lessons?assignClassId=${classroom.id}`}>
+                                    <BookOpen className="mr-2 h-4 w-4" />{t("classroomWorkManageLessons")}
+                                </Link>
+                            </Button>
+                        </div>
+                    </div>
+                    {legacyAssignmentCount > 0 && (
+                        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">
+                            {t("classroomWorkLegacyNotice", { count: legacyAssignmentCount })}
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {workspace === "attendance" && !isAttendanceMode && (
+                <div className="flex items-center justify-between rounded-2xl border border-sky-200 bg-sky-50 p-5">
+                    <div>
+                        <h2 className="font-black text-sky-950">{t("classroomAttendanceWorkspaceTitle")}</h2>
+                        <p className="text-sm text-sky-800">{t("classroomAttendanceWorkspaceDesc")}</p>
+                    </div>
+                    <Button type="button" onClick={enterAttendanceMode}>
+                        <ClipboardCheck className="mr-2 h-4 w-4" />{t("takeAttendance")}
+                    </Button>
+                </div>
             )}
 
             {isAttendanceMode && (
@@ -289,7 +381,7 @@ export function ClassroomDashboard({
                     theme={classroom.theme || ""}
                     hasChanges={hasChanges}
                     loading={loading}
-                    onCancel={exitAttendanceMode}
+                    onCancel={workspace === "attendance" ? discardAttendanceChanges : exitAttendanceMode}
                     onSave={handleSaveAttendance}
                 />
             )}
@@ -372,7 +464,6 @@ export function ClassroomDashboard({
                             classroom={classroom}
                             className="mx-auto w-full max-w-none"
                             onOpenAssignment={(assignmentId) => {
-                                setViewMode("table");
                                 setActiveHighlightAssignmentId(assignmentId ?? null);
                                 setLineManagerOpen(false);
                             }}
@@ -385,60 +476,42 @@ export function ClassroomDashboard({
                 </DialogContent>
             </Dialog>
 
-            {/* Grid Area */}
-            {viewMode === "grid" ? (
-                <div className={`min-h-0 flex-1 overflow-y-auto rounded-[22px] border p-4 transition-all sm:p-6 ${isAttendanceMode ? "border-blue-200 bg-blue-50/20" : "border-[#f2f2f2] bg-[#fafafa]"}`}>
-                    {classroom.students.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-[#93939f]">
-                        <Users className="w-16 h-16 mb-4 opacity-20" />
-                        <h3 className="text-xl font-medium text-[#212121]">{t("emptyClassTitle")}</h3>
-                        <p className="mb-6 text-[#93939f]">{t("emptyClassDesc")}</p>
-                        <AddStudentDialog
-                            classId={classroom.id}
-                            theme={classroom.theme || ''}
-                            onStudentAdded={(students) => appendStudents(students as never)}
-                        />
-                    </div>
-                ) : (
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4 sm:gap-5 md:grid-cols-[repeat(auto-fit,minmax(230px,1fr))] md:gap-6">
-                        {classroom.students
-                            .filter((s) => !isSelectMultiple || groupFilter === "all" || visibleStudentIds.includes(s.id))
-                            .filter((student) => !normalizedStudentLookup || studentLookupMatchedIds.has(student.id))
-                            .map((student) => (
-                            <StudentAvatar
-                                key={student.id}
-                                {...student}
-                                avatarSeed={student.avatar || student.id}
-                                isOnline={onlineStudentIds.has(student.id)}
-                                onClick={() => handleStudentClick(student)}
-                                onContextMenu={(e) => { e.preventDefault(); setHistoryStudentId(student.id); }}
-                                attendance={student.attendance || "PRESENT"}
-                                isSelected={selectedStudentIds.includes(student.id)}
-                                academicPoints={sumAcademicTotal(
-                                    classroom.assignments,
-                                    student.submissions ?? []
-                                )}
-                                behaviorPoints={student.behaviorPoints}
-                                className={`${isAttendanceMode ? "hover:scale-100" : ""} ${
-                                    studentLookupMatchedIds.has(student.id) ? "ring-4 ring-sky-400/40 border-sky-200" : ""
-                                }`}
-                            />
-                        ))}
-                    </div>
-                )}
-                </div>
-            ) : (
-                <div className="flex-1 min-h-0 w-full animate-in slide-in-from-bottom-2">
-                    <ClassroomTable 
-                        classId={classroom.id}
-                        students={classroom.students as never}
-                        assignments={classroom.assignments as AssignmentWithChecklist[]}
-                        isAttendanceMode={isAttendanceMode}
-                        onStudentClick={handleStudentClick as never}
-                        highlightAssignmentId={activeHighlightAssignmentId}
-                    />
-                </div>
-            )}
+            <div className="min-h-0 w-full flex-1 animate-in slide-in-from-bottom-2">
+                <ClassroomTable
+                    classId={classroom.id}
+                    students={classroom.students
+                        .filter(
+                            (student) =>
+                                !isSelectMultiple ||
+                                groupFilter === "all" ||
+                                visibleStudentIds.includes(student.id)
+                        )
+                        .filter(
+                            (student) =>
+                                !normalizedStudentLookup ||
+                                studentLookupMatchedIds.has(student.id)
+                        ) as never}
+                    assignments={(
+                        workspace === "attendance" || workspace === "behavior"
+                            ? []
+                            : workspace === "work"
+                                ? visibleAssignments
+                                : classroom.assignments
+                    ) as AssignmentWithChecklist[]}
+                    isAttendanceMode={isAttendanceMode}
+                    isSelectMultiple={isSelectMultiple}
+                    selectedStudentIds={selectedStudentIds}
+                    onStudentClick={handleStudentClick as never}
+                    onHistoryStudent={setHistoryStudentId}
+                    highlightAssignmentId={activeHighlightAssignmentId}
+                    viewMode={workspace === "attendance" || workspace === "behavior" ? workspace : "full"}
+                    assignmentEmptyMessage={
+                        workspace === "work" && classroom.assignments.length > 0 && visibleAssignments.length === 0
+                            ? t("classroomWorkNoFilterResults")
+                            : undefined
+                    }
+                />
+            </div>
 
             <PointMenu
                 open={menuOpen}

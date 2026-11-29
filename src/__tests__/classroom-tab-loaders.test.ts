@@ -104,6 +104,15 @@ describe("classroom tab loaders", () => {
       achievementSummary: { total: 0, avgPerStudent: 0 },
       achievementDistribution: [],
       assignmentStats: [],
+      academicSummary: {
+        assignmentCount: 0,
+        submissionRate: 0,
+        classAveragePercent: 0,
+        missingSubmissionCount: 0,
+        pendingReviewCount: 0,
+        studentsNeedingAttention: 0,
+      },
+      academicStudentStats: [],
     };
     const fetchImpl = vi.fn().mockResolvedValue(
       new Response(JSON.stringify(payload), {
@@ -158,6 +167,15 @@ describe("classroom tab loaders", () => {
       achievementSummary: { total: 0, avgPerStudent: 0 },
       achievementDistribution: [],
       assignmentStats: [],
+      academicSummary: {
+        assignmentCount: 0,
+        submissionRate: 0,
+        classAveragePercent: 0,
+        missingSubmissionCount: 0,
+        pendingReviewCount: 0,
+        studentsNeedingAttention: 0,
+      },
+      academicStudentStats: [],
     };
     const fetchImpl = vi
       .fn()

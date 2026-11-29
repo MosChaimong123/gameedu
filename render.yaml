@@ -185,6 +185,13 @@ services:
       # Secret for POST /api/jobs/line-reminders (external cron trigger)
       - key: LINE_REMINDER_CRON_SECRET
         sync: false
+      - key: GOOGLE_SHEETS_MAINTENANCE_SECRET
+        sync: false
+      # Dark deploy by default. Add exact classroom ObjectIds only after schema + OAuth QA.
+      - key: GOOGLE_SHEETS_GRADEBOOK_ENABLED
+        value: "false"
+      - key: GOOGLE_SHEETS_PILOT_CLASSROOM_IDS
+        sync: false
 
   # ── LINE Auto-Reminder Cron Job ──────────────────────────────────────────
   # Fires POST /api/jobs/line-reminders every 30 min as a reliable external
@@ -208,6 +215,27 @@ services:
       "
     envVars:
       - key: LINE_REMINDER_CRON_SECRET
+        sync: false
+      - key: NEXT_PUBLIC_APP_URL
+        sync: false
+      - key: APP_BASE_URL
+        sync: false
+
+  - type: cron
+    name: gamedu-google-sheets-draft-maintenance
+    runtime: node
+    region: singapore
+    schedule: "15 * * * *"
+    buildCommand: "true"
+    startCommand: >
+      node -e "
+        const secret = process.env.GOOGLE_SHEETS_MAINTENANCE_SECRET;
+        const url = (process.env.NEXT_PUBLIC_APP_URL || process.env.APP_BASE_URL) + '/api/jobs/google-sheets-import-drafts';
+        fetch(url, { method: 'POST', headers: { 'x-cron-secret': secret } })
+          .then(r => r.json()).then(console.log).catch(console.error);
+      "
+    envVars:
+      - key: GOOGLE_SHEETS_MAINTENANCE_SECRET
         sync: false
       - key: NEXT_PUBLIC_APP_URL
         sync: false

@@ -28,6 +28,7 @@ import {
   classroomAcademicConfigSchema,
   type ClassroomAcademicConfig,
 } from "@/lib/services/classroom-settings/academic-config";
+import { GoogleSheetsConnectionPanel } from "@/components/classroom/google-sheets-connection-panel";
 
 interface AcademicGradingSettingsDialogProps {
   classId: string;
@@ -36,6 +37,7 @@ interface AcademicGradingSettingsDialogProps {
   onOpenChange: (open: boolean) => void;
   onSaved: (config: ClassroomAcademicConfig) => void;
   assignments: { id: string; name: string }[];
+  googleSheetsEnabled?: boolean;
 }
 
 function newId(prefix: string) {
@@ -49,6 +51,7 @@ export function AcademicGradingSettingsDialog({
   onOpenChange,
   onSaved,
   assignments,
+  googleSheetsEnabled = false,
 }: AcademicGradingSettingsDialogProps) {
   const { t } = useLanguage();
   const { toast } = useToast();
@@ -195,6 +198,14 @@ export function AcademicGradingSettingsDialog({
               </div>
             </div>
           </section>
+
+          {googleSheetsEnabled ? (
+            <GoogleSheetsConnectionPanel
+              classId={classId}
+              active={open}
+              hasUnsavedChanges={form.formState.isDirty}
+            />
+          ) : null}
 
           <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
             <div className="flex items-center justify-between gap-3">

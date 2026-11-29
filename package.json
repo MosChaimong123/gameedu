@@ -23,6 +23,8 @@
     "check:negamon-reward-audit": "npm.cmd run test:negamon-reward-audit && npm.cmd run predev",
     "check:omr": "npm.cmd run test:omr && npm.cmd run predev",
     "check:line-rollout": "node scripts/check-line-rollout-readiness.mjs",
+    "check:google-sheets-dark-deploy": "node scripts/check-google-sheets-gradebook-readiness.mjs --mode=dark",
+    "check:google-sheets-pilot": "node scripts/check-google-sheets-gradebook-readiness.mjs --mode=pilot",
     "test:line": "node scripts/run-line-tests.mjs",
     "check:line": "npm.cmd run test:line && node node_modules/typescript/bin/tsc --noEmit && node node_modules/typescript/bin/tsc --project tsconfig.server.json --noEmit && node node_modules/prisma/build/index.js validate && npm.cmd run check:line-rollout",
     "qa:omr-image": "node scripts/qa-omr-image.cjs",

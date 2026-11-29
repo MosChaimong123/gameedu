@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend
@@ -25,6 +26,7 @@ import {
 } from "@/lib/attendance-status";
 import { loadClassroomAnalytics, type AnalyticsData } from "@/lib/classroom-tab-loaders";
 import { AcademicGradingSettingsDialog } from "@/components/classroom/academic-grading-settings-dialog";
+import { useToast } from "@/components/ui/use-toast";
 
 function attendanceSegmentLabel(
   t: (key: string, params?: Record<string, string | number>) => string,
@@ -42,14 +44,39 @@ function csvCell(value: string | number | null | undefined): string {
   return `"${text.replace(/"/g, '""')}"`;
 }
 
-export function AnalyticsDashboard({ classId }: { classId: string }) {
+export function AnalyticsDashboard({ classId, googleSheetsEnabled = false }: { classId: string; googleSheetsEnabled?: boolean }) {
   const { t, language } = useLanguage();
+  const { toast } = useToast();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const initialGoogleSheetsStatus = searchParams.get("googleSheets");
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [expandedAssignment, setExpandedAssignment] = useState<string | null>(null);
   const [assignmentSearch, setAssignmentSearch] = useState("");
-  const [academicSettingsOpen, setAcademicSettingsOpen] = useState(false);
+  const [academicSettingsOpen, setAcademicSettingsOpen] = useState(
+    googleSheetsEnabled && initialGoogleSheetsStatus === "connected"
+  );
+
+  useEffect(() => {
+    const googleSheetsStatus = searchParams.get("googleSheets");
+    if (!googleSheetsStatus) return;
+    if (googleSheetsStatus === "connected") {
+      toast({ title: t("googleSheetsConnectionSucceeded") });
+    } else {
+      toast({
+        title: googleSheetsStatus === "denied"
+          ? t("googleSheetsConnectionDenied")
+          : t("googleSheetsConnectionFailed"),
+        variant: "destructive",
+      });
+    }
+    const next = new URLSearchParams(searchParams.toString());
+    next.delete("googleSheets");
+    router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+  }, [pathname, router, searchParams, t, toast]);
 
   useEffect(() => {
     let active = true;
@@ -712,6 +739,7 @@ export function AnalyticsDashboard({ classId }: { classId: string }) {
           </div>
         </motion.div>
       <AcademicGradingSettingsDialog
+        googleSheetsEnabled={googleSheetsEnabled}
         classId={classId}
         config={data.academicConfig}
         open={academicSettingsOpen}

@@ -13,6 +13,7 @@ import { getClassroomDashboardForTeacher } from "@/lib/services/classroom-dashbo
 import { normalizeClassroomPageQuery } from "./classroom-page-query";
 import { isCoursesUiEnabled } from "@/lib/courses-ui-enabled";
 import { ClassroomPageTabs } from "./classroom-page-tabs";
+import { isGoogleSheetsGradebookEnabledForClass } from "@/lib/google-workspace/google-sheets-rollout";
 
 interface ClassroomPageProps {
     params: Promise<{
@@ -113,7 +114,10 @@ export default async function ClassroomPage(props: ClassroomPageProps) {
                 </TabsContent>
 
                 <TabsContent value="results" className="mt-0 flex-1 overflow-y-auto">
-                    <AnalyticsDashboard classId={classroom.id} />
+                    <AnalyticsDashboard
+                        classId={classroom.id}
+                        googleSheetsEnabled={isGoogleSheetsGradebookEnabledForClass(classroom.id)}
+                    />
                 </TabsContent>
 
                 <TabsContent value="board" className="mt-0 flex-1 overflow-y-auto bg-slate-50/50 p-4">

@@ -22,6 +22,7 @@ model User {
   mfaEnabledAt   DateTime?
   role          String    @default("USER") // "USER" = generic authenticated account, "STUDENT" = linked student portal account, plus "TEACHER" and "ADMIN"
   accounts      Account[]
+  googleWorkspaceConnection GoogleWorkspaceConnection?
   sessions      Session[]
   authSessions  UserAuthSession[]
   mfaAuthenticators MfaAuthenticator[]
@@ -118,6 +119,140 @@ model Account {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([provider, providerAccountId])
+}
+
+/// Dedicated Google Workspace authorization for teacher-owned Sheets/Drive files.
+/// This is intentionally separate from the Google account used for sign-in so
+/// gradebook permissions can be granted and revoked without affecting login.
+model GoogleWorkspaceConnection {
+  id                     String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId                 String    @unique @db.ObjectId
+  user                   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  googleAccountId        String
+  email                  String
+  scopes                 String[]  @default([])
+  accessTokenCiphertext  String
+  accessTokenIv          String
+  accessTokenTag         String
+  refreshTokenCiphertext String?
+  refreshTokenIv         String?
+  refreshTokenTag        String?
+  accessTokenExpiresAt   DateTime?
+  status                 String    @default("ACTIVE") // ACTIVE | ERROR | REVOKED
+  lastValidatedAt        DateTime?
+  lastErrorCode          String?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+  gradebookSheets        ClassroomGradebookSheet[]
+
+  @@index([googleAccountId])
+  @@index([status, updatedAt])
+}
+
+/// One teacher-selected Google spreadsheet per classroom. GameEdu remains the
+/// score source; this row stores only the external workbook mapping and sync revision.
+model ClassroomGradebookSheet {
+  id                       String                     @id @default(auto()) @map("_id") @db.ObjectId
+  classroomId              String                     @unique @db.ObjectId
+  classroom                Classroom                  @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  connectionId             String                     @db.ObjectId
+  connection               GoogleWorkspaceConnection  @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  spreadsheetId            String                     @unique
+  spreadsheetTitle         String
+  spreadsheetUrl           String
+  sheetMetadata            Json?
+  syncRevision             Int                        @default(0)
+  lastSyncedSourceRevision String?
+  lastSyncedAt             DateTime?
+  status                   String                     @default("LINKED") // LINKED | ERROR | DISCONNECTED
+  lastErrorCode            String?
+  syncLockKey              String?
+  syncLockExpiresAt        DateTime?
+  createdAt                DateTime                   @default(now())
+  updatedAt                DateTime                   @updatedAt
+  syncJobs                 GradebookSheetSyncJob[]
+  importDrafts             GradebookSheetImportDraft[]
+
+  @@index([connectionId, updatedAt])
+  @@index([status, updatedAt])
+}
+
+/// Persistent, idempotent export attempt. A source revision can be written to a
+/// workbook only once; retries reuse the same job and verify the remote result.
+model GradebookSheetSyncJob {
+  id              String                  @id @default(auto()) @map("_id") @db.ObjectId
+  workbookId      String                  @db.ObjectId
+  workbook        ClassroomGradebookSheet @relation(fields: [workbookId], references: [id], onDelete: Cascade)
+  idempotencyKey  String                  @unique
+  sourceRevision  String
+  targetRevision  Int
+  status          String                  @default("PENDING") // PENDING | PROCESSING | SUCCEEDED | FAILED | STALE
+  attempts        Int                     @default(0)
+  requestedById   String                  @db.ObjectId
+  snapshot        Json
+  result          Json?
+  lastErrorCode   String?
+  startedAt       DateTime?
+  completedAt     DateTime?
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+
+  @@index([workbookId, status, createdAt])
+  @@index([status, updatedAt])
+}
+
+/// Server-verified, short-lived selection of score changes read from Google Sheets.
+/// Creating a draft never changes submissions; apply is a separate confirmed step.
+model GradebookSheetImportDraft {
+  id                   String                  @id @default(auto()) @map("_id") @db.ObjectId
+  workbookId           String                  @db.ObjectId
+  workbook             ClassroomGradebookSheet @relation(fields: [workbookId], references: [id], onDelete: Cascade)
+  draftKey             String                  @unique
+  requestedById        String                  @db.ObjectId
+  diffRevision         String
+  sourceRevision       String
+  remoteSourceRevision String?
+  academicYear          String?
+  termId                String?
+  termName              String?
+  selectedChanges      Json
+  changeCount          Int
+  status               String                  @default("DRAFT") // DRAFT | STALE | APPLIED | CANCELLED
+  expiresAt            DateTime
+  appliedAt            DateTime?
+  applyResult          Json?
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+
+  @@index([workbookId, status, createdAt])
+  @@index([requestedById, status, expiresAt])
+}
+
+/// Immutable audit rows for score changes applied from a verified Google Sheets draft.
+/// Deliberately stores IDs without relations so history survives workbook unlinking.
+model GradebookScoreChange {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  idempotencyKey String   @unique
+  draftId        String   @db.ObjectId
+  classroomId    String   @db.ObjectId
+  workbookId     String   @db.ObjectId
+  actorUserId    String   @db.ObjectId
+  studentId      String   @db.ObjectId
+  assignmentId   String   @db.ObjectId
+  changeKind     String
+  previousScore  Float?
+  newScore       Float?
+  source         String   @default("GOOGLE_SHEETS")
+  academicYear   String?
+  termId          String?
+  termName        String?
+  appliedAt      DateTime @default(now())
+  metadata       Json?
+
+  @@index([classroomId, appliedAt])
+  @@index([classroomId, academicYear, termId, appliedAt])
+  @@index([studentId, assignmentId, appliedAt])
+  @@index([draftId, appliedAt])
 }
 
 model Session {
@@ -328,6 +463,7 @@ model Classroom {
   omrQuizzes  OMRQuiz[]
   gamifiedSettings Json?   // events, customAchievements, etc.
   academicConfig Json?     // Versioned terms, grading categories/weights, and grade bands
+  gradebookSheet ClassroomGradebookSheet?
   /// Quiz result review: "end_only" | "never". null = follow QUIZ_REVIEW_MODE env default
   quizReviewMode String?
   battleSessions BattleSession[]

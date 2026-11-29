@@ -71,6 +71,32 @@ describe("Google Sheets OAuth foundation", () => {
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
+  it("accepts Google's canonical userinfo.email alias for the requested email scope", async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        access_token: "access-token",
+        refresh_token: "refresh-token",
+        expires_in: 3600,
+        scope: [
+          "openid",
+          "https://www.googleapis.com/auth/userinfo.email",
+          "https://www.googleapis.com/auth/spreadsheets",
+          "https://www.googleapis.com/auth/drive.file",
+        ].join(" "),
+      }), { status: 200, headers: { "Content-Type": "application/json" } }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        sub: "google-user-1",
+        email: "teacher@example.com",
+        email_verified: true,
+      }), { status: 200, headers: { "Content-Type": "application/json" } }));
+
+    await expect(exchangeGoogleSheetsAuthorizationCode("authorization-code", fetcher))
+      .resolves.toEqual(expect.objectContaining({
+        accessToken: "access-token",
+        identity: expect.objectContaining({ email: "teacher@example.com" }),
+      }));
+  });
+
   it("rejects a grant that omits required spreadsheet permissions", async () => {
     const fetcher = vi.fn()
       .mockResolvedValueOnce(new Response(JSON.stringify({

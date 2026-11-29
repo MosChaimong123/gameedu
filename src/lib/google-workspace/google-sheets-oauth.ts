@@ -17,6 +17,10 @@ export const GOOGLE_SHEETS_SCOPES = [
   "https://www.googleapis.com/auth/drive.file",
 ] as const;
 
+const GOOGLE_SCOPE_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  email: ["email", "https://www.googleapis.com/auth/userinfo.email"],
+};
+
 type GoogleSheetsOAuthState = {
   userId: string;
   classroomId: string;
@@ -216,7 +220,13 @@ export async function exchangeGoogleSheetsAuthorizationCode(
     .split(/\s+/)
     .map((scope) => scope.trim())
     .filter(Boolean);
-  const missingScope = GOOGLE_SHEETS_SCOPES.find((scope) => !scopes.includes(scope));
+  // Google can return the canonical userinfo URL even when the short OIDC
+  // `email` scope was requested. Treat those values as equivalent while still
+  // requiring the Sheets and Drive permissions exactly.
+  const missingScope = GOOGLE_SHEETS_SCOPES.find((scope) => {
+    const acceptedScopes = GOOGLE_SCOPE_ALIASES[scope] ?? [scope];
+    return !acceptedScopes.some((acceptedScope) => scopes.includes(acceptedScope));
+  });
   if (missingScope) throw new Error("GOOGLE_SHEETS_SCOPE_MISSING");
 
   return {

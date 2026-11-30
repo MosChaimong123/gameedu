@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, Save, Settings2, Trash2 } from "lucide-react";
+import { ChevronDown, Plus, Save, Settings2, Trash2 } from "lucide-react";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import {
@@ -163,7 +163,7 @@ export function AcademicGradingSettingsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[92vh] w-[96vw] max-w-4xl flex-col gap-0 overflow-hidden p-0">
+      <DialogContent className="flex max-h-[92vh] w-[96vw] max-w-6xl flex-col gap-0 overflow-hidden p-0 sm:!max-w-6xl">
         <DialogHeader className="border-b border-slate-200 bg-slate-50 px-6 py-5">
           <DialogTitle className="flex items-center gap-2 text-xl font-black text-slate-900">
             <Settings2 className="h-5 w-5 text-indigo-600" />
@@ -206,6 +206,16 @@ export function AcademicGradingSettingsDialog({
               hasUnsavedChanges={form.formState.isDirty}
             />
           ) : null}
+
+          <details className="group rounded-2xl border border-slate-200 bg-white">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 sm:p-5">
+              <div>
+                <h3 className="font-black text-slate-900">{t("academicConfigAdvancedTitle")}</h3>
+                <p className="text-xs text-slate-500">{t("academicConfigAdvancedDescription")}</p>
+              </div>
+              <ChevronDown className="h-5 w-5 shrink-0 text-slate-500 transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="space-y-6 border-t border-slate-200 bg-slate-50/70 p-4 sm:p-5">
 
           <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
             <div className="flex items-center justify-between gap-3">
@@ -365,6 +375,8 @@ export function AcademicGradingSettingsDialog({
               ))}
             </div>
           </section>
+            </div>
+          </details>
         </form>
 
         <DialogFooter className="border-t border-slate-200 bg-white px-4 py-4 sm:px-6">

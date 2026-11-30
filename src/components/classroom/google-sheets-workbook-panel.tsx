@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, Clock3, ExternalLink, FilePlus2, GitCompareArrows, History, Link2, Loader2, RefreshCw, RotateCcw, Unlink, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, Clock3, CloudDownload, CloudUpload, ExternalLink, FilePlus2, GitCompareArrows, History, Link2, Loader2, RefreshCw, RotateCcw, Settings2, Unlink, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -522,9 +522,9 @@ export function GoogleSheetsWorkbookPanel({
           <h3 className="font-black text-slate-900">{t("googleSheetsWorkbookTitle")}</h3>
           <p className="text-xs text-slate-500">{t("googleSheetsWorkbookDescription")}</p>
         </div>
-        <Button type="button" size="sm" variant="ghost" disabled={loading || busy !== null} onClick={() => void loadWorkspace()}>
+        {!workspace.workbook ? <Button type="button" size="sm" variant="ghost" disabled={loading || busy !== null} onClick={() => void loadWorkspace()}>
           <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />{t("refresh")}
-        </Button>
+        </Button> : null}
       </div>
 
       {workspace.workbook ? (
@@ -537,12 +537,17 @@ export function GoogleSheetsWorkbookPanel({
                 : t("googleSheetsWorkbookLinkedStatus")}
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" size="sm" disabled={!workspace.preview.ready || academicSettingsDirty || busy !== null} onClick={() => void confirmSync()}>
+              {busy === "sync" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CloudUpload className="mr-2 h-4 w-4" />}
+              {t("googleSheetsQuickSyncAction")}
+            </Button>
+            <Button type="button" size="sm" variant="outline" disabled={busy !== null || academicSettingsDirty} onClick={() => void previewSheetChanges()}>
+              {busy === "import" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CloudDownload className="mr-2 h-4 w-4" />}
+              {t("googleSheetsImportPreviewAction")}
+            </Button>
             <Button type="button" size="sm" variant="outline" asChild>
               <a href={workspace.workbook.url} target="_blank" rel="noreferrer"><ExternalLink className="mr-2 h-4 w-4" />{t("googleSheetsOpenWorkbook")}</a>
-            </Button>
-            <Button type="button" size="sm" variant="outline" className="text-rose-700" disabled={busy !== null} onClick={() => void unlink()}>
-              {busy === "unlink" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Unlink className="mr-2 h-4 w-4" />}{t("googleSheetsWorkbookUnlink")}
             </Button>
           </div>
         </div>
@@ -572,6 +577,25 @@ export function GoogleSheetsWorkbookPanel({
         </div>
       )}
 
+      <details className="group rounded-xl border border-slate-200 bg-slate-50/70">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-3 text-sm font-black text-slate-800">
+          <span className="flex items-center gap-2"><Settings2 className="h-4 w-4" />{t("googleSheetsAdvancedToolsTitle")}</span>
+          <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="space-y-4 border-t border-slate-200 p-3">
+          {workspace.workbook ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3">
+              <p className="text-xs text-slate-600">{t("googleSheetsAdvancedToolsDescription")}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" size="sm" variant="ghost" disabled={loading || busy !== null} onClick={() => void loadWorkspace()}>
+                  <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />{t("refresh")}
+                </Button>
+                <Button type="button" size="sm" variant="outline" className="text-rose-700" disabled={busy !== null} onClick={() => void unlink()}>
+                  {busy === "unlink" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Unlink className="mr-2 h-4 w-4" />}{t("googleSheetsWorkbookUnlink")}
+                </Button>
+              </div>
+            </div>
+          ) : null}
       <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -661,6 +685,8 @@ export function GoogleSheetsWorkbookPanel({
           )}
         </div>
       ) : null}
+        </div>
+      </details>
 
       {importPreview ? (
         <div className="rounded-xl border border-cyan-200 bg-cyan-50/60 p-3">
@@ -768,11 +794,13 @@ export function GoogleSheetsWorkbookPanel({
         </div>
       ) : null}
       {workspace.workbook ? (
-        <div className="rounded-xl border border-violet-200 bg-violet-50/60 p-3">
-          <div className="flex items-start gap-2">
-            <History className="mt-0.5 h-4 w-4 shrink-0 text-violet-700" />
-            <div><p className="text-sm font-black text-violet-950">{t("googleSheetsImportHistoryTitle")}</p><p className="text-xs text-violet-800">{t("googleSheetsImportHistoryHint")}</p></div>
-          </div>
+        <details className="group rounded-xl border border-violet-200 bg-violet-50/60">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-3">
+            <span className="flex items-center gap-2 text-sm font-black text-violet-950"><History className="h-4 w-4" />{t("googleSheetsImportHistoryTitle")}</span>
+            <ChevronDown className="h-4 w-4 text-violet-700 transition-transform group-open:rotate-180" />
+          </summary>
+        <div className="border-t border-violet-200 p-3">
+          <p className="text-xs text-violet-800">{t("googleSheetsImportHistoryHint")}</p>
           {importDraftStatuses.length > 0 ? (
             <div className="mt-3">
               <p className="mb-2 text-xs font-black text-slate-700">{t("googleSheetsImportDraftStatusTitle")}</p>
@@ -856,6 +884,7 @@ export function GoogleSheetsWorkbookPanel({
             </div>
           )}
         </div>
+        </details>
       ) : null}
     </section>
   );

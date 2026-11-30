@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { FileSpreadsheet, Loader2, Link2, Unlink } from "lucide-react";
+import { ChevronDown, FileSpreadsheet, Loader2, Link2, Unlink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useToast } from "@/components/ui/use-toast";
@@ -96,8 +96,21 @@ export function GoogleSheetsConnectionPanel({
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          {status?.connected ? (
-            <>
+          {!status?.connected ? (
+            <Button type="button" size="sm" disabled={!status?.configured || busy !== null || hasUnsavedChanges} onClick={() => void connect()}>
+              {busy === "connect" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Link2 className="mr-2 h-4 w-4" />}
+              {t("googleSheetsConnectAction")}
+            </Button>
+          ) : null}
+        </div>
+      </div>
+      {status?.connected ? (
+        <details className="group mt-3 rounded-xl border border-emerald-200 bg-white/70">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs font-bold text-emerald-900">
+            {t("googleSheetsConnectionManageAction")}
+            <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="flex flex-wrap gap-2 border-t border-emerald-100 p-3">
               <Button type="button" size="sm" variant="outline" disabled={busy !== null || hasUnsavedChanges} onClick={() => void connect()}>
                 {busy === "connect" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Link2 className="mr-2 h-4 w-4" />}
                 {t("googleSheetsReconnectAction")}
@@ -106,15 +119,9 @@ export function GoogleSheetsConnectionPanel({
                 {busy === "disconnect" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Unlink className="mr-2 h-4 w-4" />}
                 {t("googleSheetsDisconnectAction")}
               </Button>
-            </>
-          ) : (
-            <Button type="button" size="sm" disabled={!status?.configured || busy !== null || hasUnsavedChanges} onClick={() => void connect()}>
-              {busy === "connect" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Link2 className="mr-2 h-4 w-4" />}
-              {t("googleSheetsConnectAction")}
-            </Button>
-          )}
-        </div>
-      </div>
+          </div>
+        </details>
+      ) : null}
       <p className={`mt-3 text-xs ${hasUnsavedChanges ? "font-bold text-amber-700" : "text-slate-500"}`}>
         {hasUnsavedChanges ? t("googleSheetsUnsavedWarning") : t("googleSheetsPermissionHint")}
       </p>

@@ -27,11 +27,11 @@ const students = [
   { id: "student-1", name: "Alpha", nickname: "A", order: 1, submissions: [{ assignmentId: "work-1", score: 10 }, { assignmentId: "check-1", score: 3 }] },
 ];
 
-function build(overrides: Partial<{ config: ClassroomAcademicConfig; students: typeof students }> = {}) {
+function build(overrides: Partial<{ config: ClassroomAcademicConfig; students: typeof students; assignments: typeof assignments }> = {}) {
   return buildGoogleSheetGradebookPreview({
     classroomId: "class-1",
     classroomName: "ม.1/1",
-    assignments,
+    assignments: overrides.assignments ?? assignments,
     students: overrides.students ?? students,
     config: overrides.config ?? config,
   });
@@ -47,10 +47,23 @@ describe("Google Sheet gradebook preview", () => {
     expect(preview.rows[0].scores).toContainEqual({ assignmentId: "check-1", score: 10 });
   });
 
-  it("blocks sending while the formula is still a draft", () => {
+  it("allows raw score export while the weighted formula is still a draft", () => {
     const preview = build({ config: { ...config, calculationStatus: "draft" } });
+    expect(preview.ready).toBe(true);
+    expect(preview.columns).toHaveLength(2);
+  });
+
+  it("exports visible assignments even when none are mapped to a weighted category", () => {
+    const preview = build({ config: { ...config, assignmentMappings: {}, calculationStatus: "draft" } });
+    expect(preview.ready).toBe(true);
+    expect(preview.columns.map((column) => column.assignmentId)).toEqual(["work-1", "check-1"]);
+    expect(preview.rows[0].scores).toContainEqual({ assignmentId: "work-1", score: 10 });
+  });
+
+  it("blocks only when there is no visible score work to export", () => {
+    const preview = build({ assignments: [] });
     expect(preview.ready).toBe(false);
-    expect(preview.blockingReasons).toContain("FORMULA_NOT_ACTIVE");
+    expect(preview.blockingReasons).toContain("NO_ASSIGNMENTS");
   });
 
   it("keeps the revision stable and changes it when a score changes", () => {

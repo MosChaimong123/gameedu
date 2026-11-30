@@ -60,12 +60,12 @@ export function buildGoogleSheetGradebookPreview({
     pendingReviewCount: 0,
     config,
   });
-  const mappedAssignments = visibleAssignments.filter((assignment) => {
-    const mapping = config.assignmentMappings[assignment.id];
-    return mapping?.termId === config.activeTermId;
-  });
+  // Raw score export must stay useful even before the teacher configures the
+  // optional weighted-grade formula. Mapping only controls weighted analytics;
+  // every visible classroom assignment is still a valid gradebook column.
+  const exportedAssignments = visibleAssignments;
   const activeTerm = config.terms.find((term) => term.id === config.activeTermId);
-  const columns = mappedAssignments.map((assignment) => {
+  const columns = exportedAssignments.map((assignment) => {
     const mapping = config.assignmentMappings[assignment.id];
     const category = config.categories.find((entry) => entry.id === mapping?.categoryId);
     return {
@@ -84,7 +84,7 @@ export function buildGoogleSheetGradebookPreview({
     .sort((left, right) => left.order - right.order || left.name.localeCompare(right.name))
     .map((student) => {
       const grade = gradeByStudent.get(student.id);
-      const scores = mappedAssignments.map((assignment) => {
+      const scores = exportedAssignments.map((assignment) => {
         const submission = student.submissions.find((entry) => entry.assignmentId === assignment.id);
         if (!submission) return { assignmentId: assignment.id, score: null };
         return {
@@ -102,12 +102,11 @@ export function buildGoogleSheetGradebookPreview({
         scores,
         weightedPercent: grade?.weightedPercent ?? null,
         gradeLabel: grade?.gradeLabel ?? null,
-        missingMappedCount: grade?.missingMappedCount ?? mappedAssignments.length,
+        missingMappedCount: grade?.missingMappedCount ?? 0,
       };
     });
   const blockingReasons = [
-    ...(config.calculationStatus !== "active" ? ["FORMULA_NOT_ACTIVE"] : []),
-    ...(mappedAssignments.length === 0 ? ["NO_MAPPED_ASSIGNMENTS"] : []),
+    ...(exportedAssignments.length === 0 ? ["NO_ASSIGNMENTS"] : []),
   ];
   const source = {
     classroomId,
@@ -126,7 +125,7 @@ export function buildGoogleSheetGradebookPreview({
     term: activeTerm ? { id: activeTerm.id, name: activeTerm.name } : null,
     formulaStatus: config.calculationStatus,
     missingScorePolicy: config.missingScorePolicy,
-    mappedAssignmentCount: mappedAssignments.length,
+    mappedAssignmentCount: exportedAssignments.length,
     classAveragePercent: analytics.gradePreview.classAveragePercent,
     columns,
     rows,

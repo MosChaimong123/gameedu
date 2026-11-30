@@ -26,6 +26,7 @@ export function ClassroomAttendanceBehaviorTabs({
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const [activeSection, setActiveSection] = useState<AttendanceWorkspace>(defaultSection);
+    const [attendanceDate, setAttendanceDate] = useState<string | undefined>();
 
     return (
         <Tabs
@@ -53,10 +54,17 @@ export function ClassroomAttendanceBehaviorTabs({
             </TabsList>
 
             <TabsContent value="take" className="mt-0">
-                <ClassroomDashboard classroom={classroom} workspace="attendance" />
+                <ClassroomDashboard key={attendanceDate ?? "today"} classroom={classroom} workspace="attendance" initialAttendanceDate={attendanceDate} />
             </TabsContent>
             <TabsContent value="history" className="mt-0">
-                <AttendanceHistoryTab classId={classroom.id} />
+                <AttendanceHistoryTab classId={classroom.id} onOpenDate={(date) => {
+                    setAttendanceDate(date);
+                    setActiveSection("take");
+                    const next = new URLSearchParams(searchParams.toString());
+                    next.set("tab", "attendance");
+                    next.set("attendance", "take");
+                    router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+                }} />
             </TabsContent>
             <TabsContent value="behavior" className="mt-0">
                 <ClassroomDashboard classroom={classroom} workspace="behavior" />

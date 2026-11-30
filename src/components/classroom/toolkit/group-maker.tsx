@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import { Student, StudentGroup, Skill } from "@prisma/client";
 import { Button } from "@/components/ui/button";
 import { X, Users, RefreshCw, Heart, Star, Zap, ThumbsUp, Brain, Trophy, AlertCircle } from "lucide-react";
@@ -531,14 +530,9 @@ export function GroupMaker({
                                                     ${draggedStudentId === student.id ? 'opacity-50 ring-2 ring-indigo-400 shadow-md' : 'hover:border-indigo-200 hover:shadow-md'}
                                                 `}
                                             >
-                                                <Image 
-                                                    src={`https://api.dicebear.com/7.x/fun-emoji/svg?seed=${student.avatar || student.id}`} 
-                                                    alt={student.name}
-                                                    width={40}
-                                                    height={40}
-                                                    className="w-10 h-10 rounded-full bg-indigo-50 pointer-events-none"
-                                                    unoptimized
-                                                />
+                                                <span className="pointer-events-none flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-sm font-black text-indigo-700">
+                                                    {student.name.trim().charAt(0).toUpperCase() || "?"}
+                                                </span>
                                                 <span className="text-sm font-semibold text-slate-700 truncate pointer-events-none">
                                                     {student.name}
                                                 </span>
@@ -646,7 +640,7 @@ export function GroupMaker({
                                                                 if (!s) return null;
                                                                 return (
                                                                     <div key={s.id} className="flex items-center gap-3 bg-slate-50 p-2 pr-4 rounded-xl border border-slate-100">
-                                                                        <Image src={`https://api.dicebear.com/7.x/fun-emoji/svg?seed=${s.avatar || s.id}`} alt={s.name} width={32} height={32} className="w-8 h-8 rounded-full bg-indigo-50" unoptimized />
+                                                                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-black text-indigo-700">{s.name.trim().charAt(0).toUpperCase() || "?"}</span>
                                                                         <span className="text-sm font-semibold text-slate-700 truncate">{s.name}</span>
                                                                     </div>
                                                                 );
@@ -705,7 +699,7 @@ export function GroupMaker({
                                                                 <div className="flex flex-col gap-2 mb-4">
                                                                     {groupStudents.map(student => (
                                                                         <div key={student.id} className="flex items-center gap-3 bg-slate-50 p-2 pr-4 rounded-xl border border-slate-100 transition-colors hover:border-indigo-200">
-                                                                            <Image src={`https://api.dicebear.com/7.x/fun-emoji/svg?seed=${student.avatar || student.id}`} alt={student.name} width={32} height={32} className="w-8 h-8 rounded-full bg-indigo-50" unoptimized />
+                                                                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-black text-indigo-700">{student.name.trim().charAt(0).toUpperCase() || "?"}</span>
                                                                             <span className="text-sm font-semibold text-slate-700 truncate">{student.name}</span>
                                                                         </div>
                                                                     ))}

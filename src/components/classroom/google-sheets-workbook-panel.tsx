@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, ChevronDown, Clock3, CloudDownload, CloudUpload, ExternalLink, FilePlus2, GitCompareArrows, History, Link2, Loader2, RefreshCw, RotateCcw, Settings2, Unlink, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -174,10 +174,14 @@ export function GoogleSheetsWorkbookPanel({
   classId,
   active,
   academicSettingsDirty,
+  actionScope = "settings",
+  autoPreview = false,
 }: {
   classId: string;
   active: boolean;
   academicSettingsDirty: boolean;
+  actionScope?: "settings" | "import" | "all";
+  autoPreview?: boolean;
 }) {
   const { language, t } = useLanguage();
   const { toast } = useToast();
@@ -205,6 +209,7 @@ export function GoogleSheetsWorkbookPanel({
   const [busy, setBusy] = useState<"create" | "select" | "unlink" | "sync" | "import" | "draft" | "apply" | "cancel" | null>(null);
   const [title, setTitle] = useState("");
   const [spreadsheetId, setSpreadsheetId] = useState("");
+  const autoPreviewStarted = useRef(false);
 
   const loadWorkspace = useCallback(async () => {
     setLoading(true);
@@ -302,7 +307,7 @@ export function GoogleSheetsWorkbookPanel({
     }
   };
 
-  const previewSheetChanges = async () => {
+  const previewSheetChanges = useCallback(async () => {
     setBusy("import");
     try {
       const response = await fetch(`/api/classrooms/${classId}/google-sheets/import-preview`, { cache: "no-store" });
@@ -320,7 +325,13 @@ export function GoogleSheetsWorkbookPanel({
     } finally {
       setBusy(null);
     }
-  };
+  }, [classId, t, toast]);
+
+  useEffect(() => {
+    if (!active || !autoPreview || !workspace?.workbook || autoPreviewStarted.current) return;
+    autoPreviewStarted.current = true;
+    void previewSheetChanges();
+  }, [active, autoPreview, previewSheetChanges, workspace?.workbook]);
 
   const importChangeKey = (change: { studentId: string; assignmentId: string }) => `${change.studentId}:${change.assignmentId}`;
 
@@ -537,7 +548,7 @@ export function GoogleSheetsWorkbookPanel({
                 : t("googleSheetsWorkbookLinkedStatus")}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          {actionScope === "all" ? <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" disabled={!workspace.preview.ready || academicSettingsDirty || busy !== null} onClick={() => void confirmSync()}>
               {busy === "sync" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CloudUpload className="mr-2 h-4 w-4" />}
               {t("googleSheetsQuickSyncAction")}
@@ -549,7 +560,7 @@ export function GoogleSheetsWorkbookPanel({
             <Button type="button" size="sm" variant="outline" asChild>
               <a href={workspace.workbook.url} target="_blank" rel="noreferrer"><ExternalLink className="mr-2 h-4 w-4" />{t("googleSheetsOpenWorkbook")}</a>
             </Button>
-          </div>
+          </div> : null}
         </div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
@@ -620,7 +631,7 @@ export function GoogleSheetsWorkbookPanel({
           </table>
         </div>
         <p className="mt-2 break-all font-mono text-[10px] text-slate-400">revision: {workspace.preview.sourceRevision.slice(0, 16)}</p>
-        {workspace.workbook ? (
+        {workspace.workbook && actionScope === "all" ? (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-indigo-200 pt-3">
             <p className="max-w-xl text-xs text-indigo-900">{t("googleSheetsSyncSafetyHint")}</p>
             <Button type="button" disabled={!workspace.preview.ready || academicSettingsDirty || busy !== null} onClick={() => void confirmSync()}>
@@ -641,10 +652,10 @@ export function GoogleSheetsWorkbookPanel({
                 <p className="text-xs text-slate-500">{t("googleSheetsSyncHistoryHint")}</p>
               </div>
             </div>
-            <Button type="button" size="sm" variant="outline" disabled={busy !== null || academicSettingsDirty} onClick={() => void previewSheetChanges()}>
+            {actionScope !== "settings" ? <Button type="button" size="sm" variant="outline" disabled={busy !== null || academicSettingsDirty} onClick={() => void previewSheetChanges()}>
               {busy === "import" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <GitCompareArrows className="mr-2 h-4 w-4" />}
               {t("googleSheetsImportPreviewAction")}
-            </Button>
+            </Button> : null}
           </div>
           {syncHistory.length === 0 ? (
             <p className="mt-3 rounded-lg bg-white p-3 text-xs text-slate-500">{t("googleSheetsSyncHistoryEmpty")}</p>

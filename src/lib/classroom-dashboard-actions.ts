@@ -53,6 +53,7 @@ export type AwardBehaviorPointsResult = {
 
 export type SaveAttendanceInput = {
     classroomId: string;
+    date: string;
     updates: Array<{
         studentId: string;
         status: string;
@@ -63,6 +64,7 @@ export type SaveAttendanceResult = {
     success: true;
     classroomId: string;
     savedCount: number;
+    date: string;
 };
 
 export type ResetClassroomPointsResult = {
@@ -99,7 +101,7 @@ export async function saveClassroomAttendance(
     const response = await fetch(`/api/classrooms/${input.classroomId}/attendance`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ updates: input.updates }),
+        body: JSON.stringify({ updates: input.updates, date: input.date }),
     });
 
     if (!response.ok) {

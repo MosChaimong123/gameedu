@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Image from "next/image";
 import { format } from "date-fns";
 import { useLanguage } from "@/components/providers/language-provider";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,9 +20,10 @@ import {
 
 interface AttendanceHistoryTabProps {
     classId: string;
+    onOpenDate?: (date: string) => void;
 }
 
-export function AttendanceHistoryTab({ classId }: AttendanceHistoryTabProps) {
+export function AttendanceHistoryTab({ classId, onOpenDate }: AttendanceHistoryTabProps) {
     const { t, language } = useLanguage();
     const { toast } = useToast();
     const [records, setRecords] = useState<AttendanceHistoryRecord[]>([]);
@@ -98,6 +98,7 @@ export function AttendanceHistoryTab({ classId }: AttendanceHistoryTabProps) {
                             onChange={(e) => setSelectedDate(e.target.value)}
                             className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                         />
+                        {onOpenDate ? <Button type="button" size="sm" variant="outline" className="mt-2 w-full" onClick={() => onOpenDate(selectedDate)}>{t("classroomAttendanceOpenDate")}</Button> : null}
                     </div>
                 </CardHeader>
                 <CardContent>
@@ -138,7 +139,7 @@ export function AttendanceHistoryTab({ classId }: AttendanceHistoryTabProps) {
                                         <tr key={record.id} className="hover:bg-slate-50/50 transition-colors">
                                             <td className="px-6 py-4 font-medium text-slate-900 flex items-center gap-3">
                                                 <div className="w-8 h-8 rounded-full bg-slate-100 overflow-hidden border border-slate-200">
-                                                    <Image src={`https://api.dicebear.com/7.x/bottts/svg?seed=${record.student.avatar || "1"}`} alt={record.student.name} width={32} height={32} className="w-full h-full object-contain p-1" unoptimized />
+                                                    <span className="flex h-full w-full items-center justify-center text-xs font-black text-slate-700" aria-hidden="true">{record.student.name.trim().charAt(0).toLocaleUpperCase() || "–"}</span>
                                                 </div>
                                                 {record.student.name}
                                             </td>

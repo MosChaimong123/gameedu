@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Loader2, TrendingUp, TrendingDown, Star, Clock } from "lucide-react";
 import { getThemeBgStyle, getThemeHorizontalBgClass } from "@/lib/classroom-utils";
@@ -104,15 +103,8 @@ export function StudentHistoryModal({
                     <DialogTitle className="flex items-center gap-3 text-xl font-bold text-white">
                         {data ? (
                             <>
-                                <div className="w-12 h-12 rounded-full overflow-hidden bg-white/20 border-2 border-white/30 shrink-0">
-                                    <Image
-                                        src={`https://api.dicebear.com/7.x/bottts/svg?seed=${data.avatar || data.id}`}
-                                        alt={data.name}
-                                        width={48}
-                                        height={48}
-                                        className="w-full h-full"
-                                        unoptimized
-                                    />
+                                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-white/30 bg-white/20 text-lg font-black text-white">
+                                    {data.name.trim().charAt(0).toUpperCase() || "?"}
                                 </div>
                                 <div className="min-w-0">
                                     <p className="font-black text-xl leading-tight truncate">{data.name}</p>

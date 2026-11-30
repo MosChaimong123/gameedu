@@ -5,6 +5,7 @@ export const classroomDashboardSelect = {
     teacherId: true,
     teacher: {
         select: {
+            name: true,
             role: true,
             plan: true,
             planStatus: true,
@@ -16,6 +17,7 @@ export const classroomDashboardSelect = {
     image: true,
     theme: true,
     grade: true,
+    academicConfig: true,
     quizReviewMode: true,
     createdAt: true,
     updatedAt: true,
@@ -92,6 +94,22 @@ export const classroomDashboardSelect = {
             lineGroupId: true,
             name: true,
             isActive: true,
+            updatedAt: true,
+        },
+    },
+    gradebookSheet: {
+        select: {
+            spreadsheetTitle: true,
+            spreadsheetUrl: true,
+            status: true,
+            lastSyncedAt: true,
+            updatedAt: true,
+            connection: {
+                select: {
+                    status: true,
+                    email: true,
+                },
+            },
         },
     },
 } satisfies Prisma.ClassroomSelect;

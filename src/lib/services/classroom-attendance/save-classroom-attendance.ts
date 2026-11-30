@@ -19,6 +19,7 @@ export type SaveClassroomAttendanceArgs = {
     classroomId: string;
     teacherId: string;
     updates: AttendanceUpdateInput[];
+    date?: string;
 };
 
 export type SaveClassroomAttendanceResult =
@@ -27,13 +28,39 @@ export type SaveClassroomAttendanceResult =
         ok: true;
         classroomId: string;
         savedCount: number;
+        date: string;
       };
+
+const ATTENDANCE_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+export function bangkokDateString(now = new Date()) {
+    return new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Bangkok",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+    }).format(now);
+}
+
+export function parseAttendanceDate(value: string | undefined, now = new Date()) {
+    const date = value?.trim() || bangkokDateString(now);
+    if (!ATTENDANCE_DATE_PATTERN.test(date)) return null;
+    const parsed = new Date(`${date}T00:00:00.000Z`);
+    return Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date
+        ? null
+        : { date, value: parsed };
+}
 
 export async function saveClassroomAttendance(
     args: SaveClassroomAttendanceArgs,
     deps: ClassroomAttendanceDeps = { db }
 ): Promise<SaveClassroomAttendanceResult> {
     if (!Array.isArray(args.updates)) {
+        return { ok: false, status: 400, message: CLASSROOM_ATTENDANCE_INVALID_DATA };
+    }
+
+    const attendanceDate = parseAttendanceDate(args.date);
+    if (!attendanceDate) {
         return { ok: false, status: 400, message: CLASSROOM_ATTENDANCE_INVALID_DATA };
     }
 
@@ -74,20 +101,30 @@ export async function saveClassroomAttendance(
         return { ok: false, status: 404, message: CLASSROOM_ATTENDANCE_STUDENT_NOT_FOUND };
     }
 
-    const now = new Date();
+    const updateCurrentStatus = attendanceDate.date === bangkokDateString();
 
     await deps.db.$transaction(
         args.updates.flatMap((update) => [
-            deps.db.student.update({
+            ...(updateCurrentStatus ? [deps.db.student.update({
                 where: { id: update.studentId },
                 data: { attendance: update.status },
-            }),
-            deps.db.attendanceRecord.create({
-                data: {
+            })] : []),
+            deps.db.attendanceRecord.upsert({
+                where: {
+                    date_studentId: {
+                        date: attendanceDate.value,
+                        studentId: update.studentId,
+                    },
+                },
+                update: {
+                    classId: args.classroomId,
+                    status: update.status,
+                },
+                create: {
                     studentId: update.studentId,
                     classId: args.classroomId,
                     status: update.status,
-                    date: now,
+                    date: attendanceDate.value,
                 },
             }),
         ])
@@ -97,5 +134,6 @@ export async function saveClassroomAttendance(
         ok: true,
         classroomId: args.classroomId,
         savedCount: args.updates.length,
+        date: attendanceDate.date,
     };
 }

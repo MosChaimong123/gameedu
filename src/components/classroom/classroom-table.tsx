@@ -1,7 +1,6 @@
 "use client";
 
 import { Assignment } from "@prisma/client";
-import Image from "next/image";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -714,7 +713,7 @@ export function ClassroomTable({
                                         attendanceTableDimClass(normalizeAttendanceStatus(student.attendance)),
                                         attendanceTableBorderClass(normalizeAttendanceStatus(student.attendance))
                                     )}>
-                                        <Image src={`https://api.dicebear.com/7.x/bottts/svg?seed=${student.avatar || student.id}`} alt={student.name} width={44} height={44} className="h-full w-full" unoptimized />
+                                        <span className="text-sm font-black text-slate-700" aria-hidden="true">{student.name.trim().charAt(0).toLocaleUpperCase() || "–"}</span>
                                     </div>
                                     <div className="min-w-0 flex-1">
                                         <p className={cn(
@@ -1111,7 +1110,7 @@ export function ClassroomTable({
                                             attendanceTableDimClass(normalizeAttendanceStatus(student.attendance)),
                                             attendanceTableBorderClass(normalizeAttendanceStatus(student.attendance))
                                         )}>
-                                            <Image src={`https://api.dicebear.com/7.x/bottts/svg?seed=${student.avatar || student.id}`} alt={student.name} width={32} height={32} className="w-full h-full" unoptimized />
+                                            <span className="text-xs font-black text-slate-700" aria-hidden="true">{student.name.trim().charAt(0).toLocaleUpperCase() || "–"}</span>
                                             {attendanceOverlayClass(normalizeAttendanceStatus(student.attendance)) && (
                                                 <div className={cn("absolute inset-0", attendanceOverlayClass(normalizeAttendanceStatus(student.attendance)))} />
                                             )}

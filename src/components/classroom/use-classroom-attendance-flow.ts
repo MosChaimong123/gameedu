@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cycleAttendanceStatus, normalizeAttendanceStatus } from "@/lib/attendance-status";
 import { saveClassroomAttendance } from "@/lib/classroom-dashboard-actions";
 import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashboard/classroom-dashboard.types";
@@ -29,7 +29,17 @@ type UseClassroomAttendanceFlowArgs = {
     toast: DashboardToastFn;
     t: DashboardTranslateFn;
     initialActive?: boolean;
+    initialDate?: string;
 };
+
+function bangkokToday() {
+    return new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Bangkok",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+    }).format(new Date());
+}
 
 export function useClassroomAttendanceFlow({
     classroomId,
@@ -38,10 +48,14 @@ export function useClassroomAttendanceFlow({
     toast,
     t,
     initialActive = false,
+    initialDate,
 }: UseClassroomAttendanceFlowArgs) {
     const [attendanceSnapshot, setAttendanceSnapshot] =
         useState<ClassroomDashboardViewModel["students"] | null>(initialActive ? students : null);
     const [isAttendanceMode, setIsAttendanceMode] = useState(initialActive);
+    const [selectedDate, setSelectedDate] = useState(initialDate || bangkokToday());
+    const [loadingDate, setLoadingDate] = useState(false);
+    const initialDateLoaded = useRef(false);
 
     const enterAttendanceMode = useCallback(() => {
         setAttendanceSnapshot(students);
@@ -103,6 +117,42 @@ export function useClassroomAttendanceFlow({
         });
     }, [attendanceSnapshot, students, isAttendanceMode]);
 
+    const changeAttendanceDate = useCallback(async (date: string) => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+        if (hasChanges && !window.confirm(t("classroomAttendanceChangeDateConfirm"))) return false;
+        setLoadingDate(true);
+        try {
+            const response = await fetch(`/api/classrooms/${classroomId}/attendance?date=${encodeURIComponent(date)}`, { cache: "no-store" });
+            if (!response.ok) throw new Error("attendance_date_load_failed");
+            const body = await response.json() as { records: { studentId: string; status: string }[] };
+            const statuses = new Map(body.records.map((record) => [record.studentId, record.status]));
+            const nextStudents = students.map((student) => ({
+                ...student,
+                attendance: statuses.get(student.id) ?? "PRESENT",
+            }));
+            setClassroom((current) => ({ ...current, students: nextStudents }));
+            setAttendanceSnapshot(nextStudents);
+            setSelectedDate(date);
+            setIsAttendanceMode(true);
+            return true;
+        } catch {
+            toast({
+                title: t("toastAttendanceLoadDateFailTitle"),
+                description: t("toastAttendanceLoadDateFailDesc"),
+                variant: "destructive",
+            });
+            return false;
+        } finally {
+            setLoadingDate(false);
+        }
+    }, [classroomId, hasChanges, setClassroom, students, t, toast]);
+
+    useEffect(() => {
+        if (!initialActive || !initialDate || initialDateLoaded.current) return;
+        initialDateLoaded.current = true;
+        void changeAttendanceDate(initialDate);
+    }, [changeAttendanceDate, initialActive, initialDate]);
+
     const saveAttendance = async () => {
         const updates = students.map((student) => ({
             studentId: student.id,
@@ -112,13 +162,14 @@ export function useClassroomAttendanceFlow({
         try {
             await saveClassroomAttendance({
                 classroomId,
+                date: selectedDate,
                 updates,
             });
             toast({
                 title: t("toastAttendanceSaveSuccessTitle"),
                 description: t("toastAttendanceSaveSuccessDesc"),
             });
-            setAttendanceSnapshot(null);
+            setAttendanceSnapshot(students);
             return true;
         } catch (error) {
             toast({
@@ -138,6 +189,9 @@ export function useClassroomAttendanceFlow({
         isAttendanceMode,
         setIsAttendanceMode,
         hasChanges,
+        selectedDate,
+        loadingDate,
+        changeAttendanceDate,
         enterAttendanceMode,
         cycleStudentAttendance,
         restoreAttendanceSnapshot,

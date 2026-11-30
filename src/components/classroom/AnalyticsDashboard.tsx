@@ -15,7 +15,6 @@ import {
   BookOpenCheck, Gauge, UserRoundSearch,
   Settings2,
   Calculator,
-  CloudUpload,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/components/providers/language-provider";
@@ -60,7 +59,6 @@ export function AnalyticsDashboard({ classId, googleSheetsEnabled = false }: { c
   const [academicSettingsOpen, setAcademicSettingsOpen] = useState(
     googleSheetsEnabled && initialGoogleSheetsStatus === "connected"
   );
-  const [googleSheetsSyncing, setGoogleSheetsSyncing] = useState(false);
 
   useEffect(() => {
     const googleSheetsStatus = searchParams.get("googleSheets");
@@ -142,41 +140,6 @@ export function AnalyticsDashboard({ classId, googleSheetsEnabled = false }: { c
     anchor.download = `analytics_${new Date().toLocaleDateString("th-TH").replace(/\//g, "-")}.csv`;
     anchor.click();
     URL.revokeObjectURL(url);
-  };
-
-  const handleGoogleSheetsQuickSync = async () => {
-    setGoogleSheetsSyncing(true);
-    try {
-      const workspaceResponse = await fetch(
-        `/api/classrooms/${classId}/google-sheets/workbook?includeFiles=false`,
-        { cache: "no-store" }
-      );
-      if (!workspaceResponse.ok) throw new Error("workspace_load_failed");
-      const workspace = await workspaceResponse.json() as {
-        workbook: null | { spreadsheetId: string };
-        preview: { ready: boolean; sourceRevision: string; mappedAssignmentCount: number };
-      };
-      if (!workspace.workbook) {
-        toast({ title: t("googleSheetsQuickSyncNoWorkbook") });
-        setAcademicSettingsOpen(true);
-        return;
-      }
-      if (!workspace.preview.ready) {
-        toast({ title: t("googleSheetsQuickSyncNoAssignments"), variant: "destructive" });
-        return;
-      }
-      const response = await fetch(`/api/classrooms/${classId}/google-sheets/sync`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sourceRevision: workspace.preview.sourceRevision }),
-      });
-      if (!response.ok) throw new Error("sync_failed");
-      toast({ title: t("googleSheetsSyncSucceeded") });
-    } catch {
-      toast({ title: t("googleSheetsSyncFailed"), variant: "destructive" });
-    } finally {
-      setGoogleSheetsSyncing(false);
-    }
   };
 
   const attentionStudents = useMemo(() => {
@@ -282,19 +245,6 @@ export function AnalyticsDashboard({ classId, googleSheetsEnabled = false }: { c
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {googleSheetsEnabled ? (
-            <Button
-              onClick={() => void handleGoogleSheetsQuickSync()}
-              disabled={googleSheetsSyncing}
-              size="sm"
-              className="gap-2 rounded-xl bg-emerald-600 font-black text-white hover:bg-emerald-700"
-            >
-              {googleSheetsSyncing
-                ? <Loader2 className="h-4 w-4 animate-spin" />
-                : <CloudUpload className="h-4 w-4" />}
-              {t("googleSheetsQuickSyncAction")}
-            </Button>
-          ) : null}
           <Button onClick={() => setAcademicSettingsOpen(true)} size="sm" variant="outline" className="gap-2 rounded-xl font-bold">
             <Settings2 className="h-4 w-4" /> {t("academicConfigOpenAction")}
           </Button>

@@ -1,60 +1,132 @@
 "use client";
 
-import Link from "next/link";
-import { ArrowRight, BookOpenCheck, ClipboardCheck, Users } from "lucide-react";
+import {
+    AlertTriangle,
+    BookOpenCheck,
+    CalendarDays,
+    CheckCircle2,
+    Clock3,
+    FileSpreadsheet,
+    GraduationCap,
+    MessageCircleMore,
+    School,
+    Users,
+} from "lucide-react";
 import { useLanguage } from "@/components/providers/language-provider";
-import { Button } from "@/components/ui/button";
+import { parseClassroomAcademicConfig } from "@/lib/services/classroom-settings/academic-config";
+import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashboard/classroom-dashboard.types";
+import { normalizeAttendanceStatus } from "@/lib/attendance-status";
 
 type ClassroomOverviewProps = {
-    classId: string;
-    className: string;
-    grade: string | null;
-    studentCount: number;
-    assignmentCount: number;
+    classroom: ClassroomDashboardViewModel;
 };
 
-export function ClassroomOverview({
-    classId,
-    className,
-    grade,
-    studentCount,
-    assignmentCount,
-}: ClassroomOverviewProps) {
-    const { t } = useLanguage();
-    const baseHref = `/dashboard/classrooms/${classId}`;
+function formatDate(value: Date | string | null | undefined, language: "th" | "en") {
+    if (!value) return null;
+    return new Intl.DateTimeFormat(language === "th" ? "th-TH" : "en-US", {
+        dateStyle: "medium",
+        timeStyle: "short",
+    }).format(new Date(value));
+}
+
+export function ClassroomOverview({ classroom }: ClassroomOverviewProps) {
+    const { language, t } = useLanguage();
+    const academicConfig = parseClassroomAcademicConfig(classroom.academicConfig);
+    const activeTerm = academicConfig.terms.find((term) => term.id === academicConfig.activeTermId);
+    const visibleAssignments = classroom.assignments.filter((assignment) => assignment.visible);
+    const scoredSubmissions = classroom.students.flatMap((student) => student.submissions).filter((submission) => submission.score !== null);
+    const averagePercent = scoredSubmissions.length === 0
+        ? null
+        : Math.round(scoredSubmissions.reduce((sum, submission) => {
+            const assignment = classroom.assignments.find((item) => item.id === submission.assignmentId);
+            return sum + (assignment?.maxScore ? (Number(submission.score) / assignment.maxScore) * 100 : 0);
+        }, 0) / scoredSubmissions.length);
+    const attendanceReady = classroom.students.filter((student) => {
+        const status = normalizeAttendanceStatus(student.attendance);
+        return status === "PRESENT" || status === "LATE";
+    }).length;
+    const attendanceRate = classroom.students.length === 0
+        ? null
+        : Math.round((attendanceReady / classroom.students.length) * 100);
+    const submissionSlots = visibleAssignments.length * classroom.students.length;
+    const submittedSlots = classroom.students.reduce(
+        (sum, student) => sum + student.submissions.filter((submission) => visibleAssignments.some((assignment) => assignment.id === submission.assignmentId)).length,
+        0
+    );
+    const missingSubmissions = Math.max(submissionSlots - submittedSlots, 0);
+    const pendingReview = classroom.students.reduce(
+        (sum, student) => sum + student.submissions.filter((submission) => submission.submittedAt && submission.score === null).length,
+        0
+    );
+    const latestAssignment = [...classroom.assignments].sort(
+        (left, right) => new Date(right.updatedAt).getTime() - new Date(left.updatedAt).getTime()
+    )[0];
+    const workbook = classroom.gradebookSheet;
+    const lineGroup = classroom.lineBotGroups[0];
+
+    const summary = [
+        { icon: Users, label: t("classroomNavStudents"), value: classroom.students.length, tone: "text-indigo-700 bg-indigo-50" },
+        { icon: BookOpenCheck, label: t("classroomOverviewOpenAssignments"), value: visibleAssignments.length, tone: "text-cyan-700 bg-cyan-50" },
+        { icon: Clock3, label: t("classroomOverviewPendingReview"), value: pendingReview, tone: "text-amber-700 bg-amber-50" },
+        { icon: GraduationCap, label: t("analyticsClassAverageLabel"), value: averagePercent === null ? "–" : `${averagePercent}%`, tone: "text-violet-700 bg-violet-50" },
+        { icon: CheckCircle2, label: t("classroomOverviewAttendanceRate"), value: attendanceRate === null ? "–" : `${attendanceRate}%`, tone: "text-emerald-700 bg-emerald-50" },
+    ];
 
     return (
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-            <div className="border-b border-slate-200 px-5 py-5 sm:px-7">
-                <p className="text-sm font-semibold text-cyan-700">{t("classroomNavOverview")}</p>
-                <h1 className="mt-1 text-2xl font-black text-slate-950">{className}</h1>
-                {grade && <p className="mt-1 text-sm text-slate-500">{grade}</p>}
-            </div>
-            <div className="grid divide-y divide-slate-200 md:grid-cols-2 md:divide-x md:divide-y-0">
-                <div className="space-y-4 p-5 sm:p-7">
-                    <h2 className="font-bold text-slate-900">{t("classroomOverviewSummary")}</h2>
-                    <div className="flex items-center justify-between py-2">
-                        <span className="flex items-center gap-2 text-slate-600"><Users className="h-5 w-5" />{t("classroomNavStudents")}</span>
-                        <strong className="text-xl text-slate-950">{studentCount}</strong>
-                    </div>
-                    <div className="flex items-center justify-between border-t border-slate-100 py-2">
-                        <span className="flex items-center gap-2 text-slate-600"><BookOpenCheck className="h-5 w-5" />{t("classroomWorkAssignments")}</span>
-                        <strong className="text-xl text-slate-950">{assignmentCount}</strong>
+        <div className="space-y-5">
+            <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div className="border-b border-slate-200 px-5 py-5 sm:px-7">
+                    <p className="text-sm font-semibold text-cyan-700">{t("classroomNavOverview")}</p>
+                    <h1 className="mt-1 text-2xl font-black text-slate-950">{classroom.name}</h1>
+                    <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600">
+                        <span className="inline-flex items-center gap-2"><School className="h-4 w-4" />{classroom.grade || t("classroomOverviewNotSpecified")}</span>
+                        <span className="inline-flex items-center gap-2"><Users className="h-4 w-4" />{classroom.teacher.name || t("classroomOverviewTeacher")}</span>
+                        <span className="inline-flex items-center gap-2"><CalendarDays className="h-4 w-4" />{academicConfig.academicYear || t("academicConfigYearNotSet")} · {activeTerm?.name || t("academicConfigUnnamedTerm")}</span>
                     </div>
                 </div>
-                <div className="space-y-3 p-5 sm:p-7">
-                    <h2 className="font-bold text-slate-900">{t("classroomOverviewQuickActions")}</h2>
-                    <Button asChild variant="outline" className="h-12 w-full justify-between">
-                        <Link href={`${baseHref}?tab=attendance`}><span className="flex items-center gap-2"><ClipboardCheck className="h-5 w-5" />{t("classroomOverviewTakeAttendance")}</span><ArrowRight className="h-4 w-4" /></Link>
-                    </Button>
-                    <Button asChild variant="outline" className="h-12 w-full justify-between">
-                        <Link href={`${baseHref}?tab=work&work=assignments`}><span className="flex items-center gap-2"><BookOpenCheck className="h-5 w-5" />{t("classroomOverviewOpenWork")}</span><ArrowRight className="h-4 w-4" /></Link>
-                    </Button>
-                    <Button asChild variant="outline" className="h-12 w-full justify-between">
-                        <Link href={`${baseHref}?tab=students`}><span className="flex items-center gap-2"><Users className="h-5 w-5" />{t("classroomOverviewOpenStudents")}</span><ArrowRight className="h-4 w-4" /></Link>
-                    </Button>
+                <div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-5">
+                    {summary.map(({ icon: Icon, label, value, tone }) => (
+                        <div key={label} className="rounded-2xl border border-slate-200 bg-white p-4">
+                            <div className={`mb-3 flex h-9 w-9 items-center justify-center rounded-xl ${tone}`}><Icon className="h-5 w-5" /></div>
+                            <p className="text-xs font-semibold text-slate-500">{label}</p>
+                            <p className="mt-1 text-2xl font-black text-slate-950">{value}</p>
+                        </div>
+                    ))}
                 </div>
+            </section>
+
+            <div className="grid gap-5 lg:grid-cols-2">
+                <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <h2 className="font-black text-slate-950">{t("classroomOverviewAttentionTitle")}</h2>
+                    <div className="mt-4 space-y-3">
+                        {missingSubmissions > 0 ? <div className="flex items-start gap-3 rounded-xl bg-amber-50 p-3 text-amber-900"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" /><span>{t("classroomOverviewMissingSubmissions", { count: missingSubmissions })}</span></div> : null}
+                        {pendingReview > 0 ? <div className="flex items-start gap-3 rounded-xl bg-sky-50 p-3 text-sky-900"><Clock3 className="mt-0.5 h-5 w-5 shrink-0" /><span>{t("classroomOverviewPendingReviews", { count: pendingReview })}</span></div> : null}
+                        {missingSubmissions === 0 && pendingReview === 0 ? <div className="flex items-center gap-3 rounded-xl bg-emerald-50 p-3 text-emerald-900"><CheckCircle2 className="h-5 w-5" />{t("analyticsNoAttentionNeeded")}</div> : null}
+                    </div>
+                    <div className="mt-5 border-t border-slate-100 pt-4">
+                        <h3 className="text-sm font-black text-slate-900">{t("classroomOverviewRecentActivity")}</h3>
+                        <p className="mt-2 text-sm text-slate-600">
+                            {latestAssignment
+                                ? t("classroomOverviewLatestAssignment", { name: latestAssignment.name, time: formatDate(latestAssignment.updatedAt, language) || "–" })
+                                : t("classroomOverviewNoRecentActivity")}
+                        </p>
+                    </div>
+                </section>
+
+                <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <h2 className="font-black text-slate-950">{t("classroomOverviewConnectionsTitle")}</h2>
+                    <div className="mt-4 space-y-3">
+                        <div className="flex items-start justify-between gap-4 rounded-xl border border-slate-200 p-4">
+                            <div className="flex min-w-0 gap-3"><FileSpreadsheet className="h-5 w-5 shrink-0 text-emerald-600" /><div className="min-w-0"><p className="font-bold text-slate-900">{t("classroomOverviewGoogleSheetsTitle")}</p><p className="truncate text-xs text-slate-500">{workbook?.spreadsheetTitle || t("classroomOverviewNotConnected")}</p>{workbook?.lastSyncedAt ? <p className="mt-1 text-xs text-slate-500">{t("classroomOverviewLastSync", { time: formatDate(workbook.lastSyncedAt, language) || "–" })}</p> : null}</div></div>
+                            <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${workbook?.status === "LINKED" && workbook.connection.status === "ACTIVE" ? "bg-emerald-100 text-emerald-800" : workbook ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>{workbook?.status === "LINKED" && workbook.connection.status === "ACTIVE" ? t("classroomOverviewConnectionReady") : workbook ? t("classroomOverviewConnectionAttention") : t("classroomOverviewNotConnected")}</span>
+                        </div>
+                        <div className="flex items-start justify-between gap-4 rounded-xl border border-slate-200 p-4">
+                            <div className="flex min-w-0 gap-3"><MessageCircleMore className="h-5 w-5 shrink-0 text-emerald-600" /><div className="min-w-0"><p className="font-bold text-slate-900">LINE</p><p className="truncate text-xs text-slate-500">{lineGroup?.name || t("classroomOverviewNotConnected")}</p></div></div>
+                            <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${lineGroup?.isActive ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>{lineGroup?.isActive ? t("classroomOverviewConnectionReady") : t("classroomOverviewNotConnected")}</span>
+                        </div>
+                    </div>
+                </section>
             </div>
-        </section>
+        </div>
     );
 }

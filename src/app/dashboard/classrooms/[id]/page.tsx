@@ -78,11 +78,7 @@ export default async function ClassroomPage(props: ClassroomPageProps) {
 
                 <TabsContent value="overview" className="mt-0 flex-1 overflow-y-auto">
                     <ClassroomOverview
-                        classId={classroom.id}
-                        className={classroom.name}
-                        grade={classroom.grade}
-                        studentCount={classroom.students.length}
-                        assignmentCount={classroom.assignments.length}
+                        classroom={classroom}
                     />
                 </TabsContent>
 
@@ -102,6 +98,7 @@ export default async function ClassroomPage(props: ClassroomPageProps) {
                         defaultSection={workSection}
                         coursesEnabled={coursesEnabled}
                         highlightAssignmentId={highlightAssignmentId}
+                        googleSheetsEnabled={isGoogleSheetsGradebookEnabledForClass(classroom.id)}
                     />
                 </TabsContent>
 

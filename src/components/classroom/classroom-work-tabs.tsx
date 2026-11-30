@@ -14,6 +14,7 @@ type ClassroomWorkTabsProps = {
     defaultSection: "assignments" | "lessons" | "courses";
     coursesEnabled: boolean;
     highlightAssignmentId?: string | null;
+    googleSheetsEnabled?: boolean;
 };
 
 export function ClassroomWorkTabs({
@@ -21,6 +22,7 @@ export function ClassroomWorkTabs({
     defaultSection,
     coursesEnabled,
     highlightAssignmentId,
+    googleSheetsEnabled = false,
 }: ClassroomWorkTabsProps) {
     const { t } = useLanguage();
     const router = useRouter();
@@ -98,6 +100,7 @@ export function ClassroomWorkTabs({
                     workspace="work"
                     assignmentTypeFilter={assignmentType}
                     assignmentStatusFilter={assignmentStatus}
+                    googleSheetsEnabled={googleSheetsEnabled}
                 />
             </TabsContent>
             <TabsContent value="lessons" className="mt-0">

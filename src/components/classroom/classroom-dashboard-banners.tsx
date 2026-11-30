@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/components/providers/language-provider";
 import { cn } from "@/lib/utils";
 import { getThemeBgStyle, getThemeHorizontalBgClass } from "@/lib/classroom-utils";
-import { CheckSquare, Users } from "lucide-react";
+import { CalendarDays, CheckSquare, ChevronLeft, ChevronRight, Users } from "lucide-react";
 import type { SavedGroupSummary } from "./toolkit/group-maker";
 
 type AttendanceBannerProps = {
@@ -13,6 +13,9 @@ type AttendanceBannerProps = {
     loading: boolean;
     onCancel: () => void;
     onSave: () => void;
+    selectedDate: string;
+    loadingDate: boolean;
+    onDateChange: (date: string) => void;
 };
 
 export function ClassroomAttendanceBanner({
@@ -21,13 +24,16 @@ export function ClassroomAttendanceBanner({
     loading,
     onCancel,
     onSave,
+    selectedDate,
+    loadingDate,
+    onDateChange,
 }: AttendanceBannerProps) {
     const { t } = useLanguage();
 
     return (
         <div
             className={cn(
-                "mb-6 flex items-center justify-between rounded-xl p-4 text-white shadow-md animate-in slide-in-from-top-2",
+                "mb-6 flex flex-col gap-4 rounded-xl p-4 text-white shadow-md animate-in slide-in-from-top-2 lg:flex-row lg:items-center lg:justify-between",
                 getThemeHorizontalBgClass(theme)
             )}
             style={getThemeBgStyle(theme)}
@@ -46,7 +52,23 @@ export function ClassroomAttendanceBanner({
                 </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+                <Button type="button" variant="ghost" size="icon" className="border border-white/15 bg-white/10 text-white hover:bg-white/20" disabled={loadingDate} aria-label={t("classroomAttendancePreviousDay")} onClick={() => {
+                    const date = new Date(`${selectedDate}T00:00:00.000Z`);
+                    date.setUTCDate(date.getUTCDate() - 1);
+                    onDateChange(date.toISOString().slice(0, 10));
+                }}><ChevronLeft className="h-4 w-4" /></Button>
+                <label className="relative flex min-h-9 items-center gap-2 rounded-lg border border-white/20 bg-white/95 px-3 text-sm font-bold text-slate-900">
+                    <CalendarDays className="h-4 w-4" />
+                    <span className="sr-only">{t("classroomAttendanceDateLabel")}</span>
+                    <input type="date" value={selectedDate} disabled={loadingDate} onChange={(event) => onDateChange(event.target.value)} className="bg-transparent outline-none" />
+                </label>
+                <Button type="button" variant="ghost" size="icon" className="border border-white/15 bg-white/10 text-white hover:bg-white/20" disabled={loadingDate} aria-label={t("classroomAttendanceNextDay")} onClick={() => {
+                    const date = new Date(`${selectedDate}T00:00:00.000Z`);
+                    date.setUTCDate(date.getUTCDate() + 1);
+                    onDateChange(date.toISOString().slice(0, 10));
+                }}><ChevronRight className="h-4 w-4" /></Button>
+                <Button type="button" variant="ghost" size="sm" className="border border-white/15 bg-white/10 text-white hover:bg-white/20" disabled={loadingDate} onClick={() => onDateChange(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()))}>{t("classroomAttendanceTodayAction")}</Button>
                 <div className="hidden rounded-full border border-white/15 bg-black/10 px-3 py-1 text-xs font-bold text-white/95 md:block">
                     {hasChanges ? t("unsavedChanges") : t("ready")}
                 </div>
@@ -62,9 +84,9 @@ export function ClassroomAttendanceBanner({
                     size="sm"
                     className="border-0 bg-white/95 px-6 font-black text-slate-900 shadow-lg shadow-slate-950/15 hover:bg-white"
                     onClick={onSave}
-                    disabled={loading}
+                    disabled={loading || loadingDate}
                 >
-                    {t("saveAttendance")}
+                    {t("classroomAttendanceSaveForDate", { date: new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${selectedDate}T00:00:00.000Z`)) })}
                 </Button>
             </div>
         </div>

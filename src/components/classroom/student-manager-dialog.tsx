@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useLanguage } from "@/components/providers/language-provider";
-import Image from "next/image";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
     AlertDialog,
@@ -96,15 +95,8 @@ function SortableStudentRow({
                 <div className="mt-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-indigo-100 bg-indigo-50 text-sm font-bold text-indigo-700">
                     {index + 1}
                 </div>
-                <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full border-2 border-slate-200 bg-slate-100 sm:h-12 sm:w-12">
-                    <Image
-                        src={`https://api.dicebear.com/7.x/bottts/svg?seed=${student.avatar || student.id}`}
-                        alt=""
-                        fill
-                        sizes="48px"
-                        unoptimized
-                        className="object-cover"
-                    />
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-slate-200 bg-slate-100 text-base font-black text-slate-700 sm:h-12 sm:w-12">
+                    {student.name.trim().charAt(0).toUpperCase() || "?"}
                 </div>
                 <div className="min-w-0 flex-1 pt-0.5">
                     <p className="break-words text-[15px] font-bold leading-6 text-slate-900 sm:text-base">
@@ -568,15 +560,8 @@ export function StudentManagerDialog({
 
                                 <div className="flex-1 overflow-y-auto p-5 space-y-5">
                                     <div className="flex justify-center">
-                                        <div className="relative w-24 h-24 rounded-full overflow-hidden border-4 border-amber-200 shadow-md bg-slate-50">
-                                            <Image
-                                                src={`https://api.dicebear.com/7.x/bottts/svg?seed=${activeEditStudent.avatar || activeEditStudent.id}`}
-                                                alt=""
-                                                fill
-                                                sizes="96px"
-                                                unoptimized
-                                                className="object-cover"
-                                            />
+                                        <div className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-amber-200 bg-slate-50 text-3xl font-black text-slate-700 shadow-md">
+                                            {activeEditStudent.name.trim().charAt(0).toUpperCase() || "?"}
                                         </div>
                                     </div>
 

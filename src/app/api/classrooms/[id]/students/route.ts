@@ -95,7 +95,7 @@ export async function POST(
                 name: s.name,
                 nickname: s.nickname || null,
                 classId: id,
-                avatar: s.avatar || Math.floor(Math.random() * 1000).toString(),
+                avatar: s.avatar || null,
                 loginCode: loginCodes[i],
                 order: startOrder + i,
             }))

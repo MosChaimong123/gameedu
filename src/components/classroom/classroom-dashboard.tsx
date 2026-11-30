@@ -43,6 +43,7 @@ import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashb
 import { CLASSROOM_NAVIGATION_REQUEST_EVENT } from "./classroom-navigation-guard";
 import { dbAssignmentTypeToFormType } from "@/lib/assignment-type";
 import { isAssignmentDeadlinePast } from "@/lib/datetime-local";
+import { ClassroomGoogleSheetsActions } from "./classroom-google-sheets-actions";
 
 interface ClassroomDashboardProps {
     classroom: ClassroomDashboardViewModel;
@@ -61,6 +62,8 @@ interface ClassroomDashboardProps {
     workspace?: "default" | "work" | "attendance" | "behavior";
     assignmentTypeFilter?: "all" | "score" | "checklist" | "legacy";
     assignmentStatusFilter?: "all" | "open" | "overdue" | "no_due" | "hidden";
+    initialAttendanceDate?: string;
+    googleSheetsEnabled?: boolean;
 }
 
 export function ClassroomDashboard({
@@ -73,6 +76,8 @@ export function ClassroomDashboard({
     workspace = "default",
     assignmentTypeFilter = "all",
     assignmentStatusFilter = "all",
+    initialAttendanceDate,
+    googleSheetsEnabled = false,
 }: ClassroomDashboardProps) {
     const { t } = useLanguage();
     const [selectedStudent, setSelectedStudent] = useState<ClassroomDashboardViewModel["students"][number] | null>(null);
@@ -127,6 +132,9 @@ export function ClassroomDashboard({
         discardAttendanceChanges,
         restartAttendanceMode,
         saveAttendance,
+        selectedDate,
+        loadingDate,
+        changeAttendanceDate,
     } = useClassroomAttendanceFlow({
         classroomId: classroom.id,
         students: classroom.students,
@@ -134,6 +142,7 @@ export function ClassroomDashboard({
         toast,
         t,
         initialActive: workspace === "attendance",
+        initialDate: initialAttendanceDate,
     });
     const {
         isSelectMultiple,
@@ -354,6 +363,7 @@ export function ClassroomDashboard({
                                     <BookOpen className="mr-2 h-4 w-4" />{t("classroomWorkManageLessons")}
                                 </Link>
                             </Button>
+                            {googleSheetsEnabled ? <ClassroomGoogleSheetsActions classId={classroom.id} /> : null}
                         </div>
                     </div>
                     {legacyAssignmentCount > 0 && (
@@ -383,6 +393,9 @@ export function ClassroomDashboard({
                     loading={loading}
                     onCancel={workspace === "attendance" ? discardAttendanceChanges : exitAttendanceMode}
                     onSave={handleSaveAttendance}
+                    selectedDate={selectedDate}
+                    loadingDate={loadingDate}
+                    onDateChange={(date) => void changeAttendanceDate(date)}
                 />
             )}
 
@@ -580,7 +593,7 @@ export function ClassroomDashboard({
             {showRandomPicker && (
                 <RandomPicker
                     students={classroom.students as never}
-                    theme={classroom.theme || ''}
+                    theme={classroom.theme || ""}
                     onClose={() => setShowRandomPicker(false)}
                 />
             )}

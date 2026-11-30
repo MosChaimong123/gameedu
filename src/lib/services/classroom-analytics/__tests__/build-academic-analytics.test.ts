@@ -31,7 +31,31 @@ function config(missingScorePolicy: "exclude" | "zero"): ClassroomAcademicConfig
 }
 
 describe("weighted classroom academic preview", () => {
-  it("renormalizes available category weights when missing work is excluded", () => {
+  it("excludes future work that is not due yet", () => {
+    const futureAssignments = assignments.map((assignment) => assignment.id === "exam-1"
+      ? { ...assignment, deadline: new Date("2026-02-01T00:00:00.000Z") }
+      : assignment);
+    const result = buildClassroomAcademicAnalytics({
+      assignments: futureAssignments,
+      students: [{
+        id: "student-1",
+        name: "Alice",
+        nickname: null,
+        submissions: [{ assignmentId: "work-1", score: 8 }],
+      }],
+      pendingReviewCount: 0,
+      config: config("exclude"),
+      asOf: new Date("2026-01-01T00:00:00.000Z"),
+    });
+
+    expect(result.gradePreview.students[0]).toEqual(expect.objectContaining({
+      weightedPercent: 80,
+      gradeLabel: "A",
+      missingMappedCount: 1,
+    }));
+  });
+
+  it("counts missing work as zero after its deadline or when it has no deadline", () => {
     const result = buildClassroomAcademicAnalytics({
       assignments,
       students: [{
@@ -42,13 +66,15 @@ describe("weighted classroom academic preview", () => {
       }],
       pendingReviewCount: 0,
       config: config("exclude"),
+      asOf: new Date("2026-01-01T00:00:00.000Z"),
     });
 
     expect(result.gradePreview.students[0]).toEqual(expect.objectContaining({
-      weightedPercent: 80,
-      gradeLabel: "A",
+      weightedPercent: 48,
+      gradeLabel: "F",
       missingMappedCount: 1,
     }));
+    expect(result.academicStudentStats[0].averagePercent).toBe(40);
   });
 
   it("counts missing mapped work as zero only when the teacher selects that policy", () => {
@@ -70,5 +96,55 @@ describe("weighted classroom academic preview", () => {
       missingMappedCount: 1,
     }));
     expect(result.gradePreview.classAveragePercent).toBe(48);
+  });
+
+  it("includes all five due mapped assignments in the grade denominator", () => {
+    const fiveAssignments = Array.from({ length: 5 }, (_, index) => ({
+      id: `work-${index + 1}`,
+      type: "standard",
+      maxScore: 10,
+      passScore: 5,
+      checklists: null,
+    }));
+    const fiveWorkConfig: ClassroomAcademicConfig = {
+      ...config("exclude"),
+      categories: [{ id: "work", name: "Work", weight: 100 }],
+      assignmentMappings: Object.fromEntries(
+        fiveAssignments.map((assignment) => [assignment.id, { termId: "term-1", categoryId: "work" }])
+      ),
+    };
+
+    const result = buildClassroomAcademicAnalytics({
+      assignments: fiveAssignments,
+      students: [
+        {
+          id: "student-a",
+          name: "A",
+          nickname: null,
+          submissions: [
+            { assignmentId: "work-1", score: 10 },
+            { assignmentId: "work-2", score: 8 },
+          ],
+        },
+        {
+          id: "student-b",
+          name: "B",
+          nickname: null,
+          submissions: [
+            { assignmentId: "work-1", score: 8 },
+            { assignmentId: "work-2", score: 5 },
+          ],
+        },
+      ],
+      pendingReviewCount: 0,
+      config: fiveWorkConfig,
+      asOf: new Date("2026-01-01T00:00:00.000Z"),
+    });
+
+    expect(result.gradePreview.students).toEqual([
+      expect.objectContaining({ id: "student-a", weightedPercent: 36, gradeLabel: "F", missingMappedCount: 3 }),
+      expect.objectContaining({ id: "student-b", weightedPercent: 26, gradeLabel: "F", missingMappedCount: 3 }),
+    ]);
+    expect(result.gradePreview.classAveragePercent).toBe(31);
   });
 });

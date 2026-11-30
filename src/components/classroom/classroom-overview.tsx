@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
     AlertTriangle,
     BookOpenCheck,
@@ -31,6 +32,7 @@ function formatDate(value: Date | string | null | undefined, language: "th" | "e
 
 export function ClassroomOverview({ classroom }: ClassroomOverviewProps) {
     const { language, t } = useLanguage();
+    const [now] = useState(() => Date.now());
     const academicConfig = parseClassroomAcademicConfig(classroom.academicConfig);
     const activeTerm = academicConfig.terms.find((term) => term.id === academicConfig.activeTermId);
     const visibleAssignments = classroom.assignments.filter((assignment) => assignment.visible);
@@ -61,6 +63,15 @@ export function ClassroomOverview({ classroom }: ClassroomOverviewProps) {
     const latestAssignment = [...classroom.assignments].sort(
         (left, right) => new Date(right.updatedAt).getTime() - new Date(left.updatedAt).getTime()
     )[0];
+    const upcomingWindowEnd = now + 7 * 24 * 60 * 60 * 1000;
+    const deadlineAssignments = visibleAssignments
+        .filter((assignment) => assignment.deadline)
+        .sort((left, right) => new Date(left.deadline!).getTime() - new Date(right.deadline!).getTime());
+    const overdueAssignments = deadlineAssignments.filter((assignment) => new Date(assignment.deadline!).getTime() < now);
+    const upcomingAssignments = deadlineAssignments.filter((assignment) => {
+        const deadline = new Date(assignment.deadline!).getTime();
+        return deadline >= now && deadline <= upcomingWindowEnd;
+    });
     const workbook = classroom.gradebookSheet;
     const lineGroup = classroom.lineBotGroups[0];
 
@@ -99,9 +110,15 @@ export function ClassroomOverview({ classroom }: ClassroomOverviewProps) {
                 <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                     <h2 className="font-black text-slate-950">{t("classroomOverviewAttentionTitle")}</h2>
                     <div className="mt-4 space-y-3">
+                        {overdueAssignments.slice(0, 3).map((assignment) => (
+                            <div key={`overdue-${assignment.id}`} className="flex items-start gap-3 rounded-xl bg-red-50 p-3 text-red-900"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" /><span>{t("classroomOverviewOverdueAssignment", { name: assignment.name, time: formatDate(assignment.deadline, language) || "–" })}</span></div>
+                        ))}
+                        {upcomingAssignments.slice(0, 3).map((assignment) => (
+                            <div key={`upcoming-${assignment.id}`} className="flex items-start gap-3 rounded-xl bg-indigo-50 p-3 text-indigo-900"><CalendarDays className="mt-0.5 h-5 w-5 shrink-0" /><span>{t("classroomOverviewUpcomingAssignment", { name: assignment.name, time: formatDate(assignment.deadline, language) || "–" })}</span></div>
+                        ))}
                         {missingSubmissions > 0 ? <div className="flex items-start gap-3 rounded-xl bg-amber-50 p-3 text-amber-900"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" /><span>{t("classroomOverviewMissingSubmissions", { count: missingSubmissions })}</span></div> : null}
                         {pendingReview > 0 ? <div className="flex items-start gap-3 rounded-xl bg-sky-50 p-3 text-sky-900"><Clock3 className="mt-0.5 h-5 w-5 shrink-0" /><span>{t("classroomOverviewPendingReviews", { count: pendingReview })}</span></div> : null}
-                        {missingSubmissions === 0 && pendingReview === 0 ? <div className="flex items-center gap-3 rounded-xl bg-emerald-50 p-3 text-emerald-900"><CheckCircle2 className="h-5 w-5" />{t("analyticsNoAttentionNeeded")}</div> : null}
+                        {missingSubmissions === 0 && pendingReview === 0 && overdueAssignments.length === 0 && upcomingAssignments.length === 0 ? <div className="flex items-center gap-3 rounded-xl bg-emerald-50 p-3 text-emerald-900"><CheckCircle2 className="h-5 w-5" />{t("analyticsNoAttentionNeeded")}</div> : null}
                     </div>
                     <div className="mt-5 border-t border-slate-100 pt-4">
                         <h3 className="text-sm font-black text-slate-900">{t("classroomOverviewRecentActivity")}</h3>

@@ -7,6 +7,7 @@ type AcademicAssignment = {
   type: string | null;
   maxScore: number | null;
   passScore: number | null;
+  deadline?: Date | null;
   checklists?: unknown;
 };
 
@@ -28,16 +29,31 @@ function normalizedScore(assignment: AcademicAssignment, rawScore: number) {
   };
 }
 
+function shouldCountMissingAsZero(
+  assignment: AcademicAssignment,
+  missingScorePolicy: ClassroomAcademicConfig["missingScorePolicy"],
+  asOf: Date
+) {
+  if ((assignment.maxScore ?? 0) <= 0) return false;
+  if (missingScorePolicy === "zero") return true;
+  // Under the "exclude until due" policy, future work must not lower a
+  // student's grade. Work without a deadline is already available for
+  // grading, so a missing submission counts as zero.
+  return !assignment.deadline || assignment.deadline.getTime() <= asOf.getTime();
+}
+
 export function buildClassroomAcademicAnalytics({
   assignments,
   students,
   pendingReviewCount,
   config,
+  asOf = new Date(),
 }: {
   assignments: AcademicAssignment[];
   students: AcademicStudent[];
   pendingReviewCount: number;
   config: ClassroomAcademicConfig;
+  asOf?: Date;
 }) {
   const academicStudentStats = students.map((student) => {
     let normalizedPercentTotal = 0;
@@ -47,7 +63,12 @@ export function buildClassroomAcademicAnalytics({
 
     for (const assignment of assignments) {
       const submission = student.submissions.find((entry) => entry.assignmentId === assignment.id);
-      if (!submission) continue;
+      if (!submission) {
+        if (shouldCountMissingAsZero(assignment, config.missingScorePolicy, asOf)) {
+          normalizedScoreCount += 1;
+        }
+        continue;
+      }
       const normalized = normalizedScore(assignment, submission.score);
       submittedCount += 1;
       if (normalized.percent !== null) {
@@ -76,7 +97,9 @@ export function buildClassroomAcademicAnalytics({
   const normalizedScores = students.flatMap((student) =>
     assignments.flatMap((assignment) => {
       const submission = student.submissions.find((entry) => entry.assignmentId === assignment.id);
-      if (!submission) return [];
+      if (!submission) {
+        return shouldCountMissingAsZero(assignment, config.missingScorePolicy, asOf) ? [0] : [];
+      }
       const percent = normalizedScore(assignment, submission.score).percent;
       return percent === null ? [] : [percent];
     })
@@ -98,7 +121,9 @@ export function buildClassroomAcademicAnalytics({
       );
       const percents = categoryAssignments.flatMap((assignment) => {
         const submission = student.submissions.find((entry) => entry.assignmentId === assignment.id);
-        if (!submission) return config.missingScorePolicy === "zero" ? [0] : [];
+        if (!submission) {
+          return shouldCountMissingAsZero(assignment, config.missingScorePolicy, asOf) ? [0] : [];
+        }
         const percent = normalizedScore(assignment, submission.score).percent;
         return percent === null ? [] : [percent];
       });

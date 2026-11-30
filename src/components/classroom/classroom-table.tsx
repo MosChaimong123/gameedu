@@ -1,13 +1,13 @@
 "use client";
 
 import { Assignment } from "@prisma/client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/components/ui/use-toast";
 import { useLanguage } from "@/components/providers/language-provider";
-import { AlertTriangle, Check, History, Loader2, RotateCcw } from "lucide-react";
+import { AlertCircle, AlertTriangle, Check, CheckCircle2, History, Loader2, RotateCcw } from "lucide-react";
 import {
     attendanceBadgeClass,
     attendanceLabelKey,
@@ -49,6 +49,7 @@ export type AssignmentWithChecklist = Assignment & {
 };
 
 type StudentScoreMap = Record<string, Record<string, number>>;
+type ScoreSaveState = "dirty" | "saving" | "saved" | "error";
 
 type StudentWithSubmissions = ClassroomDashboardViewModel["students"][number];
 type StudentSubmission = StudentWithSubmissions["submissions"][number];
@@ -138,6 +139,8 @@ export function ClassroomTable({
     );
     const [savingChecklist, setSavingChecklist] = useState<string | null>(null);
     const [savingLineAiReview, setSavingLineAiReview] = useState<string | null>(null);
+    const [scoreSaveStates, setScoreSaveStates] = useState<Record<string, ScoreSaveState>>({});
+    const savingScoreKeys = useRef(new Set<string>());
     const [refreshingSubmissions, setRefreshingSubmissions] = useState(false);
     const [activeWorksheetReviewKey, setActiveWorksheetReviewKey] = useState<string | null>(null);
     const { toast } = useToast();
@@ -145,6 +148,7 @@ export function ClassroomTable({
     useEffect(() => {
         setScores(buildInitialScores(sortedStudents));
         setSubmissionMap(buildSubmissionMap(sortedStudents));
+        setScoreSaveStates({});
     }, [sortedStudents]);
 
     const getLiveSubmission = useCallback(
@@ -259,9 +263,12 @@ export function ClassroomTable({
                 [assignmentId]: numValue
             }
         }));
+        setScoreSaveStates((prev) => ({ ...prev, [`${studentId}-${assignmentId}`]: "dirty" }));
     };
 
     const handleBlur = async (studentId: string, assignmentId: string) => {
+        const saveKey = `${studentId}-${assignmentId}`;
+        if (savingScoreKeys.current.has(saveKey)) return;
         const currentScore = scores[studentId][assignmentId] || 0;
         const originalSubmission = getLiveSubmission(studentId, assignmentId) ?? undefined;
         const originalScore = originalSubmission?.score || 0;
@@ -269,8 +276,13 @@ export function ClassroomTable({
         const shouldMarkLineAiEdited =
             lineSubmission?.aiPreliminaryGrading.status === "graded" && !lineSubmission.aiPreliminaryReview;
         
-        if (currentScore === originalScore) return;
+        if (currentScore === originalScore) {
+            setScoreSaveStates((prev) => ({ ...prev, [saveKey]: "saved" }));
+            return;
+        }
 
+        savingScoreKeys.current.add(saveKey);
+        setScoreSaveStates((prev) => ({ ...prev, [saveKey]: "saving" }));
         try {
             const res = await fetch(`/api/classrooms/${classId}/assignments/${assignmentId}/manual-scores`, {
                 method: "POST",
@@ -318,6 +330,7 @@ export function ClassroomTable({
                     },
                 },
             }));
+            setScoreSaveStates((prev) => ({ ...prev, [saveKey]: "saved" }));
             // student.behaviorPoints tracks behavior (skill) points only.
             // Academic scores are stored in submissions, computed separately.
         } catch (error) {
@@ -329,13 +342,9 @@ export function ClassroomTable({
                 ),
                 variant: "destructive",
             });
-            setScores(prev => ({
-                ...prev,
-                [studentId]: {
-                    ...prev[studentId],
-                    [assignmentId]: originalScore
-                }
-            }));
+            setScoreSaveStates((prev) => ({ ...prev, [saveKey]: "error" }));
+        } finally {
+            savingScoreKeys.current.delete(saveKey);
         }
     };
 
@@ -821,6 +830,8 @@ export function ClassroomTable({
                                                         lineSubmission?.aiPreliminaryGrading.status === "graded"
                                                             ? lineSubmission.aiPreliminaryGrading
                                                             : null;
+                                                     const saveKey = `${student.id}-${a.id}`;
+                                                     const saveStatus = scoreSaveStates[saveKey];
                                                     return (
                                                         <div className="space-y-2">
                                                             <div className="flex flex-wrap items-center gap-2">
@@ -841,8 +852,22 @@ export function ClassroomTable({
                                                                     onKeyDown={(e) => {
                                                                         if (e.key === "Enter") e.currentTarget.blur();
                                                                     }}
+                                                                     aria-describedby={`score-save-status-${saveKey}`}
                                                                 />
                                                             </div>
+                                                             <div id={`score-save-status-${saveKey}`} className="min-h-5 text-xs font-semibold" aria-live="polite">
+                                                                 {saveStatus === "saving" ? (
+                                                                     <span className="inline-flex items-center gap-1.5 text-sky-700"><Loader2 className="h-3.5 w-3.5 animate-spin" />{t("classroomScoreSaving")}</span>
+                                                                 ) : saveStatus === "saved" ? (
+                                                                     <span className="inline-flex items-center gap-1.5 text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" />{t("classroomScoreSaved")}</span>
+                                                                 ) : saveStatus === "error" ? (
+                                                                     <button type="button" className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-1 text-red-700 underline-offset-2 hover:underline" onClick={() => void handleBlur(student.id, a.id)}>
+                                                                         <AlertCircle className="h-3.5 w-3.5" />{t("classroomScoreSaveRetry")}
+                                                                     </button>
+                                                                 ) : saveStatus === "dirty" ? (
+                                                                     <span className="text-amber-700">{t("classroomScoreUnsaved")}</span>
+                                                                 ) : null}
+                                                             </div>
                                                             {lineSubmission ? (
                                                                 <LineSubmissionReviewHint
                                                                     content={lineSubmission}

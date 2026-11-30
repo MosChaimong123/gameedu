@@ -102,7 +102,7 @@ describe("classroom analytics assignment stats", () => {
     expect(body.academicSummary).toEqual({
       assignmentCount: 1,
       submissionRate: 67,
-      classAveragePercent: 50,
+      classAveragePercent: 33.3,
       missingSubmissionCount: 1,
       pendingReviewCount: 0,
       studentsNeedingAttention: 1,

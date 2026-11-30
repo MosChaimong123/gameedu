@@ -22,6 +22,7 @@ async function loadOwnedClassroom(classroomId: string, userId: string) {
           type: true,
           maxScore: true,
           passScore: true,
+          deadline: true,
           visible: true,
           checklists: true,
         },

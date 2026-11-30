@@ -92,6 +92,44 @@ export async function loadAttendanceHistory(
   return result;
 }
 
+export type AttendanceTermSummary = {
+  from: string;
+  to: string;
+  recordedDays: number;
+  recordCount: number;
+  expectedRecordCount: number;
+  classAttendancePercent: number;
+  belowThresholdCount: number;
+  totals: Record<"PRESENT" | "ABSENT" | "LEAVE" | "SICK" | "LATE" | "LEFT_EARLY", number>;
+  students: {
+    id: string;
+    name: string;
+    nickname: string | null;
+    order: number;
+    counts: Record<"PRESENT" | "ABSENT" | "LEAVE" | "SICK" | "LATE" | "LEFT_EARLY", number>;
+    recordedCount: number;
+    unrecordedCount: number;
+    attendancePercent: number;
+  }[];
+};
+
+export async function loadAttendanceTermSummary(
+  fetchImpl: typeof fetch,
+  classId: string,
+  from: string,
+  to: string,
+  t: TranslateFn,
+  language: Language
+) {
+  return fetchClassroomTabJson<AttendanceTermSummary>(
+    fetchImpl,
+    `/api/classrooms/${classId}/attendance/summary?from=${from}&to=${to}`,
+    "attendanceTermSummaryLoadFailed",
+    t,
+    language
+  );
+}
+
 export type AnalyticsHistoryEntry = {
   createdAt?: string;
   reason?: string;

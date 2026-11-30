@@ -10,6 +10,7 @@ type PreviewAssignment = {
   type: string | null;
   maxScore: number | null;
   passScore: number | null;
+  deadline?: Date | null;
   visible: boolean | null;
   checklists?: unknown;
 };

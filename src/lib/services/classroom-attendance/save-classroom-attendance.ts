@@ -13,6 +13,7 @@ type ClassroomAttendanceDeps = {
 export type AttendanceUpdateInput = {
     studentId: string;
     status: string;
+    note?: string | null;
 };
 
 export type SaveClassroomAttendanceArgs = {
@@ -64,7 +65,11 @@ export async function saveClassroomAttendance(
         return { ok: false, status: 400, message: CLASSROOM_ATTENDANCE_INVALID_DATA };
     }
 
-    if (args.updates.some((update) => !isAttendanceStatus(update.status))) {
+    if (args.updates.some((update) =>
+        !isAttendanceStatus(update.status) ||
+        (update.note !== undefined && update.note !== null && typeof update.note !== "string") ||
+        (typeof update.note === "string" && update.note.trim().length > 500)
+    )) {
         return { ok: false, status: 400, message: CLASSROOM_ATTENDANCE_INVALID_DATA };
     }
 
@@ -119,11 +124,13 @@ export async function saveClassroomAttendance(
                 update: {
                     classId: args.classroomId,
                     status: update.status,
+                    ...(update.note !== undefined ? { note: update.note?.trim() || null } : {}),
                 },
                 create: {
                     studentId: update.studentId,
                     classId: args.classroomId,
                     status: update.status,
+                    note: update.note?.trim() || null,
                     date: attendanceDate.value,
                 },
             }),

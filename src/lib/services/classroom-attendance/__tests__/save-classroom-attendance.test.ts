@@ -82,4 +82,24 @@ describe("save classroom attendance by date", () => {
     });
     expect(transaction).toHaveBeenCalledWith(expect.any(Array));
   });
+
+  it("trims and stores an optional attendance note", async () => {
+    const result = await saveClassroomAttendance(
+      {
+        classroomId: "class-1",
+        teacherId: "teacher-1",
+        date: "2020-01-15",
+        updates: [{ studentId: "student-1", status: "SICK", note: "  มีใบรับรองแพทย์  " }],
+      },
+      { db: testDb as never }
+    );
+
+    expect(result).toMatchObject({ ok: true });
+    expect(attendanceRecordUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        update: { classId: "class-1", status: "SICK", note: "มีใบรับรองแพทย์" },
+        create: expect.objectContaining({ status: "SICK", note: "มีใบรับรองแพทย์" }),
+      })
+    );
+  });
 });

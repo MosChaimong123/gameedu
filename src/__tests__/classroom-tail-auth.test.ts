@@ -188,6 +188,21 @@ describe("classroom tail auth contract", () => {
     });
   });
 
+  it("stores a trimmed attendance note while preserving teacher ownership checks", async () => {
+    const { PATCH } = await import("@/app/api/classrooms/[id]/attendance/history/[recordId]/route");
+
+    const response = await PATCH(
+      makeJsonRequest({ status: "SICK", note: "  มีใบรับรองแพทย์  " }),
+      makeRouteParams({ id: "class-1", recordId: "record-1" })
+    );
+
+    expect(response.status).toBe(200);
+    expect(mockAttendanceRecordUpdate).toHaveBeenCalledWith({
+      where: { id: "record-1" },
+      data: { status: "SICK", note: "มีใบรับรองแพทย์" },
+    });
+  });
+
   it("rejects classroom duplication for non-teacher users", async () => {
     mockAuth.mockResolvedValueOnce({ user: { id: "student-1", role: "STUDENT" } });
     mockIsTeacherOrAdmin.mockReturnValueOnce(false);

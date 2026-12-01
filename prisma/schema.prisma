@@ -783,6 +783,7 @@ model AttendanceRecord {
   classId   String   @db.ObjectId
   studentId String   @db.ObjectId
   status    String   // PRESENT, ABSENT, LATE, LEFT_EARLY, SICK, LEAVE
+  note      String?
   classroom Classroom @relation(fields: [classId], references: [id], onDelete: Cascade)
   student   Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())

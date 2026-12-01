@@ -29,8 +29,14 @@ export async function PATCH(
     try {
         const body = await req.json();
         const { status } = body;
+        const note = body.note;
 
-        if (!status || !isAttendanceStatus(status)) {
+        if (
+            !status ||
+            !isAttendanceStatus(status) ||
+            (note !== undefined && note !== null && typeof note !== "string") ||
+            (typeof note === "string" && note.trim().length > 500)
+        ) {
             return createAppErrorResponse("INVALID_PAYLOAD", "Status is required", 400);
         }
 
@@ -66,7 +72,8 @@ export async function PATCH(
                 id: recordId,
             },
             data: {
-                status
+                status,
+                ...(note !== undefined ? { note: note?.trim() || null } : {}),
             }
         });
 

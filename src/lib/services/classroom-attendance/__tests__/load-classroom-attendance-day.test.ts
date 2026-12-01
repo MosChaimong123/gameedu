@@ -5,9 +5,9 @@ describe("load classroom attendance day", () => {
   it("loads legacy records within the day and prefers the canonical dated record", async () => {
     const classroomFindUnique = vi.fn().mockResolvedValue({ id: "class-1" });
     const attendanceRecordFindMany = vi.fn().mockResolvedValue([
-      { studentId: "student-1", status: "ABSENT", date: new Date("2020-01-15T10:00:00.000Z") },
-      { studentId: "student-2", status: "LATE", date: new Date("2020-01-15T09:00:00.000Z") },
-      { studentId: "student-1", status: "PRESENT", date: new Date("2020-01-15T00:00:00.000Z") },
+      { studentId: "student-1", status: "ABSENT", note: "legacy", date: new Date("2020-01-15T10:00:00.000Z") },
+      { studentId: "student-2", status: "LATE", note: null, date: new Date("2020-01-15T09:00:00.000Z") },
+      { studentId: "student-1", status: "PRESENT", note: "มาเรียนแล้ว", date: new Date("2020-01-15T00:00:00.000Z") },
     ]);
 
     const result = await loadClassroomAttendanceDay(
@@ -24,8 +24,8 @@ describe("load classroom attendance day", () => {
       ok: true,
       date: "2020-01-15",
       records: [
-        { studentId: "student-1", status: "PRESENT" },
-        { studentId: "student-2", status: "LATE" },
+        { studentId: "student-1", status: "PRESENT", note: "มาเรียนแล้ว" },
+        { studentId: "student-2", status: "LATE", note: null },
       ],
     });
     expect(attendanceRecordFindMany).toHaveBeenCalledWith(

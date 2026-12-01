@@ -67,7 +67,7 @@ export async function loadClassroomAttendanceMonthSummary(
             classId: args.classroomId,
             date: { gte: range.start, lt: range.end },
         },
-        select: { studentId: true, status: true, date: true },
+        select: { studentId: true, status: true, note: true, date: true },
         orderBy: { date: "desc" },
     });
 
@@ -114,7 +114,7 @@ export async function loadClassroomAttendanceTermSummary(
             classId: args.classroomId,
             date: { gte: range.start, lt: range.end },
         },
-        select: { studentId: true, status: true, date: true },
+        select: { studentId: true, status: true, note: true, date: true },
         orderBy: { date: "asc" },
     });
     const records = deduplicateAttendanceRecords(storedRecords).filter((record) => isAttendanceStatus(record.status));
@@ -122,6 +122,7 @@ export async function loadClassroomAttendanceTermSummary(
     const totalDays = recordedDays.size;
     const totals = emptyAttendanceSummary();
     const studentCounts = new Map<string, ReturnType<typeof emptyAttendanceSummary>>();
+    const studentEntries = new Map<string, { date: string; status: string; note: string | null }[]>();
     for (const student of classroom.students) studentCounts.set(student.id, emptyAttendanceSummary());
     for (const record of records) {
         const status = record.status;
@@ -129,6 +130,13 @@ export async function loadClassroomAttendanceTermSummary(
         totals[status] += 1;
         const counts = studentCounts.get(record.studentId);
         if (counts) counts[status] += 1;
+        const entries = studentEntries.get(record.studentId) ?? [];
+        entries.push({
+            date: record.date.toISOString().slice(0, 10),
+            status,
+            note: record.note ?? null,
+        });
+        studentEntries.set(record.studentId, entries);
     }
 
     const students = classroom.students.map((student) => {
@@ -144,6 +152,7 @@ export async function loadClassroomAttendanceTermSummary(
             recordedCount,
             unrecordedCount: Math.max(0, totalDays - recordedCount),
             attendancePercent: totalDays > 0 ? Math.round((attendedCount / totalDays) * 1000) / 10 : 0,
+            entries: (studentEntries.get(student.id) ?? []).sort((left, right) => right.date.localeCompare(left.date)),
         };
     });
     const expectedRecords = totalDays * classroom.students.length;

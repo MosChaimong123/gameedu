@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { format } from "date-fns";
 import { useLanguage } from "@/components/providers/language-provider";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { AlertCircle, CalendarDays, ChevronDown, ClipboardCheck, Loader2, Percent, UserRoundSearch } from "lucide-react";
+import { AlertCircle, CalendarDays, ChevronDown, ClipboardCheck, Download, Loader2, Percent, UserRoundSearch } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,6 +40,10 @@ function defaultSchoolTermRange(now = new Date()) {
     return { from: `${year - 1}-11-01`, to: `${year}-04-30` };
 }
 
+function csvCell(value: string | number) {
+    return `"${String(value).replace(/"/g, '""')}"`;
+}
+
 export function AttendanceHistoryTab({ classId, onOpenDate }: AttendanceHistoryTabProps) {
     const { t, language } = useLanguage();
     const { toast } = useToast();
@@ -53,6 +57,8 @@ export function AttendanceHistoryTab({ classId, onOpenDate }: AttendanceHistoryT
     const [termSummary, setTermSummary] = useState<AttendanceTermSummary | null>(null);
     const [summaryLoading, setSummaryLoading] = useState(true);
     const [summaryError, setSummaryError] = useState<string | null>(null);
+    const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
+    const [detailStatus, setDetailStatus] = useState<string>("ALL");
 
     const fetchHistory = useCallback(async () => {
         setLoading(true);
@@ -88,15 +94,19 @@ export function AttendanceHistoryTab({ classId, onOpenDate }: AttendanceHistoryT
         void fetchTermSummary();
     }, [fetchTermSummary]);
 
-    const updateStatus = async (recordId: string, newStatus: string) => {
+    const updateRecord = async (recordId: string, patch: { status?: string; note?: string | null }) => {
         const previousRecords = [...records];
-        setRecords(prev => prev.map(r => r.id === recordId ? { ...r, status: newStatus } : r));
+        const current = records.find((record) => record.id === recordId);
+        if (!current) return;
+        const nextStatus = patch.status ?? current.status;
+        const nextNote = patch.note === undefined ? current.note : patch.note;
+        setRecords(prev => prev.map(r => r.id === recordId ? { ...r, status: nextStatus, note: nextNote } : r));
         
         try {
             const res = await fetch(`/api/classrooms/${classId}/attendance/history/${recordId}`, {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ status: newStatus })
+                body: JSON.stringify({ status: nextStatus, note: nextNote })
             });
             if (!res.ok) {
                 throw new Error(
@@ -124,6 +134,39 @@ export function AttendanceHistoryTab({ classId, onOpenDate }: AttendanceHistoryT
         }
     };
 
+    const exportAttendanceCsv = () => {
+        if (!termSummary) return;
+        const headers = [
+            t("studentName"),
+            t("nickname"),
+            t("attendanceTermRate"),
+            ...ATTENDANCE_STATUSES.map((status) => t(attendanceLabelKey(status))),
+            t("attendanceTermUnrecorded"),
+            t("attendanceDetailAbnormalDates"),
+        ];
+        const rows = termSummary.students.map((student) => [
+            student.name,
+            student.nickname ?? "",
+            student.attendancePercent,
+            ...ATTENDANCE_STATUSES.map((status) => student.counts[status]),
+            student.unrecordedCount,
+            student.entries
+                .filter((entry) => entry.status !== "PRESENT")
+                .map((entry) => `${entry.date}:${t(attendanceLabelKey(entry.status))}${entry.note ? ` (${entry.note})` : ""}`)
+                .join(" | "),
+        ]);
+        const csv = [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
+        const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" }));
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = `attendance_${termFrom}_${termTo}.csv`;
+        anchor.click();
+        URL.revokeObjectURL(url);
+    };
+
+    const selectedStudent = termSummary?.students.find((student) => student.id === selectedStudentId) ?? null;
+    const selectedEntries = selectedStudent?.entries.filter((entry) => detailStatus === "ALL" || entry.status === detailStatus) ?? [];
+
     return (
         <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-4">
             <Card className="shadow-sm">
@@ -132,9 +175,10 @@ export function AttendanceHistoryTab({ classId, onOpenDate }: AttendanceHistoryT
                         <CardTitle>{t("attendanceTermSummaryTitle")}</CardTitle>
                         <CardDescription>{t("attendanceTermSummaryDesc")}</CardDescription>
                     </div>
-                    <div className="grid w-full gap-2 sm:grid-cols-2 lg:w-auto lg:min-w-[430px]">
+                    <div className="grid w-full gap-2 sm:grid-cols-2 lg:w-auto lg:min-w-[520px]">
                         <label className="text-xs font-bold text-slate-600">{t("attendanceTermFromLabel")}<input type="date" value={termFrom} max={termTo} onChange={(event) => setTermFrom(event.target.value)} className="mt-1 flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm" /></label>
                         <label className="text-xs font-bold text-slate-600">{t("attendanceTermToLabel")}<input type="date" value={termTo} min={termFrom} onChange={(event) => setTermTo(event.target.value)} className="mt-1 flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm" /></label>
+                        <Button type="button" variant="outline" className="gap-2 sm:col-span-2 sm:justify-self-end" disabled={!termSummary?.recordCount} onClick={exportAttendanceCsv}><Download className="h-4 w-4" />{t("attendanceExportCsv")}</Button>
                     </div>
                 </CardHeader>
                 <CardContent className="space-y-6 pt-5">
@@ -155,11 +199,22 @@ export function AttendanceHistoryTab({ classId, onOpenDate }: AttendanceHistoryT
                                     <thead className="bg-slate-50 text-xs font-black text-slate-600"><tr><th className="px-4 py-3 text-left">{t("studentName")}</th><th className="px-3 py-3 text-center">{t("attendanceTermRate")}</th>{ATTENDANCE_STATUSES.map((status) => <th key={status} className="px-3 py-3 text-center">{t(attendanceLabelKey(status))}</th>)}<th className="px-3 py-3 text-center">{t("attendanceTermUnrecorded")}</th></tr></thead>
                                     <tbody className="divide-y divide-slate-100">
                                         {[...termSummary.students].sort((left, right) => left.attendancePercent - right.attendancePercent || left.order - right.order).map((student) => (
-                                            <tr key={student.id} className="hover:bg-slate-50/70"><td className="px-4 py-3 font-bold text-slate-900">{student.name}{student.nickname ? <span className="ml-2 text-xs font-medium text-slate-400">({student.nickname})</span> : null}</td><td className="px-3 py-3 text-center"><span className={`rounded-full px-2.5 py-1 text-xs font-black ${student.attendancePercent >= 80 ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}`}>{student.attendancePercent}%</span></td>{ATTENDANCE_STATUSES.map((status) => <td key={status} className="px-3 py-3 text-center font-bold text-slate-700">{student.counts[status]}</td>)}<td className="px-3 py-3 text-center font-bold text-slate-400">{student.unrecordedCount}</td></tr>
+                                            <tr key={student.id} className={selectedStudentId === student.id ? "bg-indigo-50" : "hover:bg-slate-50/70"}><td className="px-4 py-3"><button type="button" className="text-left font-bold text-indigo-700 hover:underline" onClick={() => { setSelectedStudentId((current) => current === student.id ? null : student.id); setDetailStatus("ALL"); }}>{student.name}{student.nickname ? <span className="ml-2 text-xs font-medium text-slate-400">({student.nickname})</span> : null}</button></td><td className="px-3 py-3 text-center"><span className={`rounded-full px-2.5 py-1 text-xs font-black ${student.attendancePercent >= 80 ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}`}>{student.attendancePercent}%</span></td>{ATTENDANCE_STATUSES.map((status) => <td key={status} className="px-3 py-3 text-center font-bold text-slate-700">{student.counts[status]}</td>)}<td className="px-3 py-3 text-center font-bold text-slate-400">{student.unrecordedCount}</td></tr>
                                         ))}
                                     </tbody>
                                 </table>
                             </div>
+                            {selectedStudent ? (
+                                <section className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4" aria-labelledby="attendance-student-detail-title">
+                                    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                                        <div><h3 id="attendance-student-detail-title" className="font-black text-slate-950">{t("attendanceStudentDetailTitle", { name: selectedStudent.name })}</h3><p className="mt-1 text-xs text-slate-500">{t("attendanceStudentDetailDesc", { percent: selectedStudent.attendancePercent })}</p></div>
+                                        <label className="text-xs font-bold text-slate-600">{t("attendanceDetailFilterLabel")}<select value={detailStatus} onChange={(event) => setDetailStatus(event.target.value)} className="mt-1 flex h-10 min-w-48 rounded-md border border-slate-200 bg-white px-3 text-sm"><option value="ALL">{t("attendanceDetailAllStatuses")}</option>{ATTENDANCE_STATUSES.map((status) => <option key={status} value={status}>{t(attendanceLabelKey(status))}</option>)}</select></label>
+                                    </div>
+                                    {selectedEntries.length ? (
+                                        <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200 bg-white"><table className="w-full min-w-[620px] text-sm"><thead className="bg-slate-50 text-xs font-black text-slate-600"><tr><th className="px-4 py-3 text-left">{t("classroomAttendanceDateLabel")}</th><th className="px-4 py-3 text-left">{t("status")}</th><th className="px-4 py-3 text-left">{t("attendanceNoteLabel")}</th><th className="px-4 py-3 text-right">{t("attendanceDetailAction")}</th></tr></thead><tbody className="divide-y divide-slate-100">{selectedEntries.map((entry) => <tr key={`${entry.date}-${entry.status}`}><td className="px-4 py-3 font-bold text-slate-800">{entry.date}</td><td className="px-4 py-3"><span className={`rounded-full border px-2.5 py-1 text-xs font-bold ${attendanceHistorySelectClass(entry.status)}`}>{t(attendanceLabelKey(entry.status))}</span></td><td className="max-w-sm px-4 py-3 text-slate-600">{entry.note || "—"}</td><td className="px-4 py-3 text-right">{onOpenDate ? <Button type="button" size="sm" variant="ghost" onClick={() => onOpenDate(entry.date)}>{t("attendanceDetailOpenDay")}</Button> : null}</td></tr>)}</tbody></table></div>
+                                    ) : <p className="mt-4 rounded-xl bg-white p-4 text-sm text-slate-500">{t("attendanceDetailEmpty")}</p>}
+                                </section>
+                            ) : null}
                         </>
                     ) : (
                         <p className="rounded-xl bg-slate-50 p-5 text-sm text-slate-500 ring-1 ring-slate-200">{t("attendanceTermSummaryEmpty")}</p>
@@ -201,7 +256,8 @@ export function AttendanceHistoryTab({ classId, onOpenDate }: AttendanceHistoryT
                                 <thead className="bg-slate-50 text-slate-700 uppercase">
                                     <tr>
                                         <th className="px-6 py-3 rounded-tl-lg">{t("studentName")}</th>
-                                        <th className="px-6 py-3 text-center rounded-tr-lg">{t("status")}</th>
+                                        <th className="px-6 py-3 text-center">{t("status")}</th>
+                                        <th className="px-6 py-3 rounded-tr-lg">{t("attendanceNoteLabel")}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
@@ -216,7 +272,7 @@ export function AttendanceHistoryTab({ classId, onOpenDate }: AttendanceHistoryT
                                             <td className="px-6 py-4 text-center">
                                                 <select
                                                     value={record.status}
-                                                    onChange={(e) => updateStatus(record.id, e.target.value)}
+                                                    onChange={(e) => void updateRecord(record.id, { status: e.target.value })}
                                                     className={`px-2.5 py-1 rounded-full text-xs font-medium border appearance-none cursor-pointer outline-none focus:ring-2 focus:ring-slate-400 text-center ${attendanceHistorySelectClass(record.status)}`}
                                                 >
                                                     {ATTENDANCE_STATUSES.map((status) => (
@@ -226,6 +282,7 @@ export function AttendanceHistoryTab({ classId, onOpenDate }: AttendanceHistoryT
                                                     ))}
                                                 </select>
                                             </td>
+                                            <td className="px-6 py-4"><input type="text" maxLength={500} defaultValue={record.note ?? ""} placeholder={t("attendanceNotePlaceholder")} onBlur={(event) => { const note = event.currentTarget.value.trim(); if (note !== (record.note ?? "")) void updateRecord(record.id, { note }); }} className="h-9 w-full min-w-56 rounded-lg border border-slate-200 px-3 text-sm text-slate-800" /></td>
                                         </tr>
                                     ))}
                                 </tbody>

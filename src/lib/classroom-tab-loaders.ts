@@ -60,6 +60,7 @@ export type AttendanceHistoryRecord = {
     avatar: string | null;
   };
   status: string;
+  note: string | null;
   date: string;
 };
 
@@ -110,6 +111,11 @@ export type AttendanceTermSummary = {
     recordedCount: number;
     unrecordedCount: number;
     attendancePercent: number;
+    entries: {
+      date: string;
+      status: "PRESENT" | "ABSENT" | "LEAVE" | "SICK" | "LATE" | "LEFT_EARLY";
+      note: string | null;
+    }[];
   }[];
 };
 

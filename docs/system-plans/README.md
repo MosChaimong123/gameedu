@@ -63,6 +63,7 @@ Use this folder for system-by-system analysis and development planning across Ga
 55. [LINE Security, Reliability, and Product Development](./55-line-security-reliability-development-plan.md)
 56. [Identity, Login, Session, and Student Access Security](./56-identity-login-session-security-roadmap.md)
 57. [Classroom Dashboard Teacher Workflow Phase 2](./57-classroom-dashboard-teacher-workflow-phase-2.md)
+58. [Classroom Attendance Student Detail Phase 3](./58-classroom-attendance-student-detail-phase-3.md)
 
 ## How To Use
 

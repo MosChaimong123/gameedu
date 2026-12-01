@@ -22,10 +22,10 @@ export async function loadClassroomAttendanceDay(
             classId: args.classroomId,
             date: { gte: attendanceDate.value, lt: nextDate },
         },
-        select: { studentId: true, status: true, date: true },
+        select: { studentId: true, status: true, note: true, date: true },
         orderBy: { date: "desc" },
     });
-    const recordsByStudent = new Map<string, { studentId: string; status: string; date: Date }>();
+    const recordsByStudent = new Map<string, { studentId: string; status: string; note: string | null; date: Date }>();
     for (const record of storedRecords) {
         const current = recordsByStudent.get(record.studentId);
         const isCanonicalRecord = record.date.getTime() === attendanceDate.value.getTime();
@@ -34,6 +34,6 @@ export async function loadClassroomAttendanceDay(
     return {
         ok: true as const,
         date: attendanceDate.date,
-        records: [...recordsByStudent.values()].map(({ studentId, status }) => ({ studentId, status })),
+        records: [...recordsByStudent.values()].map(({ studentId, status, note }) => ({ studentId, status, note })),
     };
 }

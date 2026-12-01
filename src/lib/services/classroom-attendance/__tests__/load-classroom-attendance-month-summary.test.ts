@@ -90,10 +90,10 @@ describe("classroom attendance month summary", () => {
       ],
     });
     attendanceRecordFindMany.mockResolvedValue([
-      { studentId: "student-1", status: "PRESENT", date: new Date("2026-11-01T00:00:00.000Z") },
-      { studentId: "student-2", status: "ABSENT", date: new Date("2026-11-01T00:00:00.000Z") },
-      { studentId: "student-1", status: "LATE", date: new Date("2026-11-02T00:00:00.000Z") },
-      { studentId: "student-2", status: "SICK", date: new Date("2026-11-02T00:00:00.000Z") },
+      { studentId: "student-1", status: "PRESENT", note: null, date: new Date("2026-11-01T00:00:00.000Z") },
+      { studentId: "student-2", status: "ABSENT", note: "ไม่แจ้ง", date: new Date("2026-11-01T00:00:00.000Z") },
+      { studentId: "student-1", status: "LATE", note: "รถติด", date: new Date("2026-11-02T00:00:00.000Z") },
+      { studentId: "student-2", status: "SICK", note: "มีใบรับรองแพทย์", date: new Date("2026-11-02T00:00:00.000Z") },
     ]);
 
     const result = await loadClassroomAttendanceTermSummary(
@@ -108,8 +108,8 @@ describe("classroom attendance month summary", () => {
       belowThresholdCount: 1,
       totals: { PRESENT: 1, LATE: 1, ABSENT: 1, SICK: 1 },
       students: [
-        { id: "student-1", attendancePercent: 100, unrecordedCount: 0 },
-        { id: "student-2", attendancePercent: 0, unrecordedCount: 0 },
+        { id: "student-1", attendancePercent: 100, unrecordedCount: 0, entries: expect.arrayContaining([{ date: "2026-11-02", status: "LATE", note: "รถติด" }]) },
+        { id: "student-2", attendancePercent: 0, unrecordedCount: 0, entries: expect.arrayContaining([{ date: "2026-11-01", status: "ABSENT", note: "ไม่แจ้ง" }]) },
       ],
     });
   });

@@ -154,6 +154,7 @@ export function AnalyticsDashboard({ classId, googleSheetsEnabled = false }: { c
 
   const assignmentsNeedingAction = useMemo(() => {
     return [...(data?.assignmentStats ?? [])]
+      .filter((assignment) => assignment.tracked)
       .filter((assignment) => assignment.notSubmitted.length > 0 || assignment.worksheetPendingSubmissionCount > 0)
       .sort((a, b) =>
         b.notSubmitted.length - a.notSubmitted.length ||
@@ -173,7 +174,7 @@ export function AnalyticsDashboard({ classId, googleSheetsEnabled = false }: { c
   const filteredAssignments = useMemo(() => {
     const q = assignmentSearch.toLowerCase();
     return (data?.assignmentStats ?? []).filter((a) =>
-      !q || a.name.toLowerCase().includes(q)
+      a.tracked && (!q || a.name.toLowerCase().includes(q))
     );
   }, [data?.assignmentStats, assignmentSearch]);
 

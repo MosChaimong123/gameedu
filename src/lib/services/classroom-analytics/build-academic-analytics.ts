@@ -55,13 +55,17 @@ export function buildClassroomAcademicAnalytics({
   config: ClassroomAcademicConfig;
   asOf?: Date;
 }) {
+  const trackedAssignments = assignments.filter((assignment) => {
+    const mapping = config.assignmentMappings[assignment.id];
+    return mapping?.termId === config.activeTermId;
+  });
   const academicStudentStats = students.map((student) => {
     let normalizedPercentTotal = 0;
     let normalizedScoreCount = 0;
     let submittedCount = 0;
     let failedCount = 0;
 
-    for (const assignment of assignments) {
+    for (const assignment of trackedAssignments) {
       const submission = student.submissions.find((entry) => entry.assignmentId === assignment.id);
       if (!submission) {
         if (shouldCountMissingAsZero(assignment, config.missingScorePolicy, asOf)) {
@@ -85,8 +89,8 @@ export function buildClassroomAcademicAnalytics({
       name: student.name,
       nickname: student.nickname,
       submittedCount,
-      totalAssignments: assignments.length,
-      missingCount: Math.max(0, assignments.length - submittedCount),
+      totalAssignments: trackedAssignments.length,
+      missingCount: Math.max(0, trackedAssignments.length - submittedCount),
       failedCount,
       averagePercent: normalizedScoreCount > 0
         ? Math.round((normalizedPercentTotal / normalizedScoreCount) * 10) / 10
@@ -95,7 +99,7 @@ export function buildClassroomAcademicAnalytics({
   });
 
   const normalizedScores = students.flatMap((student) =>
-    assignments.flatMap((assignment) => {
+    trackedAssignments.flatMap((assignment) => {
       const submission = student.submissions.find((entry) => entry.assignmentId === assignment.id);
       if (!submission) {
         return shouldCountMissingAsZero(assignment, config.missingScorePolicy, asOf) ? [0] : [];
@@ -104,13 +108,10 @@ export function buildClassroomAcademicAnalytics({
       return percent === null ? [] : [percent];
     })
   );
-  const totalExpectedSubmissions = assignments.length * students.length;
+  const totalExpectedSubmissions = trackedAssignments.length * students.length;
   const totalSubmitted = academicStudentStats.reduce((sum, student) => sum + student.submittedCount, 0);
 
-  const mappedAssignments = assignments.filter((assignment) => {
-    const mapping = config.assignmentMappings[assignment.id];
-    return mapping?.termId === config.activeTermId;
-  });
+  const mappedAssignments = trackedAssignments;
   const gradeBands = [...config.gradeBands].sort((a, b) => b.minPercent - a.minPercent);
   const gradeStudents = students.map((student) => {
     let weightedTotal = 0;
@@ -178,7 +179,7 @@ export function buildClassroomAcademicAnalytics({
 
   return {
     academicSummary: {
-      assignmentCount: assignments.length,
+      assignmentCount: trackedAssignments.length,
       submissionRate: totalExpectedSubmissions > 0
         ? Math.round((totalSubmitted / totalExpectedSubmissions) * 100)
         : 0,

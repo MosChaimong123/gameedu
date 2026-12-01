@@ -98,6 +98,35 @@ describe("weighted classroom academic preview", () => {
     expect(result.gradePreview.classAveragePercent).toBe(48);
   });
 
+  it("excludes untracked work from missing counts and averages", () => {
+    const trackedOnlyConfig = config("exclude");
+    delete trackedOnlyConfig.assignmentMappings["exam-1"];
+    const result = buildClassroomAcademicAnalytics({
+      assignments,
+      students: [{
+        id: "student-1",
+        name: "Alice",
+        nickname: null,
+        submissions: [{ assignmentId: "work-1", score: 8 }],
+      }],
+      pendingReviewCount: 0,
+      config: trackedOnlyConfig,
+      asOf: new Date("2026-01-01T00:00:00.000Z"),
+    });
+
+    expect(result.academicSummary).toEqual(expect.objectContaining({
+      assignmentCount: 1,
+      missingSubmissionCount: 0,
+      classAveragePercent: 80,
+    }));
+    expect(result.academicStudentStats[0]).toEqual(expect.objectContaining({
+      submittedCount: 1,
+      totalAssignments: 1,
+      missingCount: 0,
+      averagePercent: 80,
+    }));
+  });
+
   it("includes all five due mapped assignments in the grade denominator", () => {
     const fiveAssignments = Array.from({ length: 5 }, (_, index) => ({
       id: `work-${index + 1}`,

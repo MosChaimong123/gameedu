@@ -61,10 +61,11 @@ export function buildGoogleSheetGradebookPreview({
     pendingReviewCount: 0,
     config,
   });
-  // Raw score export must stay useful even before the teacher configures the
-  // optional weighted-grade formula. Mapping only controls weighted analytics;
-  // every visible classroom assignment is still a valid gradebook column.
-  const exportedAssignments = visibleAssignments;
+  // The teacher explicitly controls which work belongs in the active-term
+  // gradebook. Untracked work must not create missing-work columns or alerts.
+  const exportedAssignments = visibleAssignments.filter(
+    (assignment) => config.assignmentMappings[assignment.id]?.termId === config.activeTermId
+  );
   const activeTerm = config.terms.find((term) => term.id === config.activeTermId);
   const columns = exportedAssignments.map((assignment) => {
     const mapping = config.assignmentMappings[assignment.id];

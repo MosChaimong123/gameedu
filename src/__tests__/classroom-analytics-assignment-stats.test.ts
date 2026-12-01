@@ -23,6 +23,17 @@ describe("classroom analytics assignment stats", () => {
 
   it("normalizes checklist submission bitmasks into actual checklist points", async () => {
     mockClassroomFindUnique.mockResolvedValueOnce({
+      academicConfig: {
+        version: 1,
+        academicYear: "2570",
+        activeTermId: "term-1",
+        terms: [{ id: "term-1", name: "ภาคเรียนที่ 1" }, { id: "term-2", name: "ภาคเรียนที่ 2" }],
+        categories: [{ id: "work", name: "งาน", weight: 100 }],
+        gradeBands: [{ label: "A", minPercent: 80 }, { label: "F", minPercent: 0 }],
+        assignmentMappings: { "assignment-1": { termId: "term-1", categoryId: "work" } },
+        missingScorePolicy: "exclude",
+        calculationStatus: "active",
+      },
       assignments: [
         {
           id: "assignment-1",
@@ -97,6 +108,7 @@ describe("classroom analytics assignment stats", () => {
         worksheetReviewedSubmissionCount: 0,
         worksheetReviewCompletionRate: 0,
         notSubmitted: [{ id: "student-3", name: "Cara" }],
+        tracked: true,
       },
     ]);
     expect(body.academicSummary).toEqual({
@@ -143,6 +155,17 @@ describe("classroom analytics assignment stats", () => {
 
   it("counts pending manual worksheet review items", async () => {
     mockClassroomFindUnique.mockResolvedValueOnce({
+      academicConfig: {
+        version: 1,
+        academicYear: "2570",
+        activeTermId: "term-1",
+        terms: [{ id: "term-1", name: "ภาคเรียนที่ 1" }, { id: "term-2", name: "ภาคเรียนที่ 2" }],
+        categories: [{ id: "work", name: "งาน", weight: 100 }],
+        gradeBands: [{ label: "A", minPercent: 80 }, { label: "F", minPercent: 0 }],
+        assignmentMappings: { "worksheet-1": { termId: "term-1", categoryId: "work" } },
+        missingScorePolicy: "exclude",
+        calculationStatus: "active",
+      },
       assignments: [
         {
           id: "worksheet-1",

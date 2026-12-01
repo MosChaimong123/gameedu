@@ -68,11 +68,9 @@ describe("classroom dashboard toolbar", () => {
         selectedStudentIds: [],
         onToggleMobileToolbar: vi.fn(),
         onOpenTimer: vi.fn(),
-        onOpenRandomPicker: vi.fn(),
         onOpenGroupMaker: vi.fn(),
         onStudentsAdded: vi.fn(),
         onOpenStudentManager: vi.fn(),
-        onEnterAttendanceMode: vi.fn(),
         onToggleSelectMultiple: vi.fn(),
         onOpenLineManager: vi.fn(),
         onOpenSettings: vi.fn(),
@@ -86,6 +84,8 @@ describe("classroom dashboard toolbar", () => {
     expect(markup).toContain("classroomManageMenu");
     expect(markup).toContain("classroomManageLine");
     expect(markup).toContain("openSettings");
+    expect(markup).not.toContain(">random<");
+    expect(markup).not.toContain(">takeAttendance<");
     expect(markup).not.toContain(">grid<");
     expect(markup).not.toContain(">table<");
   });

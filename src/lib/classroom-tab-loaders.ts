@@ -169,6 +169,7 @@ export type AssignmentStat = {
   worksheetReviewedSubmissionCount: number;
   worksheetReviewCompletionRate: number;
   notSubmitted: { id: string; name: string }[];
+  tracked: boolean;
 };
 
 export type AnalyticsData = {

@@ -6,10 +6,8 @@ import {
     CheckSquare,
     ChevronDown,
     ChevronUp,
-    ClipboardCheck,
     MessageCircleMore,
     Settings,
-    Shuffle,
     Timer,
     UserCog,
     Users,
@@ -38,11 +36,9 @@ interface ClassroomDashboardToolbarProps {
     selectedStudentIds: string[];
     onToggleMobileToolbar: () => void;
     onOpenTimer: () => void;
-    onOpenRandomPicker: () => void;
     onOpenGroupMaker: () => void;
     onStudentsAdded: (students: ClassroomDashboardViewModel["students"]) => void;
     onOpenStudentManager: () => void;
-    onEnterAttendanceMode: () => void;
     onToggleSelectMultiple: () => void;
     onOpenLineManager: () => void;
     onOpenSettings: () => void;
@@ -58,11 +54,9 @@ export function ClassroomDashboardToolbar({
     selectedStudentIds,
     onToggleMobileToolbar,
     onOpenTimer,
-    onOpenRandomPicker,
     onOpenGroupMaker,
     onStudentsAdded,
     onOpenStudentManager,
-    onEnterAttendanceMode,
     onToggleSelectMultiple,
     onOpenLineManager,
     onOpenSettings,
@@ -148,10 +142,6 @@ export function ClassroomDashboardToolbar({
                                 <DropdownMenuItem className="min-h-11 rounded-xl" onSelect={onOpenTimer}>
                                     <Timer />
                                     {t("timer")}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem className="min-h-11 rounded-xl" onSelect={onOpenRandomPicker}>
-                                    <Shuffle />
-                                    {t("random")}
                                 </DropdownMenuItem>
                                 <DropdownMenuItem className="min-h-11 rounded-xl" onSelect={onOpenGroupMaker}>
                                     <Users />
@@ -242,15 +232,6 @@ export function ClassroomDashboardToolbar({
                         {t("toolbarSectionActions")}
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-9 min-h-[44px] rounded-full border-[#d9d9dd] bg-white px-3 text-sm font-medium leading-snug text-[#212121] shadow-none hover:border-[color:var(--toolbar-accent)] hover:text-[color:var(--toolbar-accent)] touch-manipulation lg:h-8 lg:min-h-0"
-                            onClick={onEnterAttendanceMode}
-                        >
-                            <ClipboardCheck className="mr-1.5 h-4 w-4" />
-                            {t("takeAttendance")}
-                        </Button>
                         <Button
                             variant="outline"
                             size="sm"

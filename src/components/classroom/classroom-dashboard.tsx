@@ -5,7 +5,6 @@ import Link from "next/link";
 import { BookOpen, CheckSquare, ClipboardCheck, Plus } from "lucide-react";
 import { PointMenu } from "./point-menu";
 import { TimerWidget } from "./toolkit/timer-widget";
-import { RandomPicker } from "./toolkit/random-picker";
 import { GroupMaker } from "./toolkit/group-maker";
 import { ClassroomTable } from "./classroom-table";
 import { AddAssignmentDialog } from "./add-assignment-dialog";
@@ -44,6 +43,7 @@ import { CLASSROOM_NAVIGATION_REQUEST_EVENT } from "./classroom-navigation-guard
 import { dbAssignmentTypeToFormType } from "@/lib/assignment-type";
 import { isAssignmentDeadlinePast } from "@/lib/datetime-local";
 import { ClassroomGoogleSheetsActions } from "./classroom-google-sheets-actions";
+import { ClassroomStudentRoster } from "./classroom-student-roster";
 
 interface ClassroomDashboardProps {
     classroom: ClassroomDashboardViewModel;
@@ -106,8 +106,6 @@ export function ClassroomDashboard({
         setLoading,
         showTimer,
         setShowTimer,
-        showRandomPicker,
-        setShowRandomPicker,
         showGroupMaker,
         setShowGroupMaker,
         showResetConfirm,
@@ -189,6 +187,8 @@ export function ClassroomDashboard({
             cycleStudentAttendance(student.id);
         } else if (isSelectMultiple) {
             toggleStudentSelection(student.id);
+        } else if (workspace === "default") {
+            setHistoryStudentId(student.id);
         } else {
             setSelectedStudent(student);
             setMenuOpen(true);
@@ -320,11 +320,9 @@ export function ClassroomDashboard({
                     selectedStudentIds={selectedStudentIds}
                     onToggleMobileToolbar={() => setMobileToolbarOpen((open) => !open)}
                     onOpenTimer={() => setShowTimer(true)}
-                    onOpenRandomPicker={() => setShowRandomPicker(true)}
                     onOpenGroupMaker={() => setShowGroupMaker(true)}
                     onStudentsAdded={appendStudents as never}
                     onOpenStudentManager={() => setShowStudentManager(true)}
-                    onEnterAttendanceMode={enterAttendanceMode}
                     onToggleSelectMultiple={() => setIsSelectMultiple((value) => !value)}
                     onOpenLineManager={() => setLineManagerOpen(true)}
                     onOpenSettings={() => setShowSettings(true)}
@@ -489,6 +487,20 @@ export function ClassroomDashboard({
                 </DialogContent>
             </Dialog>
 
+            {workspace === "default" && !isAttendanceMode ? (
+                <ClassroomStudentRoster
+                    students={classroom.students.filter(
+                        (student) =>
+                            (!isSelectMultiple || groupFilter === "all" || visibleStudentIds.includes(student.id)) &&
+                            (!normalizedStudentLookup || studentLookupMatchedIds.has(student.id))
+                    )}
+                    onlineStudentIds={onlineStudentIds}
+                    isSelectMultiple={isSelectMultiple}
+                    selectedStudentIds={selectedStudentIds}
+                    onStudentClick={handleStudentClick}
+                    onHistoryStudent={setHistoryStudentId}
+                />
+            ) : (
             <div className="min-h-0 w-full flex-1 animate-in slide-in-from-bottom-2">
                 <ClassroomTable
                     classId={classroom.id}
@@ -525,6 +537,7 @@ export function ClassroomDashboard({
                     }
                 />
             </div>
+            )}
 
             <PointMenu
                 open={menuOpen}
@@ -590,13 +603,6 @@ export function ClassroomDashboard({
 
             {/* Widgets */}
             {showTimer && <TimerWidget onClose={() => setShowTimer(false)} />}
-            {showRandomPicker && (
-                <RandomPicker
-                    students={classroom.students as never}
-                    theme={classroom.theme || ""}
-                    onClose={() => setShowRandomPicker(false)}
-                />
-            )}
             {showGroupMaker && (
                 <GroupMaker
                     students={classroom.students as never}

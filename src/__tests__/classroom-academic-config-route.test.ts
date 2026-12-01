@@ -18,7 +18,10 @@ const validConfig = {
   version: 1,
   academicYear: "2570",
   activeTermId: "term-1",
-  terms: [{ id: "term-1", name: "Term 1" }],
+  terms: [
+    { id: "term-1", name: "ภาคเรียนที่ 1" },
+    { id: "term-2", name: "ภาคเรียนที่ 2" },
+  ],
   categories: [
     { id: "work", name: "Work", weight: 60 },
     { id: "exam", name: "Exam", weight: 40 },
@@ -66,6 +69,24 @@ describe("classroom academic configuration route", () => {
         body: JSON.stringify({
           ...validConfig,
           categories: validConfig.categories.map((category) => ({ ...category, weight: 20 })),
+        }),
+      }),
+      { params: Promise.resolve({ id: "class-1" }) }
+    );
+
+    expect(response.status).toBe(400);
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
+  it("rejects attempts to add or rename fixed classroom terms", async () => {
+    const route = await import("@/app/api/classrooms/[id]/academic-config/route");
+    const response = await route.PATCH(
+      new Request("http://localhost", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...validConfig,
+          terms: [...validConfig.terms, { id: "term-3", name: "ภาคเรียนที่ 3" }],
         }),
       }),
       { params: Promise.resolve({ id: "class-1" }) }

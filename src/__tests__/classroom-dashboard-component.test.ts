@@ -169,8 +169,6 @@ describe("classroom dashboard component", () => {
       setLoading: vi.fn(),
       showTimer: false,
       setShowTimer: vi.fn(),
-      showRandomPicker: false,
-      setShowRandomPicker: vi.fn(),
       showGroupMaker: false,
       setShowGroupMaker: vi.fn(),
       showResetConfirm: false,
@@ -238,21 +236,15 @@ describe("classroom dashboard component", () => {
     );
 
     expect(toolbarPropsSpy).toHaveBeenCalledTimes(1);
-    const toolbarProps = toolbarPropsSpy.mock.calls[0][0] as {
-      isConnected: boolean;
-      onEnterAttendanceMode: () => void;
-    };
+    const toolbarProps = toolbarPropsSpy.mock.calls[0][0] as { isConnected: boolean };
 
     expect(toolbarProps).not.toHaveProperty("viewMode");
     expect(toolbarProps).not.toHaveProperty("onSelectViewMode");
     expect(toolbarProps.isConnected).toBe(true);
     expect(toolbarProps).not.toHaveProperty("gamificationToolbarMode");
 
-    toolbarProps.onEnterAttendanceMode();
-    const { enterAttendanceMode } = mockUseAttendanceFlow.mock.results[0].value as {
-      enterAttendanceMode: ReturnType<typeof vi.fn>;
-    };
-    expect(enterAttendanceMode).toHaveBeenCalled();
+    expect(toolbarProps).not.toHaveProperty("onEnterAttendanceMode");
+    expect(toolbarProps).not.toHaveProperty("onOpenRandomPicker");
     },
     30_000
   );

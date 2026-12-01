@@ -21,11 +21,16 @@ const assignmentMappingSchema = z.object({
   categoryId: z.string().trim().min(1).max(60),
 });
 
+export const FIXED_CLASSROOM_TERMS = [
+  { id: "term-1", name: "ภาคเรียนที่ 1" },
+  { id: "term-2", name: "ภาคเรียนที่ 2" },
+] as const;
+
 export const classroomAcademicConfigSchema = z.object({
   version: z.literal(1),
   academicYear: z.string().trim().max(40),
   activeTermId: z.string().trim().min(1).max(60),
-  terms: z.array(termSchema).min(1).max(6),
+  terms: z.array(termSchema).length(2),
   categories: z.array(categorySchema).min(1).max(12),
   gradeBands: z.array(gradeBandSchema).min(1).max(16),
   assignmentMappings: z.record(z.string().min(1), assignmentMappingSchema),
@@ -33,7 +38,11 @@ export const classroomAcademicConfigSchema = z.object({
   calculationStatus: z.enum(["draft", "active"]),
 }).superRefine((config, ctx) => {
   const termIds = new Set(config.terms.map((term) => term.id));
-  if (termIds.size !== config.terms.length || !termIds.has(config.activeTermId)) {
+  const hasFixedTerms = FIXED_CLASSROOM_TERMS.every(
+    (fixedTerm, index) =>
+      config.terms[index]?.id === fixedTerm.id && config.terms[index]?.name === fixedTerm.name
+  );
+  if (!hasFixedTerms || termIds.size !== config.terms.length || !termIds.has(config.activeTermId)) {
     ctx.addIssue({ code: "custom", path: ["activeTermId"], message: "INVALID_TERMS" });
   }
 
@@ -85,10 +94,7 @@ export const DEFAULT_CLASSROOM_ACADEMIC_CONFIG: ClassroomAcademicConfig = {
   version: 1,
   academicYear: "",
   activeTermId: "term-1",
-  terms: [
-    { id: "term-1", name: "ภาคเรียนที่ 1" },
-    { id: "term-2", name: "ภาคเรียนที่ 2" },
-  ],
+  terms: FIXED_CLASSROOM_TERMS.map((term) => ({ ...term })),
   categories: [
     { id: "coursework", name: "งานระหว่างเรียน", weight: 60 },
     { id: "assessment", name: "การประเมิน", weight: 40 },
@@ -109,10 +115,33 @@ export const DEFAULT_CLASSROOM_ACADEMIC_CONFIG: ClassroomAcademicConfig = {
 };
 
 export function parseClassroomAcademicConfig(value: unknown): ClassroomAcademicConfig {
+  const fixedTermIds = new Set(FIXED_CLASSROOM_TERMS.map((term) => term.id));
+  const rawMappings = value && typeof value === "object" && !Array.isArray(value) && "assignmentMappings" in value
+    ? value.assignmentMappings
+    : {};
+  const assignmentMappings = rawMappings && typeof rawMappings === "object" && !Array.isArray(rawMappings)
+    ? Object.fromEntries(
+        Object.entries(rawMappings).filter(([, mapping]) =>
+          Boolean(
+            mapping &&
+            typeof mapping === "object" &&
+            !Array.isArray(mapping) &&
+            "termId" in mapping &&
+            typeof mapping.termId === "string" &&
+            fixedTermIds.has(mapping.termId as "term-1" | "term-2")
+          )
+        )
+      )
+    : {};
   const candidate = value && typeof value === "object" && !Array.isArray(value)
     ? {
         ...value,
-        assignmentMappings: "assignmentMappings" in value ? value.assignmentMappings : {},
+        activeTermId:
+          "activeTermId" in value && typeof value.activeTermId === "string" && fixedTermIds.has(value.activeTermId as "term-1" | "term-2")
+            ? value.activeTermId
+            : "term-1",
+        terms: FIXED_CLASSROOM_TERMS.map((term) => ({ ...term })),
+        assignmentMappings,
         missingScorePolicy: "missingScorePolicy" in value ? value.missingScorePolicy : "exclude",
         calculationStatus: "calculationStatus" in value ? value.calculationStatus : "draft",
       }

@@ -6,7 +6,10 @@ const config: ClassroomAcademicConfig = {
   version: 1,
   academicYear: "2570",
   activeTermId: "term-1",
-  terms: [{ id: "term-1", name: "ภาคเรียนที่ 1" }],
+  terms: [
+    { id: "term-1", name: "ภาคเรียนที่ 1" },
+    { id: "term-2", name: "ภาคเรียนที่ 2" },
+  ],
   categories: [{ id: "work", name: "งาน", weight: 100 }],
   gradeBands: [{ label: "A", minPercent: 80 }, { label: "F", minPercent: 0 }],
   assignmentMappings: {
@@ -53,11 +56,12 @@ describe("Google Sheet gradebook preview", () => {
     expect(preview.columns).toHaveLength(2);
   });
 
-  it("exports visible assignments even when none are mapped to a weighted category", () => {
+  it("does not export untracked assignments", () => {
     const preview = build({ config: { ...config, assignmentMappings: {}, calculationStatus: "draft" } });
-    expect(preview.ready).toBe(true);
-    expect(preview.columns.map((column) => column.assignmentId)).toEqual(["work-1", "check-1"]);
-    expect(preview.rows[0].scores).toContainEqual({ assignmentId: "work-1", score: 10 });
+    expect(preview.ready).toBe(false);
+    expect(preview.columns).toEqual([]);
+    expect(preview.rows[0].scores).toEqual([]);
+    expect(preview.blockingReasons).toContain("NO_ASSIGNMENTS");
   });
 
   it("blocks only when there is no visible score work to export", () => {

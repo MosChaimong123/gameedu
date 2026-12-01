@@ -26,6 +26,7 @@ import { useLanguage } from "@/components/providers/language-provider";
 import { useToast } from "@/components/ui/use-toast";
 import {
   classroomAcademicConfigSchema,
+  FIXED_CLASSROOM_TERMS,
   type ClassroomAcademicConfig,
 } from "@/lib/services/classroom-settings/academic-config";
 import { GoogleSheetsConnectionPanel } from "@/components/classroom/google-sheets-connection-panel";
@@ -60,11 +61,9 @@ export function AcademicGradingSettingsDialog({
     mode: "onChange",
     defaultValues: structuredClone(config),
   });
-  const terms = useFieldArray({ control: form.control, name: "terms" });
   const categories = useFieldArray({ control: form.control, name: "categories" });
   const gradeBands = useFieldArray({ control: form.control, name: "gradeBands" });
   const watchedCategories = form.watch("categories");
-  const watchedTerms = form.watch("terms");
   const watchedMappings = form.watch("assignmentMappings");
   const calculationStatus = form.watch("calculationStatus");
   const categoryWeightTotal = useMemo(
@@ -75,24 +74,6 @@ export function AcademicGradingSettingsDialog({
   useEffect(() => {
     if (open) form.reset(structuredClone(config));
   }, [config, form, open]);
-
-  const removeTerm = (index: number) => {
-    const current = form.getValues();
-    if (current.terms.length <= 1) return;
-    const removedId = current.terms[index]?.id;
-    const nextTerms = current.terms.filter((_, termIndex) => termIndex !== index);
-    terms.remove(index);
-    form.setValue(
-      "assignmentMappings",
-      Object.fromEntries(
-        Object.entries(current.assignmentMappings).filter(([, mapping]) => mapping.termId !== removedId)
-      ),
-      { shouldValidate: true, shouldDirty: true }
-    );
-    if (removedId === current.activeTermId) {
-      form.setValue("activeTermId", nextTerms[0].id, { shouldValidate: true, shouldDirty: true });
-    }
-  };
 
   const removeCategory = (index: number) => {
     const current = form.getValues();
@@ -188,7 +169,7 @@ export function AcademicGradingSettingsDialog({
                     <Select value={field.value} onValueChange={field.onChange}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        {watchedTerms.map((term) => (
+                        {FIXED_CLASSROOM_TERMS.map((term) => (
                           <SelectItem key={term.id} value={term.id}>{term.name || t("academicConfigUnnamedTerm")}</SelectItem>
                         ))}
                       </SelectContent>
@@ -223,17 +204,11 @@ export function AcademicGradingSettingsDialog({
                 <h3 className="font-black text-slate-900">{t("academicConfigTermsTitle")}</h3>
                 <p className="text-xs text-slate-500">{t("academicConfigTermsDescription")}</p>
               </div>
-              <Button type="button" size="sm" variant="outline" onClick={() => terms.append({ id: newId("term"), name: "" })} disabled={terms.fields.length >= 6}>
-                <Plus className="mr-2 h-4 w-4" />{t("academicConfigAddTerm")}
-              </Button>
             </div>
-            <div className="mt-4 space-y-2">
-              {terms.fields.map((term, index) => (
-                <div key={term.id} className="flex items-center gap-2">
-                  <Input {...form.register(`terms.${index}.name`)} aria-label={t("academicConfigTermNameLabel", { count: index + 1 })} />
-                  <Button type="button" variant="ghost" size="icon" className="shrink-0 text-rose-600" onClick={() => removeTerm(index)} disabled={terms.fields.length <= 1} aria-label={t("academicConfigRemoveTerm")}>
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+            <div className="mt-4 grid gap-2 sm:grid-cols-2">
+              {FIXED_CLASSROOM_TERMS.map((term) => (
+                <div key={term.id} className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-800">
+                  {term.name}
                 </div>
               ))}
             </div>
@@ -280,29 +255,39 @@ export function AcademicGradingSettingsDialog({
               ) : assignments.map((assignment) => {
                 const mapping = watchedMappings[assignment.id];
                 return (
-                  <div key={assignment.id} className="grid gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-[minmax(0,1fr)_170px_170px] sm:items-center">
+                  <div key={assignment.id} className="grid gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-[minmax(0,1fr)_150px_170px_170px] sm:items-center">
                     <p className="truncate text-sm font-bold text-slate-800">{assignment.name}</p>
                     <Select
-                      value={mapping?.termId ?? "unmapped"}
-                      onValueChange={(value) => value === "unmapped"
+                      value={mapping ? "tracked" : "untracked"}
+                      onValueChange={(value) => value === "untracked"
                         ? setAssignmentMapping(assignment.id, { remove: true })
-                        : setAssignmentMapping(assignment.id, { termId: value })}
+                        : setAssignmentMapping(assignment.id, {})}
                     >
-                      <SelectTrigger aria-label={t("academicConfigAssignmentTermLabel")}><SelectValue /></SelectTrigger>
+                      <SelectTrigger aria-label={t("academicConfigAssignmentTrackingLabel")}><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="unmapped">{t("academicConfigUnmapped")}</SelectItem>
-                        {watchedTerms.map((term) => <SelectItem key={term.id} value={term.id}>{term.name}</SelectItem>)}
+                        <SelectItem value="tracked">{t("academicConfigAssignmentTracked")}</SelectItem>
+                        <SelectItem value="untracked">{t("academicConfigAssignmentUntracked")}</SelectItem>
                       </SelectContent>
                     </Select>
                     <Select
+                      disabled={!mapping}
+                      value={mapping?.termId ?? "unmapped"}
+                      onValueChange={(value) => setAssignmentMapping(assignment.id, { termId: value })}
+                    >
+                      <SelectTrigger aria-label={t("academicConfigAssignmentTermLabel")}><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="unmapped" disabled>{t("academicConfigAssignmentUntracked")}</SelectItem>
+                        {FIXED_CLASSROOM_TERMS.map((term) => <SelectItem key={term.id} value={term.id}>{term.name}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                    <Select
+                      disabled={!mapping}
                       value={mapping?.categoryId ?? "unmapped"}
-                      onValueChange={(value) => value === "unmapped"
-                        ? setAssignmentMapping(assignment.id, { remove: true })
-                        : setAssignmentMapping(assignment.id, { categoryId: value })}
+                      onValueChange={(value) => setAssignmentMapping(assignment.id, { categoryId: value })}
                     >
                       <SelectTrigger aria-label={t("academicConfigAssignmentCategoryLabel")}><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="unmapped">{t("academicConfigUnmapped")}</SelectItem>
+                        <SelectItem value="unmapped" disabled>{t("academicConfigAssignmentUntracked")}</SelectItem>
                         {watchedCategories.map((category) => <SelectItem key={category.id} value={category.id}>{category.name}</SelectItem>)}
                       </SelectContent>
                     </Select>

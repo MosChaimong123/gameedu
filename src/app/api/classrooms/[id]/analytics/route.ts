@@ -220,6 +220,13 @@ export async function GET(
     const visibleAssignments = ((classroom.assignments ?? []) as AnalyticsAssignment[])
       .filter((assignment) => assignment.visible !== false);
 
+    const academicConfig = parseClassroomAcademicConfig(classroom.academicConfig);
+    const trackedAssignmentIds = new Set(
+      Object.entries(academicConfig.assignmentMappings)
+        .filter(([, mapping]) => mapping.termId === academicConfig.activeTermId)
+        .map(([assignmentId]) => assignmentId)
+    );
+
     const assignmentStats = visibleAssignments
       .map((assignment) => {
         const subs = subMap.get(assignment.id) ?? new Map<string, number>();
@@ -281,16 +288,16 @@ export async function GET(
           worksheetReviewedSubmissionCount,
           worksheetReviewCompletionRate,
           notSubmitted: notSubmittedIds,
+          tracked: trackedAssignmentIds.has(assignment.id),
         };
       });
 
-    const academicConfig = parseClassroomAcademicConfig(classroom.academicConfig);
     const { academicSummary, academicStudentStats, gradePreview } = buildClassroomAcademicAnalytics({
       assignments: visibleAssignments,
       students,
       config: academicConfig,
       pendingReviewCount: assignmentStats.reduce(
-        (sum, assignment) => sum + assignment.worksheetPendingSubmissionCount,
+        (sum, assignment) => sum + (assignment.tracked ? assignment.worksheetPendingSubmissionCount : 0),
         0
       ),
     });

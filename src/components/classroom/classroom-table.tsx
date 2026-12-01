@@ -64,6 +64,11 @@ function formatScore(value: number) {
     return roundScore(value).toFixed(2);
 }
 
+function formatStudentNumber(order: number | null | undefined, index: number) {
+    const number = (Number.isFinite(order) ? Number(order) : index) + 1;
+    return String(number).padStart(2, "0");
+}
+
 function buildSubmissionMap(students: StudentWithSubmissions[]) {
     const map: Record<string, Record<string, StudentSubmission>> = {};
     students.forEach((student) => {
@@ -713,16 +718,13 @@ export function ClassroomTable({
                                 }}
                                 className="flex cursor-pointer items-start gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                             >
-                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-lg font-black text-indigo-700">
-                                    {(student.order ?? index) + 1}
-                                </div>
                                 <div className="flex min-w-0 flex-1 items-center gap-2">
                                     <div className={cn(
-                                        "relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-100",
+                                        "relative flex h-10 min-w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-indigo-200 bg-indigo-50 px-2 text-sm font-black tabular-nums text-indigo-700 shadow-sm",
                                         attendanceTableDimClass(normalizeAttendanceStatus(student.attendance)),
                                         attendanceTableBorderClass(normalizeAttendanceStatus(student.attendance))
                                     )}>
-                                        <span className="text-sm font-black text-slate-700" aria-hidden="true">{student.name.trim().charAt(0).toLocaleUpperCase() || "–"}</span>
+                                        <span aria-hidden="true">{formatStudentNumber(student.order, index)}</span>
                                     </div>
                                     <div className="min-w-0 flex-1">
                                         <p className={cn(
@@ -1050,8 +1052,7 @@ export function ClassroomTable({
                 <Table>
                     <TableHeader className="bg-slate-50 shadow-sm">
                         <TableRow>
-                            <TableHead className="sticky left-0 top-0 z-40 w-[60px] min-w-[60px] border-r bg-slate-50 text-center">#</TableHead>
-                            <TableHead className="sticky left-[60px] top-0 z-40 w-[180px] min-w-[180px] border-r bg-slate-50 shadow-[8px_0_12px_-12px_rgba(15,23,42,0.45)]">{t("studentName")}</TableHead>
+                            <TableHead className="sticky left-0 top-0 z-40 w-[220px] min-w-[220px] border-r bg-slate-50 shadow-[8px_0_12px_-12px_rgba(15,23,42,0.45)]">{t("studentName")}</TableHead>
                             {viewMode !== "attendance" && <TableHead className="sticky top-0 z-30 w-[100px] border-r bg-emerald-50 text-center text-emerald-700">{t("classroomTableBehaviorShort")}</TableHead>}
                             {viewMode === "attendance" && <TableHead className="sticky top-0 z-30 min-w-[140px] border-r bg-sky-50 text-center text-sky-700">{t("status")}</TableHead>}
                             {viewMode === "full" && <TableHead className="sticky top-0 z-30 w-[100px] border-r bg-blue-50 text-center text-blue-700">{t("academicPointsColumnLabel")}</TableHead>}
@@ -1109,12 +1110,9 @@ export function ClassroomTable({
                                 data-state={selectedStudentIds.includes(student.id) ? "selected" : undefined}
                                 className="group hover:bg-slate-50/50 data-[state=selected]:bg-indigo-50/70"
                             >
-                                <TableCell className="sticky left-0 z-20 w-[60px] min-w-[60px] border-r bg-indigo-50 font-bold text-indigo-600 text-center group-hover:bg-indigo-50">
-                                    {(student.order ?? index) + 1}
-                                </TableCell>
                                 <TableCell 
                                     className={cn(
-                                        "sticky left-[60px] z-20 w-[180px] min-w-[180px] border-r bg-white transition-colors shadow-[8px_0_12px_-12px_rgba(15,23,42,0.45)] group-hover:bg-slate-50",
+                                        "sticky left-0 z-20 w-[220px] min-w-[220px] border-r bg-white transition-colors shadow-[8px_0_12px_-12px_rgba(15,23,42,0.45)] group-hover:bg-slate-50",
                                         "cursor-pointer hover:bg-indigo-50 active:bg-indigo-100",
                                         selectedStudentIds.includes(student.id) && "bg-indigo-50"
                                     )}
@@ -1131,11 +1129,11 @@ export function ClassroomTable({
                                 >
                                     <div className="flex items-center gap-2 relative">
                                         <div className={cn(
-                                            "w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center overflow-hidden border border-slate-200 shrink-0 relative",
+                                            "relative flex h-9 min-w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-indigo-200 bg-indigo-50 px-2 text-xs font-black tabular-nums text-indigo-700 shadow-sm",
                                             attendanceTableDimClass(normalizeAttendanceStatus(student.attendance)),
                                             attendanceTableBorderClass(normalizeAttendanceStatus(student.attendance))
                                         )}>
-                                            <span className="text-xs font-black text-slate-700" aria-hidden="true">{student.name.trim().charAt(0).toLocaleUpperCase() || "–"}</span>
+                                            <span aria-hidden="true">{formatStudentNumber(student.order, index)}</span>
                                             {attendanceOverlayClass(normalizeAttendanceStatus(student.attendance)) && (
                                                 <div className={cn("absolute inset-0", attendanceOverlayClass(normalizeAttendanceStatus(student.attendance)))} />
                                             )}

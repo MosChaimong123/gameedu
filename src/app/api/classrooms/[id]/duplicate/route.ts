@@ -72,6 +72,7 @@ export async function POST(
                 emoji: originalClassroom.emoji,
                 theme: originalClassroom.theme,
                 grade: originalClassroom.grade,
+                subjectId: originalClassroom.subjectId,
                 quizReviewMode: originalClassroom.quizReviewMode ?? null,
                 skills: {
                     create: sourceSkills.map((skill) => ({

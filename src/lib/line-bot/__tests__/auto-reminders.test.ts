@@ -266,6 +266,51 @@ describe("line auto reminders", () => {
         expect(mockPushLineFlex).not.toHaveBeenCalled();
     });
 
+    it("skips assignments that the teacher did not mark for tracking", async () => {
+        mockFindManyLineBotGroup.mockResolvedValue([
+            {
+                id: "line-bot-group-1",
+                lineGroupId: "line-group-1",
+                classroomId: "classroom-1",
+                classroom: {
+                    id: "classroom-1",
+                    name: "M1/1",
+                    academicConfig: {
+                        version: 1,
+                        academicYear: "",
+                        activeTermId: "term-1",
+                        terms: [
+                            { id: "term-1", name: "ภาคเรียนที่ 1" },
+                            { id: "term-2", name: "ภาคเรียนที่ 2" },
+                        ],
+                        categories: [{ id: "coursework", name: "งานระหว่างเรียน", weight: 100 }],
+                        gradeBands: [{ label: "A", minPercent: 0 }],
+                        assignmentMappings: {},
+                        missingScorePolicy: "exclude",
+                        calculationStatus: "draft",
+                    },
+                    teacher: { role: "TEACHER", plan: "PLUS", planStatus: "ACTIVE", planExpiry: null },
+                    students: [{ id: "student-1", name: "Alice" }],
+                    assignments: [
+                        {
+                            id: "assignment-1",
+                            name: "Untracked Homework",
+                            deadline: new Date("2026-06-02T16:59:59.999Z"),
+                            submissions: [],
+                        },
+                    ],
+                },
+            },
+        ]);
+
+        const { runLineAutoReminders } = await import("@/lib/line-bot/auto-reminders");
+        const result = await runLineAutoReminders({ now: new Date("2026-06-02T02:00:00.000Z") });
+
+        expect(result.candidateCount).toBe(0);
+        expect(mockDeliveryCreate).not.toHaveBeenCalled();
+        expect(mockPushLineFlex).not.toHaveBeenCalled();
+    });
+
     it("sends weekly summary reminders once per Bangkok week for older overdue assignments", async () => {
         mockFindManyLineBotGroup.mockResolvedValue([
             {

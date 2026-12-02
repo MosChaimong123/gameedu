@@ -80,8 +80,6 @@ interface AddAssignmentDialogProps {
     classId: string;
     /** Classroom theme gradient (preset Tailwind stops or custom:hex,hex). */
     theme?: string | null;
-    /** Classroom default quiz review (shown on "follow classroom" option). */
-    classroomQuizReviewMode?: string | null;
     open: boolean;
     onOpenChange: (open: boolean) => void;
     onAdded: (assignments: Assignment[]) => void;
@@ -231,7 +229,6 @@ const QUIZ_REVIEW_INHERIT = "inherit";
 export function AddAssignmentDialog({
     classId,
     theme = "",
-    classroomQuizReviewMode,
     open,
     onOpenChange,
     onAdded,
@@ -946,12 +943,7 @@ export function AddAssignmentDialog({
                                                 </SelectTrigger>
                                                 <SelectContent>
                                                     <SelectItem value={QUIZ_REVIEW_INHERIT}>
-                                                        {t("assignmentQuizReviewFollowClassroom")}
-                                                        {classroomQuizReviewMode === "never"
-                                                            ? t("assignmentClassPolicySuffixNever")
-                                                            : classroomQuizReviewMode === "end_only"
-                                                              ? t("assignmentClassPolicySuffixEndOnly")
-                                                              : t("assignmentClassPolicySuffixInherit")}
+                                                        {t("quizReviewModeInherit")}
                                                     </SelectItem>
                                                     <SelectItem value="end_only">{t("quizReviewModeEndOnly")}</SelectItem>
                                                     <SelectItem value="never">{t("quizReviewModeScoreOnly")}</SelectItem>

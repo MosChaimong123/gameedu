@@ -415,3 +415,20 @@ Mitigation:
 - ไม่มีเหตุผลอธิบายกรณีไม่ส่ง
 - ประวัติยังบอกไม่ได้ว่าระบบทำอะไรไป
 - ครูต้องใช้การลองผิดลองถูกเพื่อเปิดใช้งาน
+
+## 2026-12-01: Teacher-first Simplification Pass
+
+The earlier diagnostic-heavy modal exposed too many controls at once. The revised direction keeps diagnostics available only as secondary details and makes the daily teacher flow the default.
+
+### Implementation Checklist
+
+- [x] เมื่อยังไม่ผูก LINE แสดงเฉพาะสถานะและปุ่มเชื่อมต่อ
+- [x] ลบปุ่ม `สรุปงาน` ที่ซ้ำกับรายการงานในห้อง
+- [x] ย้ายการจัดการการเชื่อมต่อและ Auto LINE เข้าเมนูรอง
+- [x] รวม `ประกาศงาน`, `ทวงงาน`, และ `ประกาศคะแนน` เป็นเมนู `ส่ง LINE` ต่อหนึ่งงาน
+- [x] ลดสถิติงานค้างจากการ์ดสามใบเป็นข้อความสรุปบรรทัดเดียว
+- [x] ซ่อนรายชื่อนักเรียนที่เชื่อม LINE ไว้ในรายละเอียดรอง
+- [x] ลดตัวเลือก Auto reminder หลักเหลือ `แนะนำ`, `วันครบกำหนด`, และ `กำหนดเอง`
+- [x] Auto reminder ใช้เฉพาะงานที่เปิดติดตาม มีวันส่ง และยังมีผู้ไม่ส่ง
+- [x] ตรวจ targeted tests, i18n, lint, TypeScript และ production build
+- [ ] ตรวจหน้าจอจริงหลัง Deploy

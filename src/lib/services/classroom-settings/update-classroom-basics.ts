@@ -1,10 +1,12 @@
 import type { PrismaClient } from "@prisma/client";
 import { db } from "@/lib/db";
+import { canonicalSubjectIdSchema } from "@/lib/curriculum/subject-catalog";
 import { parseQuizReviewModeFromRequest } from "@/lib/quiz-review-policy";
 
 export type ClassroomBasicUpdateInput = {
     name?: string;
     grade?: string | null;
+    subjectId?: string | null;
     image?: string | null;
     emoji?: string | null;
     theme?: string | null;
@@ -35,6 +37,17 @@ export function buildClassroomBasicUpdateData(
 
     if (body.name !== undefined) updateData.name = body.name;
     if (body.grade !== undefined) updateData.grade = body.grade;
+    if (body.subjectId !== undefined) {
+        if (body.subjectId === null || body.subjectId === "") {
+            updateData.subjectId = null;
+        } else {
+            const parsedSubject = canonicalSubjectIdSchema.safeParse(body.subjectId);
+            if (!parsedSubject.success) {
+                throw new InvalidClassroomBasicUpdateError("Invalid subjectId");
+            }
+            updateData.subjectId = parsedSubject.data;
+        }
+    }
     if (body.image !== undefined) updateData.image = body.image;
     if (body.emoji !== undefined) updateData.emoji = body.emoji;
     if (body.theme !== undefined) updateData.theme = body.theme;

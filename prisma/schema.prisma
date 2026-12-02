@@ -448,6 +448,8 @@ model Classroom {
   id          String       @id @default(auto()) @map("_id") @db.ObjectId
   name        String
   grade       String?
+  /// Canonical subject id from src/lib/curriculum/subject-catalog.ts
+  subjectId   String?
   image       String?
   theme       String?      @default("from-blue-400 to-cyan-500")
   emoji       String?      @default("🛡️")

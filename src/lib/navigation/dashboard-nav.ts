@@ -4,7 +4,6 @@ import {
     BookOpen,
     Camera,
     GraduationCap,
-    History,
     LayoutDashboard,
     Library,
     Settings,
@@ -128,16 +127,6 @@ export const DASHBOARD_NAV_ITEMS: readonly DashboardNavItem[] = [
         showOnDashboard: true,
     },
     {
-        key: "history",
-        labelKey: "history",
-        href: "/dashboard/history",
-        icon: History,
-        group: "measure",
-        descKey: "pastGames",
-        assetKey: "history",
-        showOnDashboard: true,
-    },
-    {
         key: "settings",
         labelKey: "settings",
         href: "/dashboard/settings",
@@ -172,7 +161,7 @@ export const DASHBOARD_NAV_ITEMS: readonly DashboardNavItem[] = [
 ];
 
 /** Student dashboard tiles, in display order. */
-const STUDENT_TILE_KEYS = ["profile", "history", "settings", "upgradeToPlus"] as const;
+const STUDENT_TILE_KEYS = ["profile", "settings", "upgradeToPlus"] as const;
 
 function hasTileFields(item: DashboardNavItem): item is DashboardTileItem {
     return Boolean(item.descKey && item.assetKey);

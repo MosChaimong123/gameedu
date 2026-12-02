@@ -7,32 +7,22 @@ import {
 
 describe("quiz-review-policy", () => {
   describe("resolveQuizReviewMode", () => {
-    it("prefers assignment over classroom and env", () => {
+    it("prefers an assignment override over the app default", () => {
       expect(
         resolveQuizReviewMode({
           assignmentMode: "never",
-          classroomMode: "end_only",
         })
       ).toBe("never");
     });
 
-    it("falls back to classroom when assignment unset", () => {
-      expect(
-        resolveQuizReviewMode({
-          assignmentMode: null,
-          classroomMode: "never",
-        })
-      ).toBe("never");
-    });
-
-    it("uses env when both unset", () => {
+    it("uses the app default when an assignment override is unset", () => {
       const prev = process.env.QUIZ_REVIEW_MODE;
       process.env.QUIZ_REVIEW_MODE = "never";
-      expect(resolveQuizReviewMode({ assignmentMode: null, classroomMode: null })).toBe(
+      expect(resolveQuizReviewMode({ assignmentMode: null })).toBe(
         "never"
       );
       delete process.env.QUIZ_REVIEW_MODE;
-      expect(resolveQuizReviewMode({ assignmentMode: null, classroomMode: null })).toBe(
+      expect(resolveQuizReviewMode({ assignmentMode: null })).toBe(
         "end_only"
       );
       if (prev === undefined) {

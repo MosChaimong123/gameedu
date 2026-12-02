@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import Image from "next/image";
 import type { Classroom } from "@prisma/client";
 import {
@@ -21,13 +21,15 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { Settings, Palette, School, Upload, RefreshCw, AlertTriangle, ClipboardList } from "lucide-react";
+import { Settings, Palette, School, Upload, RefreshCw, AlertTriangle, BookOpen } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { useLanguage } from "@/components/providers/language-provider";
 import {
     getLocalizedErrorMessageFromResponse,
     tryLocalizeFetchNetworkFailureMessage,
 } from "@/lib/ui-error-messages";
+import { getCanonicalSubjectById } from "@/lib/curriculum/subject-catalog";
+import { CORE_SUBJECT_OPTIONS } from "@/lib/lessons/lesson-curriculum-context";
 
 const THEMES = [
     { label: "Ocean Blue",    value: "from-blue-400 to-cyan-500" },
@@ -53,11 +55,11 @@ const GRADE_PRESETS = [
     "ม.1","ม.2","ม.3","ม.4","ม.5","ม.6",
 ];
 
-const CLASSROOM_QUIZ_REVIEW_INHERIT = "inherit";
+const NO_SUBJECT_VALUE = "__none__";
 
 type ClassroomSettingsClassroom = Pick<
     Classroom,
-    "id" | "name" | "emoji" | "theme" | "quizReviewMode"
+    "id" | "name" | "emoji" | "theme" | "subjectId"
 > & {
     grade?: string | null;
 };
@@ -84,6 +86,7 @@ export function ClassroomSettingsDialog({
 
     const [name, setName] = useState(classroom.name);
     const [grade, setGrade] = useState(classroom.grade || "");
+    const [subjectId, setSubjectId] = useState(classroom.subjectId || NO_SUBJECT_VALUE);
     const [emoji, setEmoji] = useState(classroom.emoji || "🛡️");
     const [theme, setTheme] = useState(classroom.theme || THEMES[0].value);
 
@@ -93,22 +96,6 @@ export function ClassroomSettingsDialog({
     const [customEndColor, setCustomEndColor] = useState(classroom.theme?.startsWith('custom:') ? classroom.theme.split(':')[1].split(',')[1] : '#a855f7');
 
     const fileInputRef = useRef<HTMLInputElement>(null);
-
-    const [classroomQuizReview, setClassroomQuizReview] = useState<string>(() => {
-        const m = classroom.quizReviewMode;
-        if (m === "never" || m === "end_only") return m;
-        return CLASSROOM_QUIZ_REVIEW_INHERIT;
-    });
-
-    useEffect(() => {
-        if (!open) return;
-        const m = classroom.quizReviewMode;
-        if (m === "never" || m === "end_only") {
-            setClassroomQuizReview(m);
-        } else {
-            setClassroomQuizReview(CLASSROOM_QUIZ_REVIEW_INHERIT);
-        }
-    }, [open, classroom.id, classroom.quizReviewMode]);
 
     const resolveMutationFailureDescription = (
         error: unknown,
@@ -164,12 +151,9 @@ export function ClassroomSettingsDialog({
                 body: JSON.stringify({
                     name,
                     grade: grade.trim() || null,
+                    subjectId: subjectId === NO_SUBJECT_VALUE ? null : subjectId,
                     emoji,
                     theme: finalTheme,
-                    quizReviewMode:
-                        classroomQuizReview === CLASSROOM_QUIZ_REVIEW_INHERIT
-                            ? null
-                            : classroomQuizReview,
                 })
             });
             if (!res.ok) {
@@ -307,6 +291,31 @@ export function ClassroomSettingsDialog({
                         </div>
                     </div>
 
+                    <div className="space-y-2 rounded-2xl border-2 border-slate-100 bg-white p-5 shadow-sm">
+                        <Label className="flex items-center gap-2 text-sm font-bold text-slate-500">
+                            <BookOpen className="h-4 w-4" />
+                            {t("classroomSubjectLabel")}
+                        </Label>
+                        <Select value={subjectId} onValueChange={setSubjectId}>
+                            <SelectTrigger className="h-11 w-full rounded-xl border-slate-200 text-left font-medium">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value={NO_SUBJECT_VALUE}>{t("classroomSubjectNotSet")}</SelectItem>
+                                {CORE_SUBJECT_OPTIONS.map((optionId) => (
+                                    <SelectItem key={optionId} value={optionId}>
+                                        {language === "th"
+                                            ? getCanonicalSubjectById(optionId)?.displayNameTh ?? optionId
+                                            : getCanonicalSubjectById(optionId)?.displayNameEn ?? optionId}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <p className="text-xs leading-snug text-slate-500">
+                            {t("classroomSubjectHint")}
+                        </p>
+                    </div>
+
                     {/* Row 2: Emoji / Icon Picker */}
                     <div className="space-y-3">
                         <Label className="text-sm font-bold text-slate-500 flex items-center gap-2">
@@ -420,36 +429,6 @@ export function ClassroomSettingsDialog({
                                 </div>
                             </div>
                         )}
-                    </div>
-
-                    {/* Quiz review default for this classroom */}
-                    <div className="space-y-3 bg-white p-5 rounded-2xl border-2 border-slate-100 shadow-sm">
-                        <Label className="text-sm font-bold text-slate-500 flex items-center gap-2">
-                            <ClipboardList className="w-4 h-4" />
-                            {t("classroomDefaultQuizReviewTitle")}
-                        </Label>
-                        <p className="text-xs text-slate-500 leading-snug">
-                            {t("classroomDefaultQuizReviewHint")}
-                        </p>
-                        <Select
-                            value={classroomQuizReview}
-                            onValueChange={setClassroomQuizReview}
-                        >
-                            <SelectTrigger className="h-11 w-full rounded-xl border-slate-200 font-medium text-left">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value={CLASSROOM_QUIZ_REVIEW_INHERIT}>
-                                    {t("quizReviewModeInherit")}
-                                </SelectItem>
-                                <SelectItem value="end_only">
-                                    {t("quizReviewModeEndOnly")}
-                                </SelectItem>
-                                <SelectItem value="never">
-                                    {t("quizReviewModeScoreOnly")}
-                                </SelectItem>
-                            </SelectContent>
-                        </Select>
                     </div>
 
                     {/* Zone Danger */}

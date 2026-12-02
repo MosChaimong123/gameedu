@@ -12,6 +12,7 @@ import { normalizeClassroomLineReminderSetting } from "@/lib/line-bot/reminder-s
 import { canUseLineFeature } from "@/lib/line-bot/plan-access";
 import { getNextCronRunAt } from "@/lib/line-bot/bangkok-date";
 import type { ClassroomLineReminderSettingSnapshot } from "@/lib/line-bot/reminder-settings";
+import { parseClassroomAcademicConfig } from "@/lib/services/classroom-settings/academic-config";
 
 export type LineReminderReadinessCode =
     | "ready"
@@ -92,6 +93,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
             where: { id },
             select: {
                 id: true,
+                academicConfig: true,
                 teacher: {
                     select: {
                         role: true,
@@ -161,7 +163,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const linkedStudentIds = new Set(lineLinks.map((l) => l.studentId));
     const linkedStudentCount = students.filter((s) => linkedStudentIds.has(s.id)).length;
     const totalStudentCount = students.length;
-    const eligibleAssignmentCount = assignments.length;
+    const academicConfig = parseClassroomAcademicConfig(classroom.academicConfig);
+    const trackedAssignmentIds = new Set(Object.keys(academicConfig.assignmentMappings));
+    const eligibleAssignmentCount = assignments.filter((assignment) => trackedAssignmentIds.has(assignment.id)).length;
     const workerAvailable = canUseLineFeature(classroom.teacher, "lineAutoReminders");
 
     // Build blockers list

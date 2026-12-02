@@ -26,7 +26,6 @@ export default async function QuizPage(props: {
                 select: {
                     id: true,
                     theme: true,
-                    quizReviewMode: true,
                     assignments: {
                         where: { id: assignmentId, type: "quiz", visible: true },
                         select: {
@@ -77,7 +76,6 @@ export default async function QuizPage(props: {
     const themeClass = isCustomTheme ? "" : `bg-gradient-to-r ${theme}`;
     const reviewMode = resolveQuizReviewMode({
         assignmentMode: assignment.quizReviewMode,
-        classroomMode: student.classroom.quizReviewMode,
     });
 
     return (

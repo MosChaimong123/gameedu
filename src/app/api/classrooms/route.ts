@@ -9,6 +9,7 @@ import {
 } from "@/lib/api-error";
 import { getLimitsForUser } from "@/lib/plan/plan-access";
 import { isTeacherOrAdmin } from "@/lib/role-guards";
+import { canonicalSubjectIdSchema } from "@/lib/curriculum/subject-catalog";
 
 export async function GET() {
     const session = await auth();
@@ -56,10 +57,17 @@ export async function POST(req: Request) {
 
     try {
         const body = await req.json();
-        const { name, grade, image } = body;
+        const { name, grade, image, subjectId } = body;
 
         if (!name) {
             return createAppErrorResponse("INVALID_PAYLOAD", "Name is required", 400);
+        }
+
+        const parsedSubject = subjectId
+            ? canonicalSubjectIdSchema.safeParse(subjectId)
+            : { success: true as const, data: null };
+        if (!parsedSubject.success) {
+            return createAppErrorResponse("INVALID_PAYLOAD", "Invalid subjectId", 400);
         }
 
         const limits = getLimitsForUser(
@@ -86,6 +94,7 @@ export async function POST(req: Request) {
             data: {
                 name,
                 grade,
+                subjectId: parsedSubject.data,
                 image,
                 teacherId: session.user.id as string,
                 // Add default skills

@@ -26,6 +26,7 @@ import {
     isLineClassroomInPilot,
     isLineReminderDeliveryEnabled,
 } from "@/lib/line-bot/config";
+import { parseClassroomAcademicConfig } from "@/lib/services/classroom-settings/academic-config";
 
 type ReminderSettingModel = {
     findMany(input: {
@@ -105,6 +106,7 @@ export async function runLineAutoReminders(
                 select: {
                     id: true,
                     name: true,
+                    academicConfig: true,
                     teacher: {
                         select: { role: true, plan: true, planStatus: true, planExpiry: true },
                     },
@@ -284,6 +286,7 @@ function buildCandidatesForGroup(
         classroom: {
             id: string;
             name: string;
+            academicConfig: unknown;
             teacher: LinePlanTeacher;
             students: Array<{ id: string; name: string }>;
             assignments: Array<{
@@ -305,9 +308,16 @@ function buildCandidatesForGroup(
 
     const reminderSetting = normalizeClassroomLineReminderSetting(group.classroom.id, setting);
     if (!reminderSetting.enabled) return [];
+    const academicConfig = parseClassroomAcademicConfig(group.classroom.academicConfig);
+    const trackedAssignmentIds = new Set(
+        group.classroom.academicConfig === undefined
+            ? group.classroom.assignments.map((assignment) => assignment.id)
+            : Object.keys(academicConfig.assignmentMappings)
+    );
 
     const nowKey = bangkokDateKey(now);
     return group.classroom.assignments.flatMap((assignment) => {
+        if (!trackedAssignmentIds.has(assignment.id)) return [];
         if (!assignment.deadline) return [];
 
         const submitted = new Set(assignment.submissions.map((s) => s.studentId));

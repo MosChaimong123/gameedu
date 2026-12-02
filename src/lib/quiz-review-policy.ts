@@ -19,12 +19,9 @@ export function parseQuizReviewModeStored(
 
 export function resolveQuizReviewMode(opts: {
   assignmentMode?: string | null;
-  classroomMode?: string | null;
 }): QuizReviewMode {
   const fromAssign = parseQuizReviewModeStored(opts.assignmentMode);
   if (fromAssign) return fromAssign;
-  const fromClass = parseQuizReviewModeStored(opts.classroomMode);
-  if (fromClass) return fromClass;
   return getQuizReviewMode();
 }
 

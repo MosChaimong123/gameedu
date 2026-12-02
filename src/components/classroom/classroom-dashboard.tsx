@@ -474,10 +474,6 @@ export function ClassroomDashboard({
                         <ClassroomLineAssignmentPanel
                             classroom={classroom}
                             className="mx-auto w-full max-w-none"
-                            onOpenAssignment={(assignmentId) => {
-                                setActiveHighlightAssignmentId(assignmentId ?? null);
-                                setLineManagerOpen(false);
-                            }}
                             onRefreshBindingStatus={async () => {
                                 const refreshed = await fetchClassroomDashboard(classroom.id);
                                 replaceClassroomSnapshot(refreshed);
@@ -574,7 +570,6 @@ export function ClassroomDashboard({
             <AddAssignmentDialog 
                 classId={classroom.id}
                 theme={classroom.theme || ""}
-                classroomQuizReviewMode={classroom.quizReviewMode}
                 open={showAddAssignment}
                 onOpenChange={setShowAddAssignment}
                 onAdded={updateAssignments}

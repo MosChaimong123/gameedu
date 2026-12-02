@@ -80,7 +80,6 @@ export async function loadQuizTakeContext(
             deadline: true,
             timeLimitMinutes: true,
             quizReviewMode: true,
-            classroom: { select: { quizReviewMode: true } },
         },
     });
 
@@ -119,7 +118,6 @@ export async function loadQuizTakeContext(
 
     const reviewMode = resolveQuizReviewMode({
         assignmentMode: assignment.quizReviewMode,
-        classroomMode: assignment.classroom?.quizReviewMode ?? null,
     });
 
     const limitMinutes = assignment.timeLimitMinutes ?? null;

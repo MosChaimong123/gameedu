@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BarChart3, BookOpen, Users, History } from "lucide-react";
+import { BarChart3, BookOpen, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { useLanguage } from "@/components/providers/language-provider";
@@ -18,7 +18,6 @@ const KPIS: KpiDef[] = [
     { key: "questionSetCount", labelKey: "kpiQuestionSets", href: "/dashboard/my-sets", icon: BookOpen },
     { key: "classroomCount", labelKey: "kpiClassrooms", href: "/dashboard/classrooms", icon: BarChart3 },
     { key: "studentCount", labelKey: "kpiStudents", href: "/dashboard/classrooms", icon: Users },
-    { key: "gamesThisWeek", labelKey: "kpiGamesThisWeek", href: "/dashboard/history", icon: History },
 ];
 
 export function DashboardKpiRow({ summary }: { summary: TeacherDashboardSummary }) {
@@ -26,7 +25,7 @@ export function DashboardKpiRow({ summary }: { summary: TeacherDashboardSummary 
     const locale = language === "th" ? "th-TH" : "en-US";
 
     return (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {KPIS.map((kpi) => {
                 const Icon = kpi.icon;
                 return (

@@ -130,7 +130,6 @@ export function ClassroomDashboardOverlays({
             <AddAssignmentDialog
                 classId={classroom.id}
                 theme={classroom.theme || ""}
-                classroomQuizReviewMode={classroom.quizReviewMode}
                 open={showAddAssignment}
                 onOpenChange={setShowAddAssignment}
                 onAdded={onAssignmentsAdded}

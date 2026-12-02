@@ -10,7 +10,6 @@
 
 import {
     isLineReminderTypeEnabled,
-    normalizeClassroomLineReminderSetting,
     type ClassroomLineReminderSettingSnapshot,
     type LineReminderType,
 } from "@/lib/line-bot/reminder-settings";
@@ -21,6 +20,7 @@ import {
     diffBangkokCalendarDays,
     isBangkokMonday,
 } from "@/lib/line-bot/bangkok-date";
+import { parseClassroomAcademicConfig } from "@/lib/services/classroom-settings/academic-config";
 
 export type DryRunCandidate = {
     assignmentId: string;
@@ -49,6 +49,7 @@ type AssignmentInput = {
 type ClassroomInput = {
     id: string;
     name: string;
+    academicConfig: unknown;
     teacher: LinePlanTeacher;
     students: Array<{ id: string; name: string }>;
     assignments: AssignmentInput[];
@@ -69,8 +70,11 @@ export function buildDryRunCandidates(
 
     const wouldSend: DryRunCandidate[] = [];
     const alreadySent: DryRunCandidate[] = [];
+    const academicConfig = parseClassroomAcademicConfig(classroom.academicConfig);
+    const trackedAssignmentIds = new Set(Object.keys(academicConfig.assignmentMappings));
 
     for (const assignment of classroom.assignments) {
+        if (!trackedAssignmentIds.has(assignment.id)) continue;
         if (!assignment.deadline) continue;
 
         const submitted = new Set(assignment.submissions.map((s) => s.studentId));

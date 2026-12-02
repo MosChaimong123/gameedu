@@ -17,6 +17,7 @@ export const classroomDashboardSelect = {
     image: true,
     theme: true,
     grade: true,
+    subjectId: true,
     academicConfig: true,
     quizReviewMode: true,
     createdAt: true,

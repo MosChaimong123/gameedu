@@ -104,6 +104,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
             select: {
                 id: true,
                 name: true,
+                academicConfig: true,
                 teacher: {
                     select: { role: true, plan: true, planStatus: true, planExpiry: true },
                 },

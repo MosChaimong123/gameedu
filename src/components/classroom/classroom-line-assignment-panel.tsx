@@ -3,15 +3,20 @@
 import Link from "next/link";
 import * as React from "react";
 import { useEffect, useMemo, useState } from "react";
-import { AlertCircle, CheckCircle2, Clipboard, ExternalLink, Link2, MessageCircleMore, SendHorizonal, Settings, Users, XCircle } from "lucide-react";
+import { AlertCircle, CheckCircle2, ChevronDown, Clipboard, Link2, MessageCircleMore, MoreHorizontal, SendHorizonal, Settings, Users, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
     Dialog,
     DialogContent,
     DialogDescription,
     DialogHeader,
     DialogTitle,
-    DialogTrigger,
 } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
 import { useLanguage } from "@/components/providers/language-provider";
@@ -27,11 +32,11 @@ import {
     type SendClassroomLineReminderResult,
 } from "@/lib/classroom-dashboard-actions";
 import { canUseLineFeature } from "@/lib/line-bot/plan-access";
+import { parseClassroomAcademicConfig } from "@/lib/services/classroom-settings/academic-config";
 import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashboard/classroom-dashboard.types";
 
 type ClassroomLineAssignmentPanelProps = {
     classroom: ClassroomDashboardViewModel;
-    onOpenAssignment: (assignmentId?: string | null) => void;
     onRefreshBindingStatus: () => Promise<void>;
     className?: string;
 };
@@ -78,7 +83,7 @@ type LineReminderDeliveryPayload = {
     sentAt: string | null;
 };
 
-type ReminderPresetKey = "recommended" | "light" | "intense" | "custom";
+type ReminderPresetKey = "recommended" | "due-only" | "custom";
 
 // ─── Test Run types ──────────────────────────────────────────────────────────
 
@@ -156,25 +161,14 @@ const REMINDER_PRESETS: Array<{
         },
     },
     {
-        key: "light",
-        title: "เบา",
-        description: "เตือนเฉพาะวันครบกำหนดและหลังเลยกำหนด",
+        key: "due-only",
+        title: "เฉพาะวันครบกำหนด",
+        description: "ส่งเตือนเพียงครั้งเดียวในวันครบกำหนด",
         values: {
             beforeDeadline1d: false,
             dueToday: true,
-            overdue1d: true,
+            overdue1d: false,
             weeklySummary: false,
-        },
-    },
-    {
-        key: "intense",
-        title: "เข้ม",
-        description: "เตือนครบทุกช่วงและมีสรุปรายสัปดาห์",
-        values: {
-            beforeDeadline1d: true,
-            dueToday: true,
-            overdue1d: true,
-            weeklySummary: true,
         },
     },
     {
@@ -235,9 +229,11 @@ function getReminderPresetKey(setting: LineReminderSettingPayload): ReminderPres
 function summarizeAssignments(classroom: ClassroomDashboardViewModel): AssignmentActionRow[] {
     const now = new Date();
     const soonHorizon = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000);
+    const academicConfig = parseClassroomAcademicConfig(classroom.academicConfig);
+    const trackedAssignmentIds = new Set(Object.keys(academicConfig.assignmentMappings));
 
     return classroom.assignments
-        .filter((assignment) => assignment.visible)
+        .filter((assignment) => assignment.visible && trackedAssignmentIds.has(assignment.id))
         .map((assignment) => {
             const submittedStudentIds = new Set(
                 classroom.students.flatMap((student) =>
@@ -929,7 +925,6 @@ function StepHeader({
 
 export function ClassroomLineAssignmentPanel({
     classroom,
-    onOpenAssignment,
     onRefreshBindingStatus,
     className,
 }: ClassroomLineAssignmentPanelProps) {
@@ -1013,8 +1008,10 @@ export function ClassroomLineAssignmentPanel({
             blockers.push("ยังไม่ได้เลือกช่วงเวลาที่จะให้ระบบส่งเตือน");
         }
 
+        const academicConfig = parseClassroomAcademicConfig(classroom.academicConfig);
+        const trackedAssignmentIds = new Set(Object.keys(academicConfig.assignmentMappings));
         const visibleAssignments = classroom.assignments.filter(
-            (assignment) => assignment.visible && assignment.deadline
+            (assignment) => assignment.visible && assignment.deadline && trackedAssignmentIds.has(assignment.id)
         );
         if (visibleAssignments.length <= 0) {
             blockers.push("ยังไม่มีงานที่ตั้งกำหนดส่งไว้");
@@ -1471,6 +1468,22 @@ export function ClassroomLineAssignmentPanel({
         }
     }
 
+    function openBindingManager() {
+        setBindingDialogOpen(true);
+        if (!bindingLoading) {
+            void loadBindingCommand();
+            void loadTeacherLinkCommand();
+            void loadTeacherLineLinkStatus();
+        }
+    }
+
+    function openReminderSettings() {
+        if (!lineReminderUnlocked) return;
+        setReminderSettingsDialogOpen(true);
+        if (!reminderSetting) void loadReminderSettings();
+        if (!readiness) void loadReadiness();
+    }
+
     return (
         <section className={cn("rounded-[22px] border border-[#d9d9dd] bg-white p-4 shadow-sm sm:p-6", className)}>
             <div className="flex flex-wrap items-start justify-between gap-4">
@@ -1484,7 +1497,7 @@ export function ClassroomLineAssignmentPanel({
                     </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center justify-end gap-2">
                     <span
                         className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold ${
                             connectedGroupCount > 0
@@ -1494,9 +1507,45 @@ export function ClassroomLineAssignmentPanel({
                     >
                         <Link2 className="h-3.5 w-3.5" />
                         {connectedGroupCount > 0
-                            ? `LINE connected ${connectedGroupCount} กลุ่ม`
-                            : "LINE ยังไม่ผูกกับห้องนี้"}
+                            ? `เชื่อม LINE แล้ว ${connectedGroupCount} กลุ่ม`
+                            : "ยังไม่ได้เชื่อม LINE"}
                     </span>
+                    {connectedGroupCount === 0 ? (
+                        <Button type="button" size="sm" className="h-9 rounded-full" onClick={openBindingManager}>
+                            <Link2 className="mr-1.5 h-4 w-4" />
+                            เชื่อม LINE กับห้องนี้
+                        </Button>
+                    ) : (
+                        <>
+                            <Button
+                                type="button"
+                                size="sm"
+                                className="h-9 rounded-full bg-[#000000] text-white hover:opacity-85"
+                                onClick={() => void handleBulkReminder()}
+                                disabled={bulkSending || !lineReminderUnlocked}
+                            >
+                                <MessageCircleMore className="mr-1.5 h-4 w-4" />
+                                {bulkSending ? "กำลังส่ง..." : "เตือนงานค้างทั้งห้อง"}
+                            </Button>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button type="button" variant="outline" size="icon" className="h-9 w-9 rounded-full" aria-label="เมนู LINE เพิ่มเติม">
+                                        <MoreHorizontal className="h-4 w-4" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-56 rounded-xl p-1.5">
+                                    <DropdownMenuItem onSelect={openReminderSettings} disabled={!lineReminderUnlocked} className="rounded-lg py-2.5">
+                                        <Settings className="h-4 w-4" />
+                                        ตั้งค่าเตือนอัตโนมัติ
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onSelect={openBindingManager} className="rounded-lg py-2.5">
+                                        <Link2 className="h-4 w-4" />
+                                        จัดการการเชื่อมต่อ
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </>
+                    )}
                     <Dialog
                         open={bindingDialogOpen}
                         onOpenChange={(open) => {
@@ -1508,12 +1557,6 @@ export function ClassroomLineAssignmentPanel({
                             }
                         }}
                     >
-                        <DialogTrigger asChild>
-                            <Button type="button" variant="outline" size="sm" className="h-9 rounded-full">
-                                <Link2 className="mr-1.5 h-4 w-4" />
-                                {connectedGroupCount > 0 ? "จัดการ LINE ห้องนี้" : "ผูก LINE ห้องนี้"}
-                            </Button>
-                        </DialogTrigger>
                         <DialogContent className="max-h-[85vh] w-[calc(100vw-1.5rem)] max-w-2xl overflow-y-auto rounded-[28px] border border-slate-200 p-0 shadow-2xl">
                             <DialogHeader className="border-b border-slate-100 px-6 pb-4 pt-6 text-left">
                                 <DialogTitle className="text-xl font-black">ผูก LINE กับห้องเรียนนี้</DialogTitle>
@@ -1639,28 +1682,11 @@ export function ClassroomLineAssignmentPanel({
                             }
                         }}
                     >
-                        <DialogTrigger asChild>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                className="h-9 rounded-full"
-                                disabled={!lineReminderUnlocked}
-                                title={
-                                    lineReminderUnlocked
-                                        ? undefined
-                                        : "Auto reminder และ Send LINE ใช้ได้ในแผน Plus หรือ School"
-                                }
-                            >
-                                <Settings className="mr-1.5 h-4 w-4" />
-                                Auto LINE
-                            </Button>
-                        </DialogTrigger>
                         <DialogContent className="h-[90vh] w-[min(94vw,760px)] max-w-none overflow-hidden rounded-[28px] border border-slate-200 p-0 shadow-2xl">
                             <DialogHeader className="border-b border-slate-100 px-6 pb-4 pt-6 text-left">
-                                <DialogTitle className="text-xl font-black">ตั้งค่า LINE auto reminder</DialogTitle>
+                                <DialogTitle className="text-xl font-black">เตือนงานอัตโนมัติ</DialogTitle>
                                 <DialogDescription className="text-sm text-slate-600">
-                                    ทำตามขั้นตอน 1–3 ด้านล่างสำหรับห้อง {classroom.name}
+                                    เปิดระบบ เลือกรูปแบบ แล้วบันทึกสำหรับห้อง {classroom.name}
                                 </DialogDescription>
                             </DialogHeader>
 
@@ -1675,8 +1701,8 @@ export function ClassroomLineAssignmentPanel({
                                         <section className="space-y-3">
                                             <StepHeader
                                                 step={1}
-                                                title="เปิดใช้งาน auto reminder"
-                                                subtitle="ระบบจะส่งเตือนงานค้างเข้ากลุ่ม LINE ให้อัตโนมัติทุกวัน"
+                                                title="เปิดการเตือนอัตโนมัติ"
+                                                subtitle="ส่งเฉพาะงานที่ติดตาม มีวันส่ง และยังมีนักเรียนไม่ส่ง"
                                             />
                                             <label className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50 px-5 py-4">
                                                 <span className="min-w-0">
@@ -1684,7 +1710,7 @@ export function ClassroomLineAssignmentPanel({
                                                         {reminderSetting.enabled ? "เปิดอยู่ — ระบบจะส่งเตือนให้" : "ปิดอยู่ — ยังไม่ส่งเตือน"}
                                                     </span>
                                                     <span className="mt-0.5 block text-xs leading-5 text-slate-500">
-                                                        เปิดไว้ก่อนได้ ระบบจะส่งเฉพาะเมื่อพร้อมครบ (ดูขั้นตอนที่ 2)
+                                                        ระบบหยุดเตือนนักเรียนทันทีเมื่อส่งงานแล้ว
                                                     </span>
                                                 </span>
                                                 <span
@@ -1709,22 +1735,12 @@ export function ClassroomLineAssignmentPanel({
                                             </label>
                                         </section>
 
-                                        {/* ── STEP 2 — ความพร้อม ──────────────────────────── */}
+                                        {/* ── STEP 2 — ความถี่ ────────────────────────────── */}
                                         <section className="space-y-3">
                                             <StepHeader
                                                 step={2}
-                                                title="ตรวจสอบความพร้อม"
-                                                subtitle="ระบบจะส่งได้ต่อเมื่อผ่านครบทุกข้อด้านล่าง"
-                                            />
-                                            <ReadinessCard readiness={readiness} loading={readinessLoading} />
-                                        </section>
-
-                                        {/* ── STEP 3 — ความถี่ ────────────────────────────── */}
-                                        <section className="space-y-3">
-                                            <StepHeader
-                                                step={3}
-                                                title="เลือกความถี่การเตือน"
-                                                subtitle={`เริ่มจากแบบ “แนะนำ” ก่อน แล้วค่อยปรับเองได้ — ใช้งานอยู่: ${
+                                                title="เลือกรูปแบบการเตือน"
+                                                subtitle={`แนะนำให้ใช้แบบ “แนะนำ” — ใช้งานอยู่: ${
                                                     REMINDER_PRESETS.find((preset) => preset.key === activeReminderPreset)?.title ?? "กำหนดเอง"
                                                 }`}
                                             />
@@ -1844,13 +1860,12 @@ export function ClassroomLineAssignmentPanel({
                                             )}
                                         </section>
 
-                                        {/* ── ทดสอบ & ประวัติ ─────────────────────────────── */}
-                                        <section className="space-y-3 border-t border-slate-100 pt-6">
-                                            <div className="flex flex-wrap items-center justify-between gap-3">
-                                                <div>
-                                                    <p className="text-base font-black text-slate-900">ทดสอบ &amp; ประวัติการส่ง</p>
-                                                    <p className="mt-0.5 text-sm text-slate-500">ลองรันดูว่าจะส่งอะไร โดยยังไม่ส่งจริง</p>
-                                                </div>
+                                        <details className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+                                            <summary className="cursor-pointer list-none text-sm font-bold text-slate-700">
+                                                ตรวจสอบระบบและประวัติการส่ง
+                                            </summary>
+                                            <div className="mt-4 space-y-4 border-t border-slate-200 pt-4">
+                                                <ReadinessCard readiness={readiness} loading={readinessLoading} />
                                                 <button
                                                     type="button"
                                                     disabled={testRunLoading}
@@ -1864,31 +1879,19 @@ export function ClassroomLineAssignmentPanel({
                                                     )}
                                                     {testRunLoading ? "กำลังตรวจสอบ..." : "ทดสอบตอนนี้"}
                                                 </button>
+                                                {testRunResult ? <TestRunResultPanel result={testRunResult} /> : null}
+                                                <DeliveryHistorySection
+                                                    classroomId={classroom.id}
+                                                    deliveries={reminderDeliveries}
+                                                    onRetried={loadReminderSettings}
+                                                />
                                             </div>
-                                            {testRunResult ? <TestRunResultPanel result={testRunResult} /> : null}
-                                            <DeliveryHistorySection
-                                                classroomId={classroom.id}
-                                                deliveries={reminderDeliveries}
-                                                onRetried={loadReminderSettings}
-                                            />
-                                        </section>
+                                        </details>
                                     </div>
 
                                     <div className="sticky bottom-0 z-10 -mx-6 mt-6 border-t border-slate-200 bg-white/95 px-6 py-4 backdrop-blur">
                                         <div className="mx-auto flex max-w-[640px] flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                                             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                    className="h-11 rounded-2xl px-5"
-                                                    onClick={() => {
-                                                        void loadReminderSettings();
-                                                        void loadReadiness();
-                                                    }}
-                                                    disabled={reminderSettingsLoading}
-                                                >
-                                                    รีเฟรช
-                                                </Button>
                                                 <Button
                                                     type="button"
                                                     className="h-11 rounded-2xl bg-[#000000] px-5 text-white hover:opacity-85"
@@ -1908,54 +1911,21 @@ export function ClassroomLineAssignmentPanel({
                                 ) : null}
                         </DialogContent>
                     </Dialog>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="h-9 rounded-full"
-                        onClick={() => onOpenAssignment(null)}
-                    >
-                        <ExternalLink className="mr-1.5 h-4 w-4" />
-                        สรุปงาน
-                    </Button>
-                    <Button
-                        type="button"
-                        size="sm"
-                        className="h-9 rounded-full bg-[#000000] text-white hover:opacity-85"
-                        onClick={() => void handleBulkReminder()}
-                        disabled={bulkSending || !lineReminderUnlocked}
-                        title={
-                            lineReminderUnlocked
-                                ? undefined
-                                : "Send LINE และทวงงานค้างทั้งห้อง ใช้ได้ในแผน Plus หรือ School"
-                        }
-                    >
-                        <MessageCircleMore className="mr-1.5 h-4 w-4" />
-                        {bulkSending ? "กำลังส่ง..." : "ทวงงานค้างทั้งห้อง"}
-                    </Button>
                 </div>
             </div>
 
             {/* ── Inline Auto Reminder Status Strip ── */}
-            {lineReminderUnlocked ? (
+            {connectedGroupCount > 0 && lineReminderUnlocked ? (
                 <div className="mt-4">
                     <AutoReminderStatusStrip
                         readiness={readiness}
                         loading={readinessLoading}
-                        onOpenSettings={() => {
-                            setReminderSettingsDialogOpen(true);
-                            if (!reminderSetting) {
-                                void loadReminderSettings();
-                            }
-                            if (!readiness) {
-                                void loadReadiness();
-                            }
-                        }}
+                        onOpenSettings={openReminderSettings}
                     />
                 </div>
             ) : null}
 
-            {(!lineReminderUnlocked || !lineSubmissionUnlocked || !lineAiUnlocked) ? (
+            {connectedGroupCount > 0 && (!lineReminderUnlocked || !lineSubmissionUnlocked || !lineAiUnlocked) ? (
                 <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm text-amber-950">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
@@ -1979,22 +1949,20 @@ export function ClassroomLineAssignmentPanel({
                 </div>
             ) : null}
 
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                <div className="rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-rose-500">เลยกำหนด</p>
-                    <p className="mt-1 text-2xl font-black text-rose-900">{overdueCount}</p>
+            {connectedGroupCount > 0 ? (
+                <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm">
+                    <span className="font-bold text-rose-700">เลยกำหนด {overdueCount}</span>
+                    <span className="font-bold text-amber-700">ใกล้กำหนด {dueSoonCount}</span>
+                    <span className="font-bold text-slate-700">ยังขาดส่ง {missingSubmissionSlots} รายการ</span>
                 </div>
-                <div className="rounded-2xl border border-amber-100 bg-amber-50 px-4 py-3">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-amber-600">ใกล้ถึงกำหนด</p>
-                    <p className="mt-1 text-2xl font-black text-amber-900">{dueSoonCount}</p>
-                </div>
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">ช่องส่งงานที่ยังขาด</p>
-                    <p className="mt-1 text-2xl font-black text-slate-900">{missingSubmissionSlots}</p>
-                </div>
-            </div>
+            ) : null}
 
-            <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-4">
+            {connectedGroupCount > 0 ? (
+            <details className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-3">
+                <summary className="cursor-pointer list-none text-sm font-bold text-slate-700">
+                    นักเรียนที่เชื่อม LINE {linkedStudents.length}/{classroom.students.length} คน
+                </summary>
+                <div className="pt-3">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <p className="text-sm font-black text-slate-900">สถานะการเชื่อม LINE ของนักเรียน</p>
@@ -2102,15 +2070,17 @@ export function ClassroomLineAssignmentPanel({
                         </Button>
                     </div>
                 ) : null}
-            </div>
+                </div>
+            </details>
+            ) : null}
 
             {connectedGroupCount === 0 ? (
-                <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm text-amber-950">
                     <div className="flex items-start gap-2">
                         <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                         <div>
-                            ห้องนี้ยังไม่ผูกกับ LINE group จึงยังส่ง `Send LINE` หรือ `ทวงงานค้างทั้งห้อง` ไม่ได้
-                            เปิดเมนู `ผูก LINE ห้องนี้` เพื่อยืนยัน LINE สำหรับครู และรับคำสั่งผูกห้องแบบหมดอายุ
+                            <p className="font-black">เชื่อม LINE ก่อนเริ่มส่งข้อความ</p>
+                            <p className="mt-1 text-amber-900">เมื่อเชื่อมแล้ว ระบบจะแสดงงานที่ต้องติดตามและเปิดการเตือนอัตโนมัติให้ตั้งค่าได้</p>
                         </div>
                     </div>
                 </div>
@@ -2122,6 +2092,7 @@ export function ClassroomLineAssignmentPanel({
                 </div>
             ) : null}
 
+            {connectedGroupCount > 0 ? (
             <div className="mt-5 space-y-3">
                 {hotRows.length > 0 ? (
                     hotRows.map((row) => {
@@ -2182,67 +2153,40 @@ export function ClassroomLineAssignmentPanel({
                                     ) : null}
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        className="h-8 rounded-full bg-emerald-600 px-3 text-white hover:bg-emerald-700"
-                                        onClick={() => void handleAnnounce(row, "assignment")}
-                                        disabled={
-                                            (announcingRow?.assignmentId === row.assignmentId &&
-                                                announcingRow.kind === "assignment") ||
-                                            !lineReminderUnlocked
-                                        }
-                                        title={
-                                            lineReminderUnlocked
-                                                ? undefined
-                                                : "ประกาศงานผ่าน LINE ใช้ได้ในแผน Plus หรือ School"
-                                        }
-                                    >
-                                        <MessageCircleMore className="mr-1 h-3.5 w-3.5" />
-                                        {announcingRow?.assignmentId === row.assignmentId &&
-                                        announcingRow.kind === "assignment"
-                                            ? "กำลังส่ง..."
-                                            : "ประกาศงาน"}
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="outline"
-                                        className="h-8 border-emerald-200 text-emerald-700 hover:bg-emerald-50"
-                                        onClick={() => void handleSendLine(row)}
-                                        disabled={sendingAssignmentId === row.assignmentId || !lineReminderUnlocked}
-                                        title={
-                                            lineReminderUnlocked
-                                                ? undefined
-                                                : "ทวงงาน ใช้ได้ในแผน Plus หรือ School"
-                                        }
-                                    >
-                                        <SendHorizonal className="mr-1 h-3.5 w-3.5" />
-                                        {sendingAssignmentId === row.assignmentId ? "กำลังส่ง..." : "ทวงงาน"}
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        className="h-8 rounded-full bg-sky-500 px-3 text-white hover:bg-sky-600"
-                                        onClick={() => void handleAnnounce(row, "result")}
-                                        disabled={
-                                            (announcingRow?.assignmentId === row.assignmentId &&
-                                                announcingRow.kind === "result") ||
-                                            !lineReminderUnlocked
-                                        }
-                                        title={
-                                            lineReminderUnlocked
-                                                ? undefined
-                                                : "ประกาศคะแนนผ่าน LINE ใช้ได้ในแผน Plus หรือ School"
-                                        }
-                                    >
-                                        {announcingRow?.assignmentId === row.assignmentId &&
-                                        announcingRow.kind === "result"
-                                            ? "กำลังส่ง..."
-                                            : "ประกาศคะแนน"}
-                                    </Button>
-                                </div>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            className="h-9 rounded-full bg-emerald-600 px-4 text-white hover:bg-emerald-700"
+                                            disabled={
+                                                sendingAssignmentId === row.assignmentId ||
+                                                announcingRow?.assignmentId === row.assignmentId ||
+                                                !lineReminderUnlocked
+                                            }
+                                        >
+                                            <MessageCircleMore className="mr-1.5 h-4 w-4" />
+                                            {sendingAssignmentId === row.assignmentId || announcingRow?.assignmentId === row.assignmentId
+                                                ? "กำลังส่ง..."
+                                                : "ส่ง LINE"}
+                                            <ChevronDown className="ml-1.5 h-3.5 w-3.5" />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end" className="w-60 rounded-xl p-1.5">
+                                        <DropdownMenuItem onSelect={() => void handleAnnounce(row, "assignment")} className="rounded-lg py-2.5">
+                                            <MessageCircleMore className="h-4 w-4" />
+                                            ประกาศงานให้ทั้งห้อง
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem onSelect={() => void handleSendLine(row)} className="rounded-lg py-2.5">
+                                            <SendHorizonal className="h-4 w-4" />
+                                            เตือนเฉพาะคนที่ยังไม่ส่ง
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem onSelect={() => void handleAnnounce(row, "result")} className="rounded-lg py-2.5">
+                                            <CheckCircle2 className="h-4 w-4" />
+                                            แจ้งคะแนน
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
                             </div>
                         );
                     })
@@ -2252,6 +2196,7 @@ export function ClassroomLineAssignmentPanel({
                     </div>
                 )}
             </div>
+            ) : null}
         </section>
     );
 }

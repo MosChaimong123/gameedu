@@ -66,6 +66,7 @@ Use this folder for system-by-system analysis and development planning across Ga
 58. [Classroom Attendance Student Detail Phase 3](./58-classroom-attendance-student-detail-phase-3.md)
 59. [Classroom Student Roster Simplification](./59-classroom-student-roster-simplification.md)
 60. [Classroom Fixed Terms And Assignment Tracking](./60-classroom-fixed-terms-assignment-tracking.md)
+61. [Teacher Reporting And Classroom Settings Simplification](./61-teacher-reporting-and-classroom-settings-simplification.md)
 
 ## How To Use
 

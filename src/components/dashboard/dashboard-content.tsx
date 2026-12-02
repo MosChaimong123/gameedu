@@ -2,7 +2,6 @@
 
 import { DashboardContinueWorking } from "@/components/dashboard/dashboard-continue-working"
 import { DashboardKpiRow } from "@/components/dashboard/dashboard-kpi-row"
-import { DashboardRecentActivity } from "@/components/dashboard/dashboard-recent-activity"
 import { QuickActions } from "@/components/dashboard/quick-actions"
 import { TopInsights, type DashboardInsightMission, type DashboardInsightNews } from "@/components/dashboard/top-insights"
 import type { TeacherDashboardSummary } from "@/lib/services/teacher/get-teacher-dashboard-summary"
@@ -46,7 +45,6 @@ export function DashboardContent({
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                     <div className="space-y-6 lg:col-span-2">
                         {summary ? <DashboardContinueWorking items={summary.pendingItems} /> : null}
-                        {summary ? <DashboardRecentActivity games={summary.recentGames} /> : null}
                     </div>
                     <TopInsights role={role} news={insightsNews} missions={insightsMissions} />
                 </div>

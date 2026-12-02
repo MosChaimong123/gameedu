@@ -79,6 +79,10 @@ vi.mock("@/components/dashboard/reports/reports-tabs", () => ({
   ReportsTabs: () => null,
 }));
 
+vi.mock("@/components/dashboard/reports/teacher-academic-report-dashboard", () => ({
+  TeacherAcademicReportDashboard: () => null,
+}));
+
 describe("history and reports pages", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -97,98 +101,32 @@ describe("history and reports pages", () => {
     mockQuestionSetFindUnique.mockResolvedValue({ questions: [] });
   });
 
-  it(
-    "queries only list fields for history page",
-    async () => {
-      const HistoryPage = (await import("@/app/dashboard/history/page")).default;
+  it("redirects the retired history page to the dashboard", async () => {
+    const HistoryPage = (await import("@/app/dashboard/history/page")).default;
 
-      await HistoryPage();
-
-      expect(mockGameHistoryFindMany).toHaveBeenCalledWith({
-        where: { hostId: "teacher-1" },
-        orderBy: { endedAt: "desc" },
-        select: {
-          id: true,
-          gameMode: true,
-          endedAt: true,
-          players: true,
-          pin: true,
-        },
-      });
-    },
-    30_000
-  );
-
-  it(
-    "queries only list fields for reports page",
-    async () => {
-      const ReportsPage = (await import("@/app/dashboard/reports/page")).default;
-
-      await ReportsPage();
-
-      expect(mockGameHistoryFindMany).toHaveBeenCalledWith({
-        where: { hostId: "teacher-1" },
-        orderBy: { endedAt: "desc" },
-        select: {
-          id: true,
-          gameMode: true,
-          endedAt: true,
-          players: true,
-        },
-      });
-    },
-    30_000
-  );
-
-  it("queries only required detail fields for report detail page", async () => {
-    const ReportDetailPage = (await import("@/app/dashboard/reports/[id]/page")).default;
-
-    await ReportDetailPage({ params: Promise.resolve({ id: "history-1" }) });
-
-    expect(mockGameHistoryFindUnique).toHaveBeenCalledWith({
-      where: { id: "history-1" },
-      select: {
-        id: true,
-        hostId: true,
-        setId: true,
-        gameMode: true,
-        startedAt: true,
-        endedAt: true,
-        players: true,
-      },
-    });
-    expect(mockQuestionSetFindUnique).toHaveBeenCalledWith({
-      where: { id: "set-1" },
-      select: {
-        questions: true,
-      },
-    });
-    expect(mockGameHistoryFindMany).toHaveBeenCalledWith({
-      where: { hostId: "teacher-1" },
-      orderBy: { endedAt: "asc" },
-      select: {
-        endedAt: true,
-        players: true,
-      },
-    });
+    expect(() => HistoryPage()).toThrow("NEXT_REDIRECT");
+    expect(mockRedirect).toHaveBeenCalledWith("/dashboard");
   });
 
-  it("queries only required detail fields for history detail page", async () => {
+  it("does not query game history for the reports overview", async () => {
+    const ReportsPage = (await import("@/app/dashboard/reports/page")).default;
+
+    await ReportsPage();
+
+    expect(mockGameHistoryFindMany).not.toHaveBeenCalled();
+  });
+
+  it("redirects retired game report details to the reports overview", async () => {
+    const ReportDetailPage = (await import("@/app/dashboard/reports/[id]/page")).default;
+
+    expect(() => ReportDetailPage()).toThrow("NEXT_REDIRECT");
+    expect(mockRedirect).toHaveBeenCalledWith("/dashboard/reports");
+  });
+
+  it("redirects retired history details to the dashboard", async () => {
     const HistoryDetailPage = (await import("@/app/dashboard/history/[id]/page")).default;
 
-    await HistoryDetailPage({ params: Promise.resolve({ id: "history-1" }) });
-
-    expect(mockGameHistoryFindUnique).toHaveBeenCalledWith({
-      where: { id: "history-1" },
-      select: {
-        id: true,
-        hostId: true,
-        gameMode: true,
-        endedAt: true,
-        startedAt: true,
-        players: true,
-        settings: true,
-      },
-    });
+    expect(() => HistoryDetailPage()).toThrow("NEXT_REDIRECT");
+    expect(mockRedirect).toHaveBeenCalledWith("/dashboard");
   });
 });

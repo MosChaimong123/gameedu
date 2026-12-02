@@ -68,7 +68,6 @@ describe("dashboard navigation config", () => {
     it("leaves the student tile set unchanged", () => {
         expect(getDashboardTiles("STUDENT").map((item) => item.key)).toEqual([
             "profile",
-            "history",
             "settings",
             "upgradeToPlus",
         ]);

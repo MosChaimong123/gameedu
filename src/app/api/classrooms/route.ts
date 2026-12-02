@@ -10,6 +10,8 @@ import {
 import { getLimitsForUser } from "@/lib/plan/plan-access";
 import { isTeacherOrAdmin } from "@/lib/role-guards";
 import { canonicalSubjectIdSchema } from "@/lib/curriculum/subject-catalog";
+import { classroomSettingsSchema, normalizeOptionalText } from "@/lib/classroom-settings-schema";
+import { DEFAULT_CLASSROOM_THEME } from "@/lib/classroom-theme-presets";
 
 export async function GET() {
     const session = await auth();
@@ -57,9 +59,9 @@ export async function POST(req: Request) {
 
     try {
         const body = await req.json();
-        const { name, grade, image, subjectId } = body;
+        const { name, grade, customGradeName, roomNumber, image, subjectId, customSubjectName, theme } = body;
 
-        if (!name) {
+        if (typeof name !== "string" || !name.trim()) {
             return createAppErrorResponse("INVALID_PAYLOAD", "Name is required", 400);
         }
 
@@ -68,6 +70,19 @@ export async function POST(req: Request) {
             : { success: true as const, data: null };
         if (!parsedSubject.success) {
             return createAppErrorResponse("INVALID_PAYLOAD", "Invalid subjectId", 400);
+        }
+
+        const parsedSettings = classroomSettingsSchema.safeParse({
+            name,
+            grade: normalizeOptionalText(grade),
+            customGradeName: normalizeOptionalText(customGradeName),
+            roomNumber: normalizeOptionalText(roomNumber),
+            subjectId: parsedSubject.data,
+            customSubjectName: normalizeOptionalText(customSubjectName),
+            theme: theme || DEFAULT_CLASSROOM_THEME,
+        });
+        if (!parsedSettings.success) {
+            return createAppErrorResponse("INVALID_PAYLOAD", parsedSettings.error.issues[0]?.message ?? "Invalid classroom", 400);
         }
 
         const limits = getLimitsForUser(
@@ -92,9 +107,13 @@ export async function POST(req: Request) {
         // Create Classroom
         const classroom = await db.classroom.create({
             data: {
-                name,
-                grade,
-                subjectId: parsedSubject.data,
+                name: parsedSettings.data.name,
+                grade: parsedSettings.data.grade,
+                customGradeName: parsedSettings.data.customGradeName,
+                roomNumber: parsedSettings.data.roomNumber,
+                subjectId: parsedSettings.data.subjectId,
+                customSubjectName: parsedSettings.data.customSubjectName,
+                theme: parsedSettings.data.theme,
                 image,
                 teacherId: session.user.id as string,
                 // Add default skills

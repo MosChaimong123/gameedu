@@ -22,4 +22,20 @@ describe("buildClassroomBasicUpdateData", () => {
             InvalidClassroomBasicUpdateError
         );
     });
+
+    it("stores custom room identity fields", () => {
+        expect(buildClassroomBasicUpdateData({
+            customSubjectName: "วิทยาการคำนวณขั้นสูง",
+            customGradeName: "ห้องเรียนพิเศษ",
+            roomNumber: "EP1",
+        })).toEqual({
+            customSubjectName: "วิทยาการคำนวณขั้นสูง",
+            customGradeName: "ห้องเรียนพิเศษ",
+            roomNumber: "EP1",
+        });
+    });
+
+    it("rejects canonical and custom subjects together", () => {
+        expect(() => buildClassroomBasicUpdateData({ subjectId: "science_technology", customSubjectName: "ฟิสิกส์พิเศษ" })).toThrow(InvalidClassroomBasicUpdateError);
+    });
 });

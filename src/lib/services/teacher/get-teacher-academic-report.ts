@@ -146,7 +146,9 @@ async function loadTeacherClassrooms(teacherId: string, database: PrismaClient) 
             id: true,
             name: true,
             grade: true,
+            customGradeName: true,
             subjectId: true,
+            customSubjectName: true,
             academicConfig: true,
             assignments: {
                 where: { visible: { not: false } },
@@ -173,6 +175,17 @@ async function loadTeacherClassrooms(teacherId: string, database: PrismaClient) 
             },
         },
     });
+}
+
+function subjectOptionForClassroom(classroom: { subjectId: string | null; customSubjectName: string | null }) {
+    if (classroom.subjectId) {
+        const subject = getCanonicalSubjectById(classroom.subjectId as never);
+        return { id: classroom.subjectId, labelTh: subject?.displayNameTh ?? classroom.subjectId, labelEn: subject?.displayNameEn ?? classroom.subjectId };
+    }
+    const custom = classroom.customSubjectName?.trim();
+    if (!custom) return null;
+    const key = `custom:${custom.toLocaleLowerCase("th-TH").replace(/\s+/g, " ")}`;
+    return { id: key, labelTh: custom, labelEn: custom };
 }
 
 function trackedAssignmentIds(classroom: ReportClassroom, termId: "term-1" | "term-2") {
@@ -202,13 +215,9 @@ export async function getTeacherAcademicReport(
     const allClassrooms = await loadTeacherClassrooms(teacherId, deps.db);
     const configs = new Map(allClassrooms.map((classroom) => [classroom.id, parseClassroomAcademicConfig(classroom.academicConfig)]));
 
-    const subjects = [...new Set(allClassrooms.map((classroom) => classroom.subjectId).filter((value): value is string => Boolean(value)))]
-        .map((id) => {
-            const subject = getCanonicalSubjectById(id as never);
-            return { id, labelTh: subject?.displayNameTh ?? id, labelEn: subject?.displayNameEn ?? id };
-        })
+    const subjects = [...new Map(allClassrooms.map(subjectOptionForClassroom).filter((value): value is NonNullable<typeof value> => Boolean(value)).map((option) => [option.id, option])).values()]
         .sort((left, right) => left.labelTh.localeCompare(right.labelTh, "th"));
-    const grades = [...new Set(allClassrooms.map((classroom) => classroom.grade).filter((value): value is string => Boolean(value)))].sort();
+    const grades = [...new Set(allClassrooms.map((classroom) => classroom.customGradeName || classroom.grade).filter((value): value is string => Boolean(value)))].sort();
     const academicYears = [...new Set([...configs.values()].map((config) => config.academicYear).filter(Boolean))].sort().reverse();
 
     const subjectId = requested.subjectId && subjects.some((option) => option.id === requested.subjectId)
@@ -222,8 +231,8 @@ export async function getTeacherAcademicReport(
 
     const eligibleClassrooms = allClassrooms.filter((classroom) => {
         const config = configs.get(classroom.id)!;
-        if (subjectId && classroom.subjectId !== subjectId) return false;
-        if (grade && classroom.grade !== grade) return false;
+        if (subjectId && subjectOptionForClassroom(classroom)?.id !== subjectId) return false;
+        if (grade && (classroom.customGradeName || classroom.grade) !== grade) return false;
         if (academicYear && config.academicYear !== academicYear) return false;
         return true;
     });
@@ -339,13 +348,13 @@ export async function getTeacherAcademicReport(
             assignmentGroups.set(key, group);
         }
 
-        const subject = classroom.subjectId ? getCanonicalSubjectById(classroom.subjectId as never) : null;
+        const subject = subjectOptionForClassroom(classroom);
         return {
             id: classroom.id,
             name: classroom.name,
-            grade: classroom.grade,
-            subjectId: classroom.subjectId,
-            subjectLabelTh: subject?.displayNameTh ?? classroom.subjectId,
+            grade: classroom.customGradeName || classroom.grade,
+            subjectId: subject?.id ?? null,
+            subjectLabelTh: subject?.labelTh ?? null,
             studentCount: classroom.students.length,
             averageScore: scoreAverage(scores),
             highestScore: scores.length > 0 ? Math.max(...scores) : null,

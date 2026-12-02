@@ -1,4 +1,4 @@
-import { beforeEach, describe, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   expectAppErrorResponse,
   makeJsonRequest,
@@ -141,6 +141,38 @@ describe("classrooms route auth contract", () => {
       code: "INVALID_PAYLOAD",
       message: "Name is required",
     });
+  });
+
+  it("creates a classroom with custom subject and room identity fields", async () => {
+    const { POST } = await import("@/app/api/classrooms/route");
+    const response = await POST(makeJsonRequest({
+      name: "ห้องฟิสิกส์",
+      grade: "ม.1",
+      roomNumber: "13",
+      customSubjectName: "ฟิสิกส์ขั้นสูง",
+      theme: "from-blue-500 to-cyan-500",
+    }));
+    expect(response.status).toBe(200);
+    expect(mockClassroomCreate).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        name: "ห้องฟิสิกส์",
+        grade: "ม.1",
+        roomNumber: "13",
+        subjectId: null,
+        customSubjectName: "ฟิสิกส์ขั้นสูง",
+      }),
+    }));
+  });
+
+  it("rejects canonical and custom subjects in the same create request", async () => {
+    const { POST } = await import("@/app/api/classrooms/route");
+    const response = await POST(makeJsonRequest({
+      name: "ห้องฟิสิกส์",
+      subjectId: "science_technology",
+      customSubjectName: "ฟิสิกส์ขั้นสูง",
+      theme: "from-blue-500 to-cyan-500",
+    }));
+    expect(response.status).toBe(400);
   });
 
   it("returns not found when the requested classroom does not belong to the current teacher", async () => {

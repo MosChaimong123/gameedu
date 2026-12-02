@@ -10,7 +10,6 @@ import { ClassroomTable } from "./classroom-table";
 import { AddAssignmentDialog } from "./add-assignment-dialog";
 import { StudentManagerDialog } from "./student-manager-dialog";
 import { StudentHistoryModal } from "./student-history-modal";
-import { ClassroomSettingsDialog } from "./classroom-settings-dialog";
 import { ClassroomDashboardToolbar } from "./classroom-dashboard-toolbar";
 import { Button } from "@/components/ui/button";
 import {
@@ -96,8 +95,6 @@ export function ClassroomDashboard({
         updateStudents,
         appendStudents,
         updateSkills,
-        updateClassroomBasics,
-        resetLocalBehaviorPoints,
     } = useClassroomDashboardState(initialClassroom);
     const {
         menuOpen,
@@ -114,8 +111,6 @@ export function ClassroomDashboard({
         setShowAddAssignment,
         showStudentManager,
         setShowStudentManager,
-        showSettings,
-        setShowSettings,
         historyStudentId,
         setHistoryStudentId,
         mobileToolbarOpen,
@@ -325,7 +320,6 @@ export function ClassroomDashboard({
                     onOpenStudentManager={() => setShowStudentManager(true)}
                     onToggleSelectMultiple={() => setIsSelectMultiple((value) => !value)}
                     onOpenLineManager={() => setLineManagerOpen(true)}
-                    onOpenSettings={() => setShowSettings(true)}
                 />
             )}
 
@@ -615,15 +609,6 @@ export function ClassroomDashboard({
                 onOpenChange={(o) => !o && setHistoryStudentId(null)}
                 theme={classroom.theme || ''}
             />
-
-            <ClassroomSettingsDialog
-                classroom={classroom}
-                open={showSettings}
-                onOpenChange={setShowSettings}
-                onSaved={updateClassroomBasics as never}
-                onPointsReset={resetLocalBehaviorPoints}
-            />
-
 
         </div>
     );

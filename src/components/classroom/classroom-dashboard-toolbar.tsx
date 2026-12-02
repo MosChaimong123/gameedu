@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import Image from "next/image";
+import Link from "next/link";
 import {
     CheckSquare,
     ChevronDown,
@@ -25,6 +25,7 @@ import { AddStudentDialog } from "./add-student-dialog";
 import { StudentLoginsDialog } from "./student-logins-dialog";
 import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashboard/classroom-dashboard.types";
 import { getThemeAccentColor } from "@/lib/classroom-utils";
+import { buildClassroomRoomIdentity } from "@/lib/classroom-room-identity";
 
 interface ClassroomDashboardToolbarProps {
     t: (key: string, params?: Record<string, string | number>) => string;
@@ -41,7 +42,6 @@ interface ClassroomDashboardToolbarProps {
     onOpenStudentManager: () => void;
     onToggleSelectMultiple: () => void;
     onOpenLineManager: () => void;
-    onOpenSettings: () => void;
 }
 
 export function ClassroomDashboardToolbar({
@@ -59,12 +59,12 @@ export function ClassroomDashboardToolbar({
     onOpenStudentManager,
     onToggleSelectMultiple,
     onOpenLineManager,
-    onOpenSettings,
 }: ClassroomDashboardToolbarProps) {
     const totalStudents = classroom.students.length;
     const onlineCount = classroom.students.filter((student) => onlineStudentIds.has(student.id)).length;
     const offlineCount = Math.max(totalStudents - onlineCount, 0);
     const toolbarAccent = getThemeAccentColor(classroom.theme);
+    const roomIdentity = buildClassroomRoomIdentity(classroom);
     const toolbarChromeStyle = {
         "--toolbar-accent": toolbarAccent,
     } as CSSProperties;
@@ -77,19 +77,9 @@ export function ClassroomDashboardToolbar({
             {/* Header */}
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#f2f2f2] bg-[#fafafa] px-6 py-5">
                 <div className="flex items-center gap-4">
-                    <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-[16px] border border-[#e5e7eb] bg-white p-2 text-2xl md:p-2.5">
-                        {classroom.emoji?.startsWith("data:image") || classroom.emoji?.startsWith("http") ? (
-                            <Image
-                                src={classroom.emoji}
-                                alt={t("classroomIconAlt")}
-                                width={56}
-                                height={56}
-                                className="h-full w-full object-cover"
-                                unoptimized
-                            />
-                        ) : (
-                            <span>{classroom.emoji || classroom.image || "🏫"}</span>
-                        )}
+                    <div className="flex h-14 w-14 flex-col items-center justify-center rounded-[16px] border border-[#e5e7eb] bg-white text-center shadow-sm">
+                        <span className="text-lg font-black leading-none text-slate-900">{roomIdentity.primary}</span>
+                        <span className="mt-1 max-w-12 truncate text-[9px] font-bold text-slate-400">{roomIdentity.secondary}</span>
                     </div>
                     <div>
                         <p className="text-xs font-normal uppercase tracking-[0.28px] text-[#93939f]">
@@ -169,9 +159,8 @@ export function ClassroomDashboardToolbar({
                                     <MessageCircleMore />
                                     {t("classroomManageLine")}
                                 </DropdownMenuItem>
-                                <DropdownMenuItem className="min-h-11 rounded-xl" onSelect={onOpenSettings}>
-                                    <Settings />
-                                    {t("openSettings")}
+                                <DropdownMenuItem className="min-h-11 rounded-xl" asChild>
+                                    <Link href={`/dashboard/classrooms/${classroom.id}/settings`}><Settings />{t("openSettings")}</Link>
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>

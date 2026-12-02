@@ -10,7 +10,6 @@ export function useClassroomDashboardUiState() {
     const [showResetConfirm, setShowResetConfirm] = useState(false);
     const [showAddAssignment, setShowAddAssignment] = useState(false);
     const [showStudentManager, setShowStudentManager] = useState(false);
-    const [showSettings, setShowSettings] = useState(false);
     const [historyStudentId, setHistoryStudentId] = useState<string | null>(null);
     const [mobileToolbarOpen, setMobileToolbarOpen] = useState(false);
 
@@ -29,8 +28,6 @@ export function useClassroomDashboardUiState() {
         setShowAddAssignment,
         showStudentManager,
         setShowStudentManager,
-        showSettings,
-        setShowSettings,
         historyStudentId,
         setHistoryStudentId,
         mobileToolbarOpen,

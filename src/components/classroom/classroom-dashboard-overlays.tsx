@@ -16,7 +16,6 @@ import { TimerWidget } from "./toolkit/timer-widget";
 import { RandomPicker } from "./toolkit/random-picker";
 import { GroupMaker } from "./toolkit/group-maker";
 import { StudentHistoryModal } from "./student-history-modal";
-import { ClassroomSettingsDialog } from "./classroom-settings-dialog";
 import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashboard/classroom-dashboard.types";
 import type { DashboardTranslateFn } from "./classroom-dashboard.types";
 
@@ -40,8 +39,6 @@ interface ClassroomDashboardOverlaysProps {
     setShowGroupMaker: (open: boolean) => void;
     historyStudentId: string | null;
     setHistoryStudentId: (studentId: string | null) => void;
-    showSettings: boolean;
-    setShowSettings: (open: boolean) => void;
     selectedStudentName: string;
     onSelectSkill: (skillId: string, weight: number) => void;
     onSkillsChanged: (skills: ClassroomDashboardViewModel["skills"]) => void;
@@ -49,8 +46,6 @@ interface ClassroomDashboardOverlaysProps {
     onAssignmentsAdded: (assignments: ClassroomDashboardViewModel["assignments"]) => void;
     onStudentsChanged: (students: ClassroomDashboardViewModel["students"]) => void;
     onSavedGroupsChange: (savedGroups: { id: string; name: string; studentIds: string[] }[]) => void;
-    onSavedClassroom: (classroom: ClassroomDashboardViewModel) => void;
-    onPointsReset: () => void;
 }
 
 export function ClassroomDashboardOverlays({
@@ -73,8 +68,6 @@ export function ClassroomDashboardOverlays({
     setShowGroupMaker,
     historyStudentId,
     setHistoryStudentId,
-    showSettings,
-    setShowSettings,
     selectedStudentName,
     onSelectSkill,
     onSkillsChanged,
@@ -82,8 +75,6 @@ export function ClassroomDashboardOverlays({
     onAssignmentsAdded,
     onStudentsChanged,
     onSavedGroupsChange,
-    onSavedClassroom,
-    onPointsReset,
 }: ClassroomDashboardOverlaysProps) {
     return (
         <>
@@ -169,14 +160,6 @@ export function ClassroomDashboardOverlays({
                 open={!!historyStudentId}
                 onOpenChange={(open) => !open && setHistoryStudentId(null)}
                 theme={classroom.theme || ""}
-            />
-
-            <ClassroomSettingsDialog
-                classroom={classroom}
-                open={showSettings}
-                onOpenChange={setShowSettings}
-                onSaved={onSavedClassroom as never}
-                onPointsReset={onPointsReset}
             />
 
         </>

@@ -54,6 +54,7 @@ next-env.d.ts
 
 # local test and QA outputs
 /output/
+/work/
 
 # curriculum import scratch (regenerated from source DOCX)
 /tmp-secondary-core-document.xml

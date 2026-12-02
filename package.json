@@ -37,7 +37,7 @@
     "dev:clear-lock": "rimraf .next/dev/lock",
     "dev:fresh": "rimraf .next && npm run dev",
     "clean": "rimraf .next dist",
-    "build": "npm run clean && node scripts/prisma-generate-build.mjs && next build --webpack && tsc --project tsconfig.server.json",
+    "build": "npm run clean && node scripts/prisma-generate-build.mjs && node --max-old-space-size=4096 node_modules/next/dist/bin/next build --webpack && tsc --project tsconfig.server.json",
     "postinstall": "prisma generate",
     "start": "node run-server.cjs",
     "lint": "eslint",

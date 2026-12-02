@@ -10,9 +10,7 @@ type Props = {
 
 const LEARNING_TABS = new Set(["assignments", "lessons", "courses", "board", "history"]);
 
-/**
- * อ่าน query ครั้งเดียวตอนโหลด: `tab`, `open` / `negamon` แล้วซิงก์แท็บหรือไปหน้า Negamon
- */
+/** อ่าน query ครั้งเดียวตอนโหลดเพื่อเลือกแท็บการเรียน */
 function StudentDashboardUrlParamsHandlerInner({ setActiveTab }: Props) {
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -25,13 +23,6 @@ function StudentDashboardUrlParamsHandlerInner({ setActiveTab }: Props) {
             return;
         }
         if (appliedKey.current === key) return;
-
-        if (searchParams.has("open") || searchParams.has("negamon")) {
-            appliedKey.current = key;
-            setActiveTab("assignments");
-            router.replace("/student/access", { scroll: false });
-            return;
-        }
 
         const tabParam = searchParams.get("tab");
         const isLearningTab = Boolean(tabParam && LEARNING_TABS.has(tabParam));

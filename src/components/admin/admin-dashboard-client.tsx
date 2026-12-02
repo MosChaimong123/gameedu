@@ -7,7 +7,6 @@ import {
   Activity,
   BookOpen,
   CheckCircle2,
-  Gamepad2,
   GraduationCap,
   Loader2,
   MailCheck,
@@ -56,7 +55,6 @@ type AdminDashboardClientProps = {
     verified: number;
     unverified: number;
     sets: number;
-    games: number;
   };
   recentUsers: AdminDashboardRecentUser[];
 };
@@ -144,7 +142,6 @@ export function AdminDashboardClient({ userName, displayInitial, counts, recentU
     { labelKey: "adminStatVerifiedEmails", value: counts.verified, icon: MailCheck, bg: "bg-emerald-50", text: "text-emerald-600" },
     { labelKey: "adminStatUnverifiedEmails", value: counts.unverified, icon: MailX, bg: "bg-amber-50", text: "text-amber-600" },
     { labelKey: "adminStatQuestionSets", value: counts.sets, icon: BookOpen, bg: "bg-orange-50", text: "text-orange-600" },
-    { labelKey: "adminStatGamesPlayed", value: counts.games, icon: Gamepad2, bg: "bg-slate-100", text: "text-slate-700" },
   ] as const;
 
   const links = [

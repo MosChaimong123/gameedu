@@ -11,7 +11,7 @@ import {
   normalizeVerificationReferenceCode,
 } from "@/lib/email-verification";
 import { logAuditEvent } from "@/lib/security/audit-log";
-import { EMAIL_CHANGE_PURPOSE } from "../request/route";
+import { EMAIL_CHANGE_PURPOSE } from "@/lib/auth/email-change-purpose";
 import { activeUserAuthSessionFilter } from "@/lib/auth/session-registry";
 
 const bodySchema = z.object({

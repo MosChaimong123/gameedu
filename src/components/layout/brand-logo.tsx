@@ -38,8 +38,8 @@ export function BrandLogo({
         <Image
             src={BRAND_LOGO_PATH}
             alt={BRAND_LOGO_ALT}
-            width={320}
-            height={100}
+            width={1024}
+            height={1024}
             priority={priority}
             className={cn(
                 "w-auto object-contain object-left",

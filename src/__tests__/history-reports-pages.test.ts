@@ -101,13 +101,6 @@ describe("history and reports pages", () => {
     mockQuestionSetFindUnique.mockResolvedValue({ questions: [] });
   });
 
-  it("redirects the retired history page to the dashboard", async () => {
-    const HistoryPage = (await import("@/app/dashboard/history/page")).default;
-
-    expect(() => HistoryPage()).toThrow("NEXT_REDIRECT");
-    expect(mockRedirect).toHaveBeenCalledWith("/dashboard");
-  });
-
   it("does not query game history for the reports overview", async () => {
     const ReportsPage = (await import("@/app/dashboard/reports/page")).default;
 
@@ -123,10 +116,4 @@ describe("history and reports pages", () => {
     expect(mockRedirect).toHaveBeenCalledWith("/dashboard/reports");
   });
 
-  it("redirects retired history details to the dashboard", async () => {
-    const HistoryDetailPage = (await import("@/app/dashboard/history/[id]/page")).default;
-
-    expect(() => HistoryDetailPage()).toThrow("NEXT_REDIRECT");
-    expect(mockRedirect).toHaveBeenCalledWith("/dashboard");
-  });
 });

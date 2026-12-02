@@ -91,19 +91,6 @@ export function StudentHomeContent({
             </div>
 
             <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-                <div className="flex items-center justify-between rounded-3xl bg-gradient-to-r from-indigo-600 to-purple-600 p-6 text-white shadow-xl shadow-indigo-200">
-                    <div>
-                        <h2 className="mb-1 text-xl font-black">{t("studentHomeJoinGameTitle")}</h2>
-                        <p className="text-sm text-white/70">{t("studentHomeJoinGameSubtitle")}</p>
-                    </div>
-                    <Link
-                        href="/play"
-                        className="rounded-2xl bg-white px-5 py-3 text-sm font-black text-indigo-600 shadow-lg transition-all hover:shadow-xl active:scale-95"
-                    >
-                        {t("studentHomeJoinGameCta")}
-                    </Link>
-                </div>
-
                 {studentRecords.length === 0 ? (
                     <div className="rounded-3xl border border-slate-100 bg-white p-12 text-center shadow-md">
                         <Star className="mx-auto mb-4 h-16 w-16 text-slate-200" />

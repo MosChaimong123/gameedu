@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { createAppErrorResponse } from "@/lib/api-error";
 import { verifyPassword } from "@/lib/auth/password-hash";
+import { EMAIL_CHANGE_PURPOSE } from "@/lib/auth/email-change-purpose";
 import {
   buildEmailVerificationExpiry,
   EMAIL_VERIFICATION_EXPIRES_MINUTES,
@@ -23,8 +24,6 @@ import {
   digestRateLimitIdentifier,
   getRequestClientIdentifier,
 } from "@/lib/security/rate-limit";
-
-export const EMAIL_CHANGE_PURPOSE = "EMAIL_CHANGE";
 
 const bodySchema = z.object({
   newEmail: z.string().email().transform(normalizeVerificationEmail),

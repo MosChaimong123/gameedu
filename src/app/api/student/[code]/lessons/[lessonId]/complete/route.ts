@@ -3,12 +3,7 @@ import { createAppErrorResponse } from "@/lib/api-error"
 import { db } from "@/lib/db"
 import { isLessonContentV2 } from "@/lib/lessons/lesson-content"
 import { summarizeStudentLessonProgress } from "@/lib/lessons/lesson-progress"
-import { sendNotification } from "@/lib/notifications"
 import { getStudentLoginCodeVariants } from "@/lib/student-login-code"
-import { isClassroomGameSystemEnabled } from "@/lib/classroom-game-system"
-
-const LESSON_COMPLETE_XP = 5
-const LESSON_COMPLETE_GOLD = 20
 
 type Params = { params: Promise<{ code: string; lessonId: string }> }
 
@@ -120,8 +115,6 @@ export async function POST(_req: Request, { params }: Params) {
             )
         }
 
-        const isFirstCompletion = !existing
-
         const completion = await db.lessonCompletion.upsert({
             where: {
                 lessonAssignmentId_studentId: {
@@ -139,43 +132,7 @@ export async function POST(_req: Request, { params }: Params) {
             },
         })
 
-        const shouldAwardGameReward = isFirstCompletion && isClassroomGameSystemEnabled()
-
-        if (shouldAwardGameReward) {
-            await db.student.update({
-                where: { id: student.id },
-                data: {
-                    behaviorPoints: { increment: LESSON_COMPLETE_XP },
-                    gold: { increment: LESSON_COMPLETE_GOLD },
-                    history: {
-                        create: {
-                            reason: `เรียนจบบทเรียน: ${assignment.lesson.title}`,
-                            value: LESSON_COMPLETE_XP,
-                        },
-                    },
-                },
-            })
-
-            await sendNotification({
-                studentId: student.id,
-                type: "SUCCESS",
-                link: `/student/${trimmedCode}`,
-                i18n: {
-                    titleKey: "lessonCompleteTitle",
-                    messageKey: "lessonCompleteBody",
-                    params: {
-                        xp: LESSON_COMPLETE_XP,
-                        gold: LESSON_COMPLETE_GOLD,
-                        title: assignment.lesson.title,
-                    },
-                },
-            })
-        }
-
-        return NextResponse.json(
-            { completion, reward: shouldAwardGameReward ? { xp: LESSON_COMPLETE_XP, gold: LESSON_COMPLETE_GOLD } : null },
-            { status: 201 }
-        )
+        return NextResponse.json({ completion, reward: null }, { status: 201 })
     } catch (error) {
         console.error("[STUDENT_LESSON_COMPLETE]", error)
         return createAppErrorResponse("INTERNAL_ERROR", "Failed to record completion", 500)

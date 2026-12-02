@@ -17,11 +17,7 @@ export function DashboardContinueWorking({ items }: { items: TeacherDashboardPen
     const locale = language === "th" ? "th-TH" : "en-US";
 
     return (
-        <section className="rounded-[1.75rem] border border-slate-200/70 bg-white p-5 shadow-sm sm:p-6">
-            <h3 className="mb-3 text-lg font-black tracking-tight text-slate-900">
-                {t("continueWorkingTitle")}
-            </h3>
-
+        <div>
             {items.length === 0 ? (
                 <p className="text-sm font-medium text-slate-500">{t("continueWorkingEmpty")}</p>
             ) : (
@@ -33,7 +29,7 @@ export function DashboardContinueWorking({ items }: { items: TeacherDashboardPen
                             <li key={`${item.kind}-${item.id}`}>
                                 <Link
                                     href={item.href}
-                                    className="group flex items-center gap-3 py-2.5 transition-colors hover:text-slate-900"
+                                    className="group flex items-center gap-3 rounded-lg py-2.5 transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan focus-visible:ring-offset-2"
                                 >
                                     <Icon
                                         className={`h-5 w-5 shrink-0 ${NAV_GROUP_ICON_CLASSES.create}`}
@@ -60,6 +56,6 @@ export function DashboardContinueWorking({ items }: { items: TeacherDashboardPen
                     })}
                 </ul>
             )}
-        </section>
+        </div>
     );
 }

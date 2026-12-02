@@ -55,7 +55,7 @@ export interface DashboardStudent {
     lastCheckIn: string | null;
 }
 
-export type StudentDashboardMode = "learn" | "game";
+export type StudentDashboardMode = "learn";
 
 export type StudentDashboardTranslateFn = (
     key: string,

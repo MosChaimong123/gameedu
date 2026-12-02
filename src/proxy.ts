@@ -1,25 +1,10 @@
 import { NextFetchEvent, NextRequest, NextResponse } from "next/server";
 import { auth } from "./auth";
-import {
-  CLASSROOM_GAME_RETIRED_ERROR,
-  isClassroomGameSystemEnabled,
-  isRetiredClassroomGameRequest,
-} from "./lib/classroom-game-system";
 
 const SAFE_STUDENT_SEGMENTS = new Set(["access", "home"]);
 
 function applyStudentCodeBoundary(request: NextRequest) {
   const segments = request.nextUrl.pathname.split("/").filter(Boolean);
-
-  if (
-    !isClassroomGameSystemEnabled() &&
-    isRetiredClassroomGameRequest(request.method, request.nextUrl.pathname)
-  ) {
-    return NextResponse.json(CLASSROOM_GAME_RETIRED_ERROR, {
-      status: 410,
-      headers: { "Cache-Control": "no-store" },
-    });
-  }
 
   if (segments[0] === "api" && segments[1] === "student") {
     if (segments[2] && segments[2] !== "access") {

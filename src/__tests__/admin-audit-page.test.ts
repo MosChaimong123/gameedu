@@ -35,7 +35,7 @@ describe("admin audit page", () => {
     mockAuth.mockResolvedValue({ user: { id: "teacher-1", role: "TEACHER" } });
     const AdminAuditPage = (await import("@/app/admin/audit/page")).default;
 
-    await expect(AdminAuditPage()).rejects.toThrow("NEXT_REDIRECT");
+    await expect(AdminAuditPage({})).rejects.toThrow("NEXT_REDIRECT");
     expect(mockRedirect).toHaveBeenCalledWith("/dashboard");
     expect(mockListRecentAuditEvents).not.toHaveBeenCalled();
   });
@@ -45,7 +45,7 @@ describe("admin audit page", () => {
     mockListRecentAuditEvents.mockResolvedValue([]);
     const AdminAuditPage = (await import("@/app/admin/audit/page")).default;
 
-    await AdminAuditPage();
+    await AdminAuditPage({});
 
     expect(mockListRecentAuditEvents).toHaveBeenCalledWith(100, {
       action: "",

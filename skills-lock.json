@@ -1,0 +1,49 @@
+{
+  "skills": {
+    "check-skills": {
+      "commit": "88f032bbd7fb3c6dafce9c44de037fa1b8522d23",
+      "computedHash": "0ecaab2eb4fb103f3c2d0fc751914159b125117f4294f0ace97a218945ee277c",
+      "skillPath": "plugins/codex-security/skills/check-skills/SKILL.md",
+      "source": "openai/codex-security",
+      "sourceType": "github"
+    },
+    "nextjs": {
+      "commit": "981b02c0c44058b595f3b4180002c3ae3c806d40",
+      "computedHash": "caeedf1488139358a5d17053709b680ba0141efea7d632d7d7d14adb65804ea6",
+      "skillPath": "plugins/vercel/skills/nextjs/SKILL.md",
+      "source": "openai/plugins",
+      "sourceType": "github"
+    },
+    "prisma-client-api": {
+      "commit": "6d56d7def81044e9b02dd2eefcd1edaf833cbe6d",
+      "computedHash": "a4810158b4b436a69e782e6fab95a0ed5e5e0b2786c2ed00322051d29c4c2b64",
+      "skillPath": "prisma-client-api/SKILL.md",
+      "source": "prisma/skills",
+      "sourceType": "github"
+    },
+    "vercel-react-best-practices": {
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "computedHash": "7991ed4fbecdac23f47c1a40c243e00a212a9e7f3604db93959b3ae11dffe299",
+      "installMode": "copy",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "installMode": "copy",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "webapp-testing": {
+      "commit": "0fd6da0fccf25027004793c6211869dfd170e07a",
+      "computedHash": "01b69a134783a166cd0784bbc4a3c0ee5856913d4ab7f412bd0c93c74f6e02bb",
+      "skillPath": "skills/.curated/quality/webapp-testing/SKILL.md",
+      "source": "vadimcomanescu/codex-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

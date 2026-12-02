@@ -66,7 +66,7 @@ export const QuickActions = ({ role, kpiSlot }: QuickActionsProps) => {
                 image={heroImage}
                 primaryAction={{
                     label: isStudent ? t("joinGame") : t("heroHostGame"),
-                    onActivate: () => router.push(isStudent ? "/play" : "/dashboard/my-sets"),
+                    onActivate: () => router.push(isStudent ? "/student/home" : "/dashboard/my-sets"),
                 }}
                 secondaryAction={
                     isStudent

@@ -4,7 +4,6 @@ import { motion } from "framer-motion";
 import { LayoutDashboard, MessageSquare, Trophy, GraduationCap, Layers3 } from "lucide-react";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
-import { brandPurpleTabActiveCn } from "@/components/classroom/gamification-toolbar-styles";
 import { isCoursesUiEnabled } from "@/lib/courses-ui-enabled";
 import type { StudentDashboardTranslateFn } from "@/lib/services/student-dashboard/student-dashboard.types";
 
@@ -72,7 +71,7 @@ export function StudentDashboardTabNav({ t }: StudentDashboardTabNavProps) {
                                 "hover:bg-slate-50 hover:text-slate-800",
                                 "focus-visible:ring-2 focus-visible:ring-purple-500/30 focus-visible:ring-offset-2 focus-visible:ring-offset-white",
                                 "data-[state=active]:[&_svg]:scale-[1.06]",
-                                brandPurpleTabActiveCn,
+                                "data-[state=active]:bg-purple-50 data-[state=active]:text-purple-700",
                                 "sm:px-4 sm:text-sm"
                             )}
                         >

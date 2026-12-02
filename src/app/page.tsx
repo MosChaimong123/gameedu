@@ -80,13 +80,6 @@ export default async function Home() {
                         </p>
 
                         <div className="flex flex-row flex-wrap items-center justify-center gap-2 pt-0.5 sm:gap-3 sm:pt-2">
-                            <Link href="/play" className="min-w-0 flex-1 sm:flex-initial sm:min-w-[10.5rem]">
-                                <Button className="h-10 w-full min-w-0 rounded-full bg-brand-pink px-4 text-sm font-bold text-white shadow-[0_3px_0_rgb(190,24,93)] sm:h-11 sm:px-5 sm:text-base md:h-12 md:text-lg">
-                                    {copy.joinGame}
-                                    <ArrowRight className="ml-1 h-4 w-4 shrink-0 sm:ml-1.5 sm:h-5 sm:w-5" />
-                                </Button>
-                            </Link>
-
                             <Link href="/dashboard" className="min-w-0 flex-1 sm:flex-initial sm:min-w-[10.5rem]">
                                 <Button
                                     variant="outline"

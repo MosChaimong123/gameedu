@@ -1,5 +1,4 @@
 import { PLAN_LIMITS, type PlanLimits, type SubscriptionPlanId } from "@/constants/plan-limits";
-import { DEFAULT_NEGAMON_SPECIES } from "@/lib/negamon-species";
 import type { AppRole } from "@/lib/roles";
 import { isAppRole } from "@/lib/roles";
 
@@ -112,50 +111,4 @@ export function countQuestionsInJson(questions: unknown): number {
         return 0;
     }
     return questions.length;
-}
-
-const DEFAULT_SPECIES_IDS = new Set(DEFAULT_NEGAMON_SPECIES.map((s) => s.id));
-
-export function getAllowedNegamonSpeciesIdsForPlan(limits: PlanLimits): Set<string> {
-    if (limits.negamonDefaultSpeciesSlotCount == null) {
-        return new Set(DEFAULT_NEGAMON_SPECIES.map((s) => s.id));
-    }
-    const slice = DEFAULT_NEGAMON_SPECIES.slice(0, limits.negamonDefaultSpeciesSlotCount);
-    return new Set(slice.map((s) => s.id));
-}
-
-export type NegamonSpeciesPlanViolation =
-    | "too_many_species"
-    | "species_not_allowed"
-    | "custom_species_not_allowed";
-
-/**
- * Validate `negamon.species` against plan limits. Skip when `negamon` absent or species list empty
- * (empty means “use defaults” in UI — defaults may exceed FREE cap until teacher saves; enforce on PATCH).
- */
-export function validateNegamonSpeciesForPlan(
-    limits: PlanLimits,
-    species: Array<{ id: string }> | undefined | null
-): NegamonSpeciesPlanViolation | null {
-    if (!species?.length) {
-        return null;
-    }
-    if (species.length > limits.maxNegamonSpeciesInClassroom) {
-        return "too_many_species";
-    }
-
-    const allowedDefaults = getAllowedNegamonSpeciesIdsForPlan(limits);
-
-    for (const row of species) {
-        const id = row.id;
-        const isDefault = DEFAULT_SPECIES_IDS.has(id);
-        if (!isDefault && !limits.negamonAllowCustomSpecies) {
-            return "custom_species_not_allowed";
-        }
-        if (isDefault && !allowedDefaults.has(id)) {
-            return "species_not_allowed";
-        }
-    }
-
-    return null;
 }

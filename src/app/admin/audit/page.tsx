@@ -79,7 +79,7 @@ function buildAuditQueryString(params: {
   return query ? `?${query}` : "";
 }
 
-export default async function AdminAuditPage({ searchParams }: AdminAuditPageProps = {}) {
+export default async function AdminAuditPage({ searchParams }: AdminAuditPageProps) {
   const session = await auth();
   const role = session?.user?.role;
 

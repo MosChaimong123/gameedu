@@ -128,6 +128,7 @@ Use the sections below to find what you need.
 | Document | Purpose |
 |----------|---------|
 | [commercial-production-roadmap.md](commercial-production-roadmap.md) | Commercial roadmap |
+| [teacher-dashboard-command-center-redesign-plan.md](teacher-dashboard-command-center-redesign-plan.md) | Current Teacher Dashboard redesign plan and implementation checklist |
 | [admin-role-and-user-management-plan.md](admin-role-and-user-management-plan.md) | Admin role redesign plan |
 | [email-verification-code-plan.md](email-verification-code-plan.md) | Email verification flow plan |
 | [i18n-system-followup-plan.md](i18n-system-followup-plan.md) | i18n system follow-up |

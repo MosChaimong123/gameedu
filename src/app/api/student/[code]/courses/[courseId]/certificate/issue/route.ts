@@ -10,7 +10,6 @@ import { buildCourseProgressSnapshot } from "@/lib/courses/course-progress"
 import { db } from "@/lib/db"
 import { sendNotification } from "@/lib/notifications"
 import { getStudentLoginCodeVariants } from "@/lib/student-login-code"
-import { isClassroomGameSystemEnabled } from "@/lib/classroom-game-system"
 
 type Params = { params: Promise<{ code: string; courseId: string }> }
 
@@ -197,12 +196,6 @@ export async function POST(_req: Request, { params }: Params) {
             return createAppErrorResponse("NOT_FOUND", "Course certificate is not enabled", 404)
         }
 
-        const gameRewardsEnabled = isClassroomGameSystemEnabled()
-        const behaviorPointReward = gameRewardsEnabled
-            ? Math.max(0, payload.rewardSnapshot?.behaviorPoints ?? 0)
-            : 0
-        const achievementId = gameRewardsEnabled ? payload.rewardSnapshot?.achievementId ?? null : null
-
         const certificate = await db.$transaction(async (tx) => {
             const created = await tx.courseCertificate.create({
                 data: {
@@ -213,7 +206,7 @@ export async function POST(_req: Request, { params }: Params) {
                     description: payload.description,
                     certificateCode: payload.certificateCode,
                     criteriaSnapshot: payload.criteriaSnapshot,
-                    rewardSnapshot: gameRewardsEnabled ? payload.rewardSnapshot : null,
+                    rewardSnapshot: null,
                 },
                 select: {
                     id: true,
@@ -223,39 +216,6 @@ export async function POST(_req: Request, { params }: Params) {
                     issuedAt: true,
                 },
             })
-
-            if (behaviorPointReward > 0) {
-                await tx.student.update({
-                    where: { id: state.student.id },
-                    data: {
-                        behaviorPoints: { increment: behaviorPointReward },
-                    },
-                })
-                await tx.pointHistory.create({
-                    data: {
-                        studentId: state.student.id,
-                        value: behaviorPointReward,
-                        reason: `Course certificate reward: ${state.assignment.course.title}`,
-                    },
-                })
-            }
-
-            if (achievementId) {
-                await tx.studentAchievement.upsert({
-                    where: {
-                        studentId_achievementId: {
-                            studentId: state.student.id,
-                            achievementId,
-                        },
-                    },
-                    create: {
-                        studentId: state.student.id,
-                        achievementId,
-                        goldRewarded: behaviorPointReward,
-                    },
-                    update: {},
-                })
-            }
 
             return created
         })
@@ -270,7 +230,7 @@ export async function POST(_req: Request, { params }: Params) {
 
         return NextResponse.json({
             certificate: summarizeIssuedCourseCertificate(certificate),
-            reward: gameRewardsEnabled ? payload.rewardSnapshot : null,
+            reward: null,
         })
     } catch (error) {
         console.error("[STUDENT_COURSE_CERTIFICATE_POST]", error)

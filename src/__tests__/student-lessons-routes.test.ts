@@ -521,7 +521,7 @@ describe("student lessons routes", () => {
         });
     });
 
-    it("issues separate topic rewards and certificates for different topics in the same lesson", async () => {
+    it("issues separate topic certificates for different topics in the same lesson", async () => {
         mockLessonAssignmentFindUnique.mockResolvedValue({
             id: "lesson-assignment-1",
             lesson: { id: "lesson-1", status: "PUBLISHED", title: "Lesson 1", content: topicAssessmentLessonContentV2 },
@@ -605,7 +605,7 @@ describe("student lessons routes", () => {
         expect(firstBody.certificate?.certificateCode).toBe("CODE-topic-assessment-1");
         expect(secondBody.certificate?.certificateCode).toBe("CODE-topic-assessment-2");
         expect(mockLessonCertificateCreate).toHaveBeenCalledTimes(2);
-        expect(mockStudentUpdate).toHaveBeenCalledTimes(2);
+        expect(mockStudentUpdate).not.toHaveBeenCalled();
     });
 
     it("does not re-award topic reward and certificate twice for the same topic", async () => {
@@ -645,7 +645,7 @@ describe("student lessons routes", () => {
         expect(mockLessonCertificateCreate).not.toHaveBeenCalled();
     });
 
-    it("completes a lesson and awards only on first completion", async () => {
+    it("completes a lesson without retired game rewards", async () => {
         mockLessonAssessmentAttemptFindMany.mockResolvedValue([
             {
                 questionSetId: "set-topic-1",
@@ -688,27 +688,14 @@ describe("student lessons routes", () => {
         const body = await res.json();
 
         expect(res.status).toBe(201);
-        expect(body.reward).toEqual({ xp: 5, gold: 20 });
+        expect(body.reward).toBeNull();
         expect(mockLessonCompletionUpsert).toHaveBeenCalledWith(
             expect.objectContaining({
                 create: expect.objectContaining({ quizScore: null }),
             })
         );
-        expect(mockStudentUpdate).toHaveBeenCalledWith(
-            expect.objectContaining({
-                where: { id: "student-1" },
-                data: expect.objectContaining({
-                    behaviorPoints: { increment: 5 },
-                    gold: { increment: 20 },
-                }),
-            })
-        );
-        expect(mockSendNotification).toHaveBeenCalledWith(
-            expect.objectContaining({
-                studentId: "student-1",
-                link: "/student/abc123",
-            })
-        );
+        expect(mockStudentUpdate).not.toHaveBeenCalled();
+        expect(mockSendNotification).not.toHaveBeenCalled();
     });
 
     it("records lesson completion without game rewards when classroom games are retired", async () => {

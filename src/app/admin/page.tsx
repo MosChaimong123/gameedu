@@ -19,7 +19,6 @@ export default async function AdminDashboardPage() {
     verifiedCount,
     unverifiedCount,
     setCount,
-    gameCount,
   ] = await Promise.all([
     db.user.count(),
     db.user.count({ where: { role: "ADMIN" } }),
@@ -28,7 +27,6 @@ export default async function AdminDashboardPage() {
     db.user.count({ where: { emailVerified: { not: null } } }),
     db.user.count({ where: { emailVerified: null } }),
     db.questionSet.count(),
-    db.gameHistory.count(),
   ]);
 
   const recentUsers = await db.user.findMany({
@@ -67,7 +65,6 @@ export default async function AdminDashboardPage() {
     verified: verifiedCount,
     unverified: unverifiedCount,
         sets: setCount,
-        games: gameCount,
       }}
       recentUsers={recentUsers.map((user) => ({
         ...user,

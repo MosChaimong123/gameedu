@@ -146,7 +146,7 @@ describe("student course certificate route", () => {
         )
     })
 
-    it("issues a certificate and applies rewards when requirements are met", async () => {
+    it("issues a certificate without retired game rewards when requirements are met", async () => {
         const { POST } = await import("@/app/api/student/[code]/courses/[courseId]/certificate/issue/route")
         const res = await POST(new Request("http://localhost/api/student/abc123/courses/course-1/certificate/issue", { method: "POST" }), {
             params: Promise.resolve({ code: "abc123", courseId: "course-1" }),
@@ -155,8 +155,9 @@ describe("student course certificate route", () => {
 
         expect(res.status).toBe(200)
         expect(payload.certificate.certificateCode).toBe("TPC-COURSE1-STUDEN1")
-        expect(payload.reward.behaviorPoints).toBe(20)
-        expect(mockSendNotification).toHaveBeenCalled()
+        expect(payload.reward).toBeNull()
+        expect(mockStudentUpdate).not.toHaveBeenCalled()
+        expect(mockPointHistoryCreate).not.toHaveBeenCalled()
     })
 
     it("returns forbidden when certificate requirements are not met", async () => {

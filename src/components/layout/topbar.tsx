@@ -40,7 +40,7 @@ export function Topbar({ hideLeadingBrand = false }: TopbarProps) {
     }
 
     return (
-        <header className="sticky top-0 z-50 flex h-14 min-h-[3.5rem] items-center justify-between border-b border-border bg-background/80 px-3 backdrop-blur-md transition-colors duration-500 sm:h-16 sm:px-6">
+        <header className="sticky top-0 z-50 flex min-h-[3.5rem] flex-wrap items-center justify-between border-b border-border bg-background/80 px-3 py-2 backdrop-blur-md transition-colors duration-500 sm:h-16 sm:flex-nowrap sm:px-6 sm:py-0">
             {!hideLeadingBrand ? (
                 <div className="hidden items-center gap-4 md:flex lg:w-1/4">
                     <motion.div
@@ -84,7 +84,7 @@ export function Topbar({ hideLeadingBrand = false }: TopbarProps) {
             )}
 
             {/* Centered Search Bar */}
-            <div className="mx-2 min-w-0 flex-1 sm:mx-4 sm:max-w-lg">
+            <div className="order-last mx-0 mb-1 min-w-0 w-full basis-full flex-1 sm:order-none sm:mx-4 sm:mb-0 sm:w-auto sm:basis-auto sm:max-w-lg">
                 <form onSubmit={handleSearch} className="relative w-full">
                     <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 sm:left-3" />
                     <Input
@@ -112,7 +112,7 @@ export function Topbar({ hideLeadingBrand = false }: TopbarProps) {
                             onClick={() => router.push("/dashboard/upgrade")}
                             size="icon"
                             aria-label={t("upgradeToPlus")}
-                            className="touch-target flex md:hidden h-9 w-9 shrink-0 border-0 bg-brand-pink text-white shadow-sm shadow-brand-pink/25 hover:opacity-95 active:scale-95"
+                            className="touch-target flex md:hidden h-9 w-9 shrink-0 border-0 bg-brand-pink text-white shadow-sm shadow-brand-pink/25 hover:opacity-95 active:scale-95 max-[400px]:hidden"
                         >
                             <Sparkles className="h-4 w-4" aria-hidden />
                         </Button>

@@ -67,8 +67,6 @@ async function deleteUserRelatedRecords(userId: string): Promise<void> {
         await db.classroom.delete({ where: { id: c.id } });
     }
 
-    await db.gameHistory.deleteMany({ where: { hostId: userId } });
-    await db.activeGame.deleteMany({ where: { hostId: userId } });
     await db.notification.deleteMany({ where: { userId } });
     await db.session.deleteMany({ where: { userId } });
     await db.account.deleteMany({ where: { userId } });

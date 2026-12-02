@@ -4,10 +4,8 @@ import {
     getEffectivePlan,
     getLimitsForUser,
     resolvePlanIdForQuota,
-    validateNegamonSpeciesForPlan,
 } from "../plan-access";
 import { PLAN_LIMITS } from "@/constants/plan-limits";
-import { DEFAULT_NEGAMON_SPECIES } from "@/lib/negamon-species";
 
 describe("getEffectivePlan", () => {
     it("normalizes unknown to FREE", () => {
@@ -22,7 +20,6 @@ describe("getEffectivePlan", () => {
         expect(getEffectivePlan("PRO")).toBe("PRO");
     });
 });
-
 describe("getLimitsForUser", () => {
     const now = new Date("2026-06-15T12:00:00.000Z");
 
@@ -86,23 +83,5 @@ describe("countQuestionsInJson", () => {
         expect(countQuestionsInJson([{ id: "1" }, { id: "2" }])).toBe(2);
         expect(countQuestionsInJson([])).toBe(0);
         expect(countQuestionsInJson(null)).toBe(0);
-    });
-});
-
-describe("validateNegamonSpeciesForPlan", () => {
-    it("allows empty species", () => {
-        expect(validateNegamonSpeciesForPlan(PLAN_LIMITS.FREE, null)).toBeNull();
-        expect(validateNegamonSpeciesForPlan(PLAN_LIMITS.FREE, [])).toBeNull();
-    });
-
-    it("FREE rejects more than 3 species", () => {
-        const species = [{ id: "naga" }, { id: "garuda" }, { id: "singha" }, { id: "kinnaree" }];
-        expect(validateNegamonSpeciesForPlan(PLAN_LIMITS.FREE, species)).toBe("too_many_species");
-    });
-
-    it("FREE rejects species outside first three defaults", () => {
-        expect(validateNegamonSpeciesForPlan(PLAN_LIMITS.FREE, [{ id: DEFAULT_NEGAMON_SPECIES[0].id }])).toBeNull();
-        expect(validateNegamonSpeciesForPlan(PLAN_LIMITS.FREE, [{ id: DEFAULT_NEGAMON_SPECIES[3].id }])).toBe("species_not_allowed");
-        expect(validateNegamonSpeciesForPlan(PLAN_LIMITS.FREE, [{ id: "custom-species" }])).toBe("custom_species_not_allowed");
     });
 });

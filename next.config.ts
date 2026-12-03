@@ -16,6 +16,9 @@ function resolveR2ImageRemotePatterns(): RemotePattern[] {
 const nextConfig: NextConfig = {
   /* config options here */
   reactCompiler: true,
+  experimental: {
+    cpus: 2,
+  },
   serverExternalPackages: ["pokemon-showdown"],
   images: {
     dangerouslyAllowSVG: true,

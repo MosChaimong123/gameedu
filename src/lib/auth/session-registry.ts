@@ -78,7 +78,7 @@ export async function validateAndTouchUserAuthSession(params: {
   const record = await db.userAuthSession.findUnique({
     where: { sessionIdHash: hashSessionIdentifier(params.rawSessionId) },
   });
-  if (!record || record.userId !== params.userId || record.revokedAt || record.absoluteExpiresAt <= now || record.idleExpiresAt <= now) {
+  if (!record || record.userId !== params.userId || record.authMethod === "passkey" || record.revokedAt || record.absoluteExpiresAt <= now || record.idleExpiresAt <= now) {
     return null;
   }
   if (now.getTime() - record.lastSeenAt.getTime() >= SESSION_TOUCH_INTERVAL_MS) {

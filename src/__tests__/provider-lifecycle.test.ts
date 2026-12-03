@@ -67,14 +67,13 @@ describe("provider lifecycle", () => {
     expect(mockBaseLinkAccount).toHaveBeenCalledWith(account);
   });
 
-  it("lists password, Google, and future passkey status", async () => {
+  it("lists password and Google status", async () => {
     mockUserFindUnique.mockResolvedValue({
       password: "hash",
       accounts: [{ provider: "google" }],
-      passkeyCredentials: [],
     });
     const { GET } = await import("@/app/api/auth/account-providers/route");
-    expect(await (await GET()).json()).toMatchObject({ methods: { password: true, google: true, passkey: false } });
+    expect(await (await GET()).json()).toMatchObject({ methods: { password: true, google: true } });
   });
 
   it("forbids unlinking Google when it is the last login method", async () => {

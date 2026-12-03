@@ -11,9 +11,8 @@ import {
 
 const bodySchema = z.object({
     role: z.enum(["TEACHER", "STUDENT"]),
+    mode: z.enum(["signup", "login"]).default("login"),
 });
-
-type RoleIntent = z.infer<typeof bodySchema>["role"];
 
 export async function POST(req: Request) {
     const secret = resolveAuthSecret();
@@ -39,15 +38,15 @@ export async function POST(req: Request) {
     const blocked = [clientLimit, globalLimit].find((result) => !result.allowed);
     if (blocked) return createRateLimitResponse(blocked);
 
-    let role: RoleIntent;
+    let intent: z.infer<typeof bodySchema>;
     try {
         const json = await req.json();
-        role = bodySchema.parse(json).role;
+        intent = bodySchema.parse(json);
     } catch {
-        return createAppErrorResponse("INVALID_PAYLOAD", "Invalid role", 400);
+        return createAppErrorResponse("INVALID_PAYLOAD", "Invalid signup or login intent", 400);
     }
 
-    const value = encodeOAuthRoleIntent(role, secret);
+    const value = encodeOAuthRoleIntent(intent.role, secret, intent.mode);
     const res = NextResponse.json({ ok: true });
     const secure = process.env.NODE_ENV === "production";
     res.cookies.set(OAUTH_ROLE_INTENT_COOKIE, value, {

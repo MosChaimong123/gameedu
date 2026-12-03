@@ -51,7 +51,7 @@ describe("complete oauth route", () => {
       get: vi.fn(() => ({ value: "intent-cookie" })),
     });
     mockResolveAuthSecret.mockReturnValue("test-secret");
-    mockDecodeOAuthRoleIntent.mockReturnValue({ role: "STUDENT", exp: 9999999999 });
+    mockDecodeOAuthRoleIntent.mockReturnValue({ role: "STUDENT", mode: "signup", exp: 9999999999 });
     mockAuth.mockResolvedValue({
       user: { id: "user-1" },
     });

@@ -43,7 +43,7 @@ describe("oauth intent route POST", () => {
     expect(body).toEqual({
       error: {
         code: "INVALID_PAYLOAD",
-        message: "Invalid role",
+        message: "Invalid signup or login intent",
       },
     });
     expect(mockEncodeOAuthRoleIntent).not.toHaveBeenCalled();
@@ -85,9 +85,19 @@ describe("oauth intent route POST", () => {
 
     expect(response.status).toBe(200);
     expect(body).toEqual({ ok: true });
-    expect(mockEncodeOAuthRoleIntent).toHaveBeenCalledWith("STUDENT", "test-secret");
+    expect(mockEncodeOAuthRoleIntent).toHaveBeenCalledWith("STUDENT", "test-secret", "login");
     expect(response.headers.get("set-cookie")).toContain("gamedu_oauth_role_intent=signed-intent");
     expect(response.headers.get("set-cookie")).toContain("HttpOnly");
     expect(response.headers.get("set-cookie")).toContain("Max-Age=600");
+  });
+
+  it("signs a distinct signup intent", async () => {
+    const { POST } = await import("@/app/api/auth/oauth-intent/route");
+    const response = await POST(new Request("http://localhost:3000/api/auth/oauth-intent", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ role: "TEACHER", mode: "signup" }),
+    }));
+    expect(response.status).toBe(200);
+    expect(mockEncodeOAuthRoleIntent).toHaveBeenCalledWith("TEACHER", "test-secret", "signup");
   });
 });

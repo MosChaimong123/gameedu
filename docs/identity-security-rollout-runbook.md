@@ -32,7 +32,7 @@ Evidence:
 
 Use synthetic data only. Do not put passwords, OTPs, recovery codes, Student Codes, raw email addresses, or raw IP addresses in this document.
 
-- [ ] ADMIN credentials + TOTP + recovery code + passkey
+- [ ] ADMIN credentials + TOTP + recovery code
 - [ ] Internal TEACHER credentials + Google + optional MFA
 - [ ] STUDENT credentials account
 - [ ] Student Code-only profile
@@ -56,7 +56,7 @@ Store account identifiers in the approved secret manager. Evidence should use an
 
 - [ ] Google new/existing/link conflict/provider unavailable/callback attack
 - [ ] Session absolute expiry, idle expiry, revoke one, revoke all, role downgrade, account disable, and DB outage
-- [ ] MFA enrollment/login/replay/recovery/Admin reset and passkey register/login/revoke
+- [ ] MFA enrollment/login/replay/recovery/Admin reset
 - [ ] ADMIN cannot reach privileged pages with password-only authentication
 
 ### Student access and UX

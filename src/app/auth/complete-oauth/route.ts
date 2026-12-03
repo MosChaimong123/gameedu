@@ -63,7 +63,7 @@ export async function GET(req: Request) {
     }
 
     const updates: { role?: string; emailVerified?: Date } = {};
-    if (intent && user.role === "USER") {
+    if (intent?.mode === "signup" && user.role === "USER") {
         updates.role = intent.role;
     }
     if (!user.emailVerified) {

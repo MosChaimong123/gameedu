@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockUserFindUnique = vi.fn();
+const mockAccountFindUnique = vi.fn();
+const mockCookieGet = vi.fn();
 const mockNextAuth = vi.fn();
 const mockGoogleProvider = vi.fn((config) => ({ id: "google", config }));
 const mockCredentialsProvider = vi.fn((config) => ({ id: "credentials", ...config }));
@@ -13,6 +15,7 @@ vi.mock("@/lib/db", () => ({
     user: {
       findUnique: mockUserFindUnique,
     },
+    account: { findUnique: mockAccountFindUnique },
   },
 }));
 
@@ -41,7 +44,7 @@ vi.mock("@/lib/security/rate-limit", () => ({
   getRequestClientIdentifier: vi.fn(() => "test-client"),
   getTrustedClientAddress: vi.fn(() => "test-client"),
 }));
-vi.mock("next/headers", () => ({ headers: async () => new Headers({ "user-agent": "Test Browser" }) }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ "user-agent": "Test Browser" }), cookies: async () => ({ get: mockCookieGet }) }));
 vi.mock("@/lib/auth/session-registry", () => ({
   activeUserAuthSessionFilter: () => ({ OR: [{ revokedAt: null }, { revokedAt: { isSet: false } }] }),
   registerUserAuthSession: mockRegisterAuthSession,
@@ -69,6 +72,8 @@ describe("auth core callbacks", () => {
       planExpiry: new Date("2028-01-01T00:00:00.000Z"),
       authVersion: 0,
     });
+    mockAccountFindUnique.mockResolvedValue(null);
+    mockCookieGet.mockReturnValue(undefined);
     mockNextAuth.mockReturnValue({
       handlers: {},
       signIn: vi.fn(),
@@ -79,6 +84,21 @@ describe("auth core callbacks", () => {
     mockRegisterAuthSession.mockResolvedValue({ rawSessionId: "raw-session", record, isNewDevice: false, notificationEmail: null });
     mockValidateAuthSession.mockResolvedValue(record);
     process.env.AUTH_SECRET = "test-auth-secret";
+  });
+
+  it("requires a signed signup intent and verified Gmail before creating a Google account", async () => {
+    const { encodeOAuthRoleIntent, OAUTH_ROLE_INTENT_COOKIE } = await import("@/lib/auth/oauth-role-intent-cookie");
+    process.env.AUTH_SECRET = "test-auth-secret";
+    mockCookieGet.mockReturnValue({ value: encodeOAuthRoleIntent("TEACHER", "test-auth-secret", "signup") });
+    await import("@/auth");
+    const signIn = getLastNextAuthConfigArg(mockNextAuth)?.callbacks?.signIn;
+    const account = { provider: "google", providerAccountId: "google-subject" };
+    await expect(signIn?.({ user: { email: "teacher@gmail.com" }, account, profile: { email: "teacher@gmail.com", email_verified: true } } as never)).resolves.toBe(true);
+    await expect(signIn?.({ user: { email: "teacher@school.edu" }, account, profile: { email: "teacher@school.edu", email_verified: true } } as never)).resolves.toBe(false);
+    await expect(signIn?.({ user: { email: "teacher@gmail.com" }, account, profile: { email: "teacher@gmail.com", email_verified: false } } as never)).resolves.toBe(false);
+    mockCookieGet.mockReturnValue(undefined);
+    await expect(signIn?.({ user: { email: "new@gmail.com" }, account, profile: { email: "new@gmail.com", email_verified: true } } as never)).resolves.toBe(false);
+    expect(OAUTH_ROLE_INTENT_COOKIE).toBe("gamedu_oauth_role_intent");
   });
 
   it("hydrates jwt tokens from the user and refreshes them from the database", async () => {

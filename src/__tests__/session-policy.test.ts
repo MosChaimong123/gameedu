@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { describeDevice, hashSessionIdentifier } from "@/lib/auth/session-registry";
+import { describe, expect, it, vi } from "vitest";
+import { describeDevice, hashSessionIdentifier, validateAndTouchUserAuthSession } from "@/lib/auth/session-registry";
 import { getSessionLifetime, hasRecentAuthentication } from "@/lib/auth/session-policy";
+
+const { findSession } = vi.hoisted(() => ({ findSession: vi.fn() }));
+vi.mock("@/lib/db", () => ({ db: { userAuthSession: { findUnique: findSession } } }));
 
 describe("security session policy", () => {
   it("uses shorter administrator absolute and idle lifetimes", () => {
@@ -16,5 +19,14 @@ describe("security session policy", () => {
   it("hashes session identifiers and reduces user agents to a safe label", () => {
     expect(hashSessionIdentifier("secret-session-id")).not.toContain("secret-session-id");
     expect(describeDevice("Mozilla/5.0 (Windows NT 10.0) Chrome/120.0")).toBe("Chrome on Windows");
+  });
+
+  it("rejects sessions created through the retired credential provider", async () => {
+    const now = new Date();
+    findSession.mockResolvedValueOnce({
+      id: "old-session", userId: "user-1", authMethod: "passkey", revokedAt: null,
+      absoluteExpiresAt: new Date(now.getTime() + 60_000), idleExpiresAt: new Date(now.getTime() + 60_000), lastSeenAt: now,
+    });
+    expect(await validateAndTouchUserAuthSession({ userId: "user-1", rawSessionId: "old-token", now })).toBeNull();
   });
 });

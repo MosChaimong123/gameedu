@@ -291,6 +291,8 @@ model MfaRecoveryCode {
   @@index([userId, consumedAt])
 }
 
+// Retained temporarily so Render's `prisma db push` does not remove legacy
+// Passkey data before it has been backed up and explicitly retired.
 model PasskeyCredential {
   id               String   @id @default(auto()) @map("_id") @db.ObjectId
   userId           String   @db.ObjectId

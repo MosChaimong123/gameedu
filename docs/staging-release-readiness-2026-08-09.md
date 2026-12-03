@@ -1,5 +1,7 @@
 # Staging Release Readiness — 2026-08-09
 
+> Historical release record. Passkey was retired later; see [passkey-retirement.md](passkey-retirement.md) for the current deployment and data plan.
+
 สถานะ: **Schema foundation, Identity Core, Recovery and Verification, and Sessions and Security Center backend committed; remaining phases unstaged; not pushed, not deployed**
 
 Branch: `codex/staging-release-readiness`

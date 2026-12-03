@@ -14,7 +14,6 @@ type ApiErrorBody =
 const DEFAULT_THAI_ERROR_MESSAGES: Record<AppErrorCode, string> = {
     REAUTHENTICATION_REQUIRED: "กรุณายืนยันตัวตนล่าสุดก่อนดำเนินการต่อ",
     MFA_CODE_INVALID: "รหัสยืนยันไม่ถูกต้อง ถูกใช้แล้ว หรือหมดอายุ",
-    PASSKEY_VERIFICATION_FAILED: "การยืนยัน Passkey ไม่สำเร็จ",
     REAUTHENTICATION_FAILED: "ยืนยันตัวตนอีกครั้งไม่สำเร็จ โปรดตรวจสอบรหัสผ่านปัจจุบัน",
     LOGIN_METHOD_REQUIRED: "ไม่สามารถดำเนินการได้ เนื่องจากบัญชีต้องเหลือวิธีเข้าสู่ระบบอย่างน้อยหนึ่งวิธี",
     EMAIL_CHANGE_CONFLICT: "ไม่สามารถใช้อีเมลนี้ได้ หรือสถานะบัญชีมีการเปลี่ยนแปลงแล้ว",

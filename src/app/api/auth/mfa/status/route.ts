@@ -11,14 +11,12 @@ export async function GET() {
     select: {
       mfaEnabledAt: true,
       mfaRecoveryCodes: { where: { consumedAt: null }, select: { id: true } },
-      passkeyCredentials: { select: { id: true, name: true, createdAt: true, lastUsedAt: true } },
     },
   });
   if (!user) return createAppErrorResponse("AUTH_REQUIRED", "Unauthorized", 401);
   return NextResponse.json({
     totpEnabled: Boolean(user.mfaEnabledAt),
     recoveryCodesRemaining: user.mfaRecoveryCodes.length,
-    passkeys: user.passkeyCredentials,
     required: session.user.role === "ADMIN" || Boolean(user.mfaEnabledAt),
   });
 }

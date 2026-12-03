@@ -156,7 +156,7 @@ Local browser auth pass on 2026-08-09:
 - Fixed MongoDB missing-vs-null handling that previously made a correct OTP look invalid after it was consumed because the bound security session could not be elevated.
 - Security Center now lists current and prior active device sessions.
 - Fixed the login form's pre-hydration fallback to POST so credentials cannot be serialized into the URL.
-- Google OAuth completion, real Passkey ceremonies, and mailbox delivery remain controlled staging checks.
+- Google OAuth completion and mailbox delivery remain controlled staging checks.
 
 ## Automated Preflight
 

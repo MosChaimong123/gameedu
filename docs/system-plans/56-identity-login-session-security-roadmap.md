@@ -1,5 +1,7 @@
 # System Plan 56: Identity, Login, Session, and Student Access Security
 
+> Historical implementation plan. Passkey was retired later; see [passkey-retirement.md](../passkey-retirement.md) for the current deployment and data plan.
+
 Last updated: 2026-08-03
 
 Status: In progress — Phase 8F local implementation and automated QA completed; staging/production rollout pending

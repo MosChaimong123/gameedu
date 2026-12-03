@@ -10,7 +10,7 @@ function source(path: string) {
 describe("auth security UI contract", () => {
   it("exposes password-manager autocomplete and an accessible password visibility control", () => {
     const login = source("src/app/login/login-form.tsx");
-    expect(login).toContain('autoComplete="username webauthn"');
+    expect(login).toContain('autoComplete="username"');
     expect(login).toContain('autoComplete="current-password"');
     expect(login).toContain('aria-label={t(showPassword ? "loginHidePassword" : "loginShowPassword")}');
     expect(login).toContain('<form method="post" onSubmit={form.handleSubmit(onSubmit)}');
@@ -31,15 +31,6 @@ describe("auth security UI contract", () => {
     expect(verification).toContain("verifyEmailCodeDevNotice");
     expect(verification).toContain("verifyEmailCodeDevReady");
     expect(verification).toContain("setCode(localCode)");
-  });
-
-  it("only offers MFA passkey verification for an enrolled account and localizes WebAuthn failures", () => {
-    const challenge = source("src/components/auth/mfa-challenge.tsx");
-    const login = source("src/app/login/login-form.tsx");
-    expect(challenge).toContain("hasPasskey ?");
-    expect(challenge).toContain("getPasskeyErrorTranslationKey");
-    expect(login).toContain("getPasskeyErrorTranslationKey");
-    expect(login).toContain('t("loginPasskeyHelp")');
   });
 
   it("renders MFA enrollment as a responsive, keyboard-friendly three-step flow", () => {

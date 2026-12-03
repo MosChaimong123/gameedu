@@ -20,8 +20,6 @@ import { useAuthProvidersStatus } from "@/lib/auth/use-auth-providers-status";
 import { loginPasswordSchema } from "@/lib/auth/password-policy";
 import { isEmailVerificationUiEnabledClient } from "@/lib/auth/signup-policy-client";
 import Link from "next/link";
-import { startAuthentication } from "@simplewebauthn/browser";
-import { getPasskeyErrorTranslationKey } from "@/lib/auth/passkey-client-errors";
 
 export type LoginAudience = "teacher" | "student";
 
@@ -161,25 +159,6 @@ export default function LoginForm({ audience }: LoginFormProps) {
         }
     }
 
-    async function onPasskeyClick() {
-        setIsLoading(true);
-        setErrorMsg(null);
-        try {
-            const optionsResponse = await fetch("/api/auth/passkeys/authentication-options", { method: "POST" });
-            if (!optionsResponse.ok) throw new Error("PASSKEY_OPTIONS_FAILED");
-            const credential = await startAuthentication(await optionsResponse.json());
-            const result = await signIn("passkey", { response: JSON.stringify(credential), redirect: false });
-            if (!result?.ok) throw new Error("PASSKEY_VERIFICATION_FAILED");
-            const { getSession } = await import("next-auth/react");
-            const session = await getSession();
-            const destination = resolvePostAuthDestination(session?.user?.role, callbackUrl, window.location.origin);
-            window.location.href = getSafeSameOriginPath(destination, window.location.origin) ?? getDefaultPostAuthPath(session?.user?.role);
-        } catch (error) {
-            setErrorMsg(t(getPasskeyErrorTranslationKey(error, "loginPasskeyFailed")));
-            setIsLoading(false);
-        }
-    }
-
     const verifyCodeHref = appendCallbackUrl(
         `/verify-email?email=${encodeURIComponent(form.getValues("email").trim())}${
             audience ? `&audience=${audience}` : ""
@@ -255,7 +234,7 @@ export default function LoginForm({ audience }: LoginFormProps) {
                                         type="email"
                                         inputMode="email"
                                         autoCapitalize="none"
-                                        autoComplete="username webauthn"
+                                        autoComplete="username"
                                         placeholder={t("loginPlaceholderEmail")}
                                         className="h-11 rounded-xl border-slate-200 focus:border-brand-pink focus:ring-brand-pink"
                                         {...field}
@@ -310,11 +289,6 @@ export default function LoginForm({ audience }: LoginFormProps) {
                     </Button>
                 </form>
             </Form>
-
-            <Button variant="outline" type="button" disabled={isLoading} className="h-11 w-full rounded-xl border-2 font-semibold" onClick={() => void onPasskeyClick()}>
-                {t("loginPasskeyAction")}
-            </Button>
-            <p className="text-center text-xs leading-relaxed text-slate-500">{t("loginPasskeyHelp")}</p>
 
             {!providersLoading && googleEnabled ? (
                 <>

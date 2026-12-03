@@ -20,14 +20,14 @@ import { isGoogleOAuthConfigured } from "@/lib/auth/google-oauth-env"
 import { isAuthVersionCurrent, normalizeAuthVersion } from "@/lib/auth/session-version"
 import { verifyPassword } from "@/lib/auth/password-hash"
 import { isPasswordChangeAllowed } from "@/lib/auth/password-policy"
-import { headers } from "next/headers"
+import { cookies, headers } from "next/headers"
 import { getTrustedClientAddress } from "@/lib/security/rate-limit"
 import { activeUserAuthSessionFilter, hashSessionIdentifier, registerUserAuthSession, validateAndTouchUserAuthSession } from "@/lib/auth/session-registry"
 import { logAuditEvent } from "@/lib/security/audit-log"
 import { sendNewDeviceLoginNotification } from "@/lib/email/send-security-notification-email"
-import { verifyPasskeyAuthentication } from "@/lib/auth/passkeys"
 import { resolveAuthSecret } from "@/lib/env"
 import { decodeMfaSessionProof } from "@/lib/auth/mfa-session-proof"
+import { decodeOAuthRoleIntent, OAUTH_ROLE_INTENT_COOKIE } from "@/lib/auth/oauth-role-intent-cookie"
 
 class EmailNotVerified extends CredentialsSignin {
     code = "email_not_verified"
@@ -184,36 +184,6 @@ function createAuthConfig(): NextAuthConfig {
                 }
             },
         }),
-        Credentials({
-            id: "passkey",
-            name: "Passkey",
-            credentials: { response: { label: "WebAuthn response", type: "text" } },
-            authorize: async (credentials) => {
-                if (typeof credentials?.response !== "string" || credentials.response.length > 64_000) return null
-                let response: unknown
-                try {
-                    response = JSON.parse(credentials.response)
-                } catch {
-                    return null
-                }
-                const user = await verifyPasskeyAuthentication(response as never)
-                const role = normalizeSessionRole(user?.role)
-                if (!user || !role) return null
-                return {
-                    id: user.id,
-                    name: user.name,
-                    email: user.email,
-                    image: user.image,
-                    role,
-                    school: user.school,
-                    authVersion: normalizeAuthVersion(user.authVersion),
-                    passwordUpgradeRequired: false,
-                    mfaEnrolled: true,
-                    mfaLevel: 1,
-                    mfaVerifiedAt: Date.now(),
-                }
-            },
-        }),
     ],
     events: {
         async signOut(message) {
@@ -227,6 +197,26 @@ function createAuthConfig(): NextAuthConfig {
     },
     callbacks: {
         ...authConfig.callbacks,
+        async signIn({ user, account, profile }) {
+            if (account?.provider !== "google" || !account.providerAccountId) return true
+            const linked = await db.account.findUnique({
+                where: { provider_providerAccountId: { provider: "google", providerAccountId: account.providerAccountId } },
+                select: { userId: true },
+            })
+            if (linked) return true
+            if (user.id && /^[a-f\d]{24}$/i.test(user.id) && await db.user.findUnique({ where: { id: user.id }, select: { password: true } })) return true
+            const jar = await cookies()
+            const encoded = jar.get(OAUTH_ROLE_INTENT_COOKIE)?.value
+            const secret = resolveAuthSecret()
+            const intent = encoded && secret ? decodeOAuthRoleIntent(encoded, secret) : null
+            const googleProfile = profile as { email?: string; email_verified?: boolean } | undefined
+            const email = googleProfile?.email?.trim().toLowerCase() ?? user.email?.trim().toLowerCase() ?? ""
+            if (intent?.mode !== "signup" || !googleProfile?.email_verified || !email.endsWith("@gmail.com")) {
+                logAuditEvent({ actorUserId: null, action: "auth.register.denied", category: "auth", status: "rejected", reason: "google_signup_policy", targetType: "oauth_callback" })
+                return false
+            }
+            return true
+        },
         jwt: async ({ token, user, account, trigger, session }) => {
             // Initial sign in
             if (user) {

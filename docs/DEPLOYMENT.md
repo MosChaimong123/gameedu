@@ -70,8 +70,6 @@ Pre-deploy: npx prisma db push
 | `NEXTAUTH_URL` | `https://your-app.onrender.com` | Exact public HTTPS URL — no trailing slash |
 | `NEXT_PUBLIC_APP_URL` | `https://your-app.onrender.com` | Same as `NEXTAUTH_URL` |
 | `NEXT_PUBLIC_SOCKET_URL` | `https://your-app.onrender.com` | Same origin (Socket.io same-host) |
-| `AUTH_WEBAUTHN_ORIGIN` | `https://your-app.onrender.com` | Exact HTTPS origin used for passkey verification; no path or trailing slash |
-| `AUTH_WEBAUTHN_RP_ID` | `your-app.onrender.com` | Passkey relying-party domain; changing it invalidates existing passkeys |
 | `ADMIN_SECRET` | any secret string | Required to create the first ADMIN account |
 | `AUTH_TRUST_HOST` | `true` | Required behind Render's reverse proxy |
 

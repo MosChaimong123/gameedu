@@ -15,14 +15,14 @@ import { MfaSecurityCard } from "@/components/auth/mfa-security-card";
 
 type SecuritySession = { id: string; deviceLabel: string; authMethod: string; createdAt: string; lastSeenAt: string; expiresAt: string; current: boolean };
 type SecurityActivity = { action: string; status: string; reason: string | null; timestamp: string };
-type Providers = { password: boolean; google: boolean; passkey: boolean };
+type Providers = { password: boolean; google: boolean };
 
 export function SecurityCenter() {
   const { t, language } = useLanguage();
   const { toast } = useToast();
   const [sessions, setSessions] = useState<SecuritySession[]>([]);
   const [activity, setActivity] = useState<SecurityActivity[]>([]);
-  const [providers, setProviders] = useState<Providers>({ password: false, google: false, passkey: false });
+  const [providers, setProviders] = useState<Providers>({ password: false, google: false });
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [currentPassword, setCurrentPassword] = useState("");
@@ -86,7 +86,7 @@ export function SecurityCenter() {
           </CardContent></Card>
 
           <Card className="rounded-3xl border-slate-200 shadow-sm"><CardHeader><CardTitle className="flex items-center gap-2"><Link2 className="h-5 w-5 text-blue-600" />{t("securityProvidersTitle")}</CardTitle></CardHeader><CardContent className="space-y-3">
-            {(["password", "google", "passkey"] as const).map((method) => <div key={method} className="flex items-center justify-between rounded-2xl bg-slate-50 p-4"><span className="font-semibold">{t(method === "password" ? "securityPasswordMethod" : method === "google" ? "securityGoogleMethod" : "securityPasskeyMethod")}</span><Badge variant={providers[method] ? "default" : "outline"}>{t(providers[method] ? "securityConnected" : "securityNotConnected")}</Badge></div>)}
+            {(["password", "google"] as const).map((method) => <div key={method} className="flex items-center justify-between rounded-2xl bg-slate-50 p-4"><span className="font-semibold">{t(method === "password" ? "securityPasswordMethod" : "securityGoogleMethod")}</span><Badge variant={providers[method] ? "default" : "outline"}>{t(providers[method] ? "securityConnected" : "securityNotConnected")}</Badge></div>)}
             <Input type="password" autoComplete="current-password" placeholder={t("securityCurrentPassword")} value={providerPassword} onChange={(event) => setProviderPassword(event.target.value)} />
             <Button variant={providers.google ? "destructive" : "outline"} className="w-full" disabled={busy !== null || !providerPassword} onClick={() => providers.google
               ? void mutate("provider", "/api/auth/account-providers/google", { method: "DELETE", body: JSON.stringify({ currentPassword: providerPassword }) }, async () => { await signOut({ callbackUrl: "/login" }); })

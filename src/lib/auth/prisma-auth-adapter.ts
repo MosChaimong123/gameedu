@@ -46,7 +46,8 @@ export function prismaAuthAdapter(db: PrismaClient) {
             if (!baseCreateUser) throw new Error("ADAPTER_CREATE_USER_UNAVAILABLE");
             // MongoDB's unique username index permits only one missing value.
             // Assign every OAuth account its own opaque username at creation.
-            return baseCreateUser({ ...user, username: `google_${randomUUID().replaceAll("-", "")}` });
+            const data = { ...user, username: `google_${randomUUID().replaceAll("-", "")}` };
+            return baseCreateUser(data);
         },
         async linkAccount(account: Parameters<NonNullable<typeof baseLinkAccount>>[0]) {
             if (!baseLinkAccount) throw new Error("ADAPTER_LINK_ACCOUNT_UNAVAILABLE");

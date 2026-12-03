@@ -163,10 +163,10 @@ export async function POST(req: Request) {
 
     const user = await db.user.findFirst({
         where: { email: { equals: normalizedEmail, mode: "insensitive" } },
-        select: { id: true, email: true, authVersion: true },
+        select: { id: true, email: true, authVersion: true, role: true },
     });
 
-    if (!user) {
+    if (!user || user.role !== "ADMIN") {
         return createAppErrorResponse("EMAIL_VERIFICATION_CODE_INVALID", "Invalid reset code", 400);
     }
 

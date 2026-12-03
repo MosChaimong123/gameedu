@@ -16,6 +16,7 @@ export async function POST(req: Request) {
   const session = await auth();
   const userId = session?.user?.id;
   if (!userId) return createAppErrorResponse("AUTH_REQUIRED", "Unauthorized", 401);
+  if (session.user.role !== "ADMIN") return createAppErrorResponse("FORBIDDEN", "Admin account required", 403);
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return createAppErrorResponse("PASSWORD_POLICY_VIOLATION", "Password does not meet policy", 400);
   const limit = await consumeRateLimitWithStore({ bucket: "auth:change-password:user", key: userId, limit: 5, windowMs: 15 * 60_000 });

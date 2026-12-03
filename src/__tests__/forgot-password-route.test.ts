@@ -70,6 +70,7 @@ describe("forgot password route POST", () => {
       id: "user-1",
       email: "alice@example.com",
       password: "hashed-password",
+      role: "ADMIN",
     });
     mockCodeFindFirst.mockResolvedValue(null);
     mockCodeCreate.mockResolvedValue({ id: "pending-1" });

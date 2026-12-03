@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { BarChart3, Gamepad2, ShieldCheck, Sparkles, Trophy } from "lucide-react"
+import { BarChart3, BookOpen, ShieldCheck, Sparkles, TrendingUp } from "lucide-react"
 import { motion } from "framer-motion"
 import { PublicBrandMark } from "@/components/layout/public-brand-mark"
 import { useLanguage } from "@/components/providers/language-provider"
@@ -33,9 +33,9 @@ export function AuthSplitLayout({ mode, children, registerHref, loginHref }: Aut
     const footerLinkText = isLogin ? t("loginFooterRegister") : t("registerFooterLogin")
 
     const loginFeatures = [
-        { icon: Trophy, text: t("loginFeatureScores") },
+        { icon: BookOpen, text: t("loginFeatureScores") },
         { icon: BarChart3, text: t("loginFeatureReports") },
-        { icon: Gamepad2, text: t("loginFeatureGames") },
+        { icon: TrendingUp, text: t("loginFeatureGames") },
     ] as const
 
     return (

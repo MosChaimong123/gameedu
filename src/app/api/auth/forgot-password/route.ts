@@ -159,11 +159,11 @@ export async function POST(req: Request) {
         where: {
             email: { equals: identifier, mode: "insensitive" },
         },
-        select: { id: true, email: true, password: true },
+        select: { id: true, email: true, password: true, role: true },
     });
 
     // Use the same public response as credential accounts to avoid account enumeration.
-    if (!user?.password) {
+    if (!user?.password || user.role !== "ADMIN") {
         return createNeutralResponse(responseStartedAt);
     }
 

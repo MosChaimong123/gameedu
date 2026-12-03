@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockUserFindUnique = vi.fn();
+const mockUserFindMany = vi.fn();
 const mockAccountFindUnique = vi.fn();
+const mockAccountCreate = vi.fn();
 const mockCookieGet = vi.fn();
 const mockNextAuth = vi.fn();
 const mockGoogleProvider = vi.fn((config) => ({ id: "google", config }));
@@ -14,8 +16,9 @@ vi.mock("@/lib/db", () => ({
   db: {
     user: {
       findUnique: mockUserFindUnique,
+      findMany: mockUserFindMany,
     },
-    account: { findUnique: mockAccountFindUnique },
+    account: { findUnique: mockAccountFindUnique, create: mockAccountCreate },
   },
 }));
 
@@ -73,6 +76,8 @@ describe("auth core callbacks", () => {
       authVersion: 0,
     });
     mockAccountFindUnique.mockResolvedValue(null);
+    mockUserFindMany.mockResolvedValue([]);
+    mockAccountCreate.mockResolvedValue({});
     mockCookieGet.mockReturnValue(undefined);
     mockNextAuth.mockReturnValue({
       handlers: {},
@@ -101,6 +106,23 @@ describe("auth core callbacks", () => {
     mockCookieGet.mockReturnValue(undefined);
     await expect(signIn?.({ user: { email: "new@gmail.com" }, account, profile: { email: "new@gmail.com", email_verified: true } } as never)).resolves.toBe(false);
     expect(OAUTH_ROLE_INTENT_COOKIE).toBe("gamedu_oauth_role_intent");
+  });
+
+  it("links a legacy non-admin account only for a verified Gmail OAuth callback", async () => {
+    const { encodeOAuthRoleIntent } = await import("@/lib/auth/oauth-role-intent-cookie");
+    mockCookieGet.mockReturnValue({ value: encodeOAuthRoleIntent("TEACHER", "test-auth-secret", "login") });
+    mockUserFindMany.mockResolvedValue([{ id: "507f1f77bcf86cd799439011", role: "TEACHER", disabledAt: null }]);
+    await import("@/auth");
+    const signIn = getLastNextAuthConfigArg(mockNextAuth)?.callbacks?.signIn;
+    const account = { type: "oauth", provider: "google", providerAccountId: "google-subject" };
+    const user = { email: "teacher@gmail.com" };
+    const verified = { email: "teacher@gmail.com", email_verified: true };
+    await expect(signIn?.({ user, account, profile: verified } as never)).resolves.toBe(true);
+    expect(mockAccountCreate).toHaveBeenCalledWith({ data: expect.objectContaining({ userId: "507f1f77bcf86cd799439011", providerAccountId: "google-subject" }) });
+    mockAccountCreate.mockClear();
+    mockUserFindMany.mockResolvedValue([{ id: "507f1f77bcf86cd799439012", role: "ADMIN", disabledAt: null }]);
+    await expect(signIn?.({ user, account, profile: verified } as never)).resolves.toBe(false);
+    expect(mockAccountCreate).not.toHaveBeenCalled();
   });
 
   it("hydrates jwt tokens from the user and refreshes them from the database", async () => {

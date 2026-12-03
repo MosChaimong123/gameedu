@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockUserFindFirst = vi.fn();
 const mockUserUpdate = vi.fn();
@@ -64,8 +64,10 @@ function getLastNextAuthConfigArg(mock: typeof mockNextAuth) {
 }
 
 describe("auth credentials authorize", () => {
+  afterEach(() => vi.unstubAllEnvs());
   beforeEach(() => {
     vi.clearAllMocks();
+    mockCompare.mockReset();
     vi.resetModules();
     mockNextAuth.mockReturnValue({
       handlers: {},
@@ -110,6 +112,15 @@ describe("auth credentials authorize", () => {
       authorize(undefined, new Request("http://localhost:3000/api/auth/callback/credentials"))
     ).resolves.toBeNull();
     expect(mockConsumeRateLimitWithStore).not.toHaveBeenCalled();
+  });
+
+  it("rejects a teacher password even when the password matches", async () => {
+    const authorize = await getAuthorize();
+    await expect(authorize(
+      { email: "alice@example.com", password: "correct-password" },
+      new Request("http://localhost:3000/api/auth/callback/credentials")
+    )).resolves.toBeNull();
+    expect(mockCompare).not.toHaveBeenCalled();
   });
 
   it("throws a rate_limited credentials error when the credential bucket is exhausted", async () => {
@@ -201,7 +212,7 @@ describe("auth credentials authorize", () => {
       image: null,
       password: "hashed",
       emailVerified: null,
-      role: "STUDENT",
+      role: "ADMIN",
       school: null,
     });
     mockCompare.mockResolvedValue(true);
@@ -218,7 +229,6 @@ describe("auth credentials authorize", () => {
       where: { id: "user-1" },
       data: { emailVerified: expect.any(Date) },
     });
-    vi.unstubAllEnvs();
   });
 
   it("throws email_not_verified when the credentials are valid but the email is not verified", async () => {
@@ -227,7 +237,7 @@ describe("auth credentials authorize", () => {
       name: "Carol",
       email: "carol@example.com",
       image: null,
-      role: "STUDENT",
+      role: "ADMIN",
       school: null,
       password: "hashed-password",
       emailVerified: null,
@@ -263,7 +273,7 @@ describe("auth credentials authorize", () => {
     ).resolves.toBeNull();
   });
 
-  it("allows legacy USER accounts through credentials so they can be reclassified", async () => {
+  it("rejects legacy USER accounts through credentials", async () => {
     mockUserFindFirst.mockResolvedValue({
       id: "user-5",
       name: "Eve",
@@ -281,16 +291,6 @@ describe("auth credentials authorize", () => {
         { email: " eve@example.com ", password: "secret123" },
         new Request("http://localhost:3000/api/auth/callback/credentials")
       )
-    ).resolves.toEqual({
-      id: "user-5",
-      name: "Eve",
-      email: "eve@example.com",
-      image: "eve.png",
-      role: "USER",
-      school: "School E",
-      authVersion: 0,
-      passwordUpgradeRequired: true,
-      mfaEnrolled: false,
-    });
+    ).resolves.toBeNull();
   });
 });

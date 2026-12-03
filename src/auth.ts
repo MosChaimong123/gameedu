@@ -143,7 +143,7 @@ function createAuthConfig(): NextAuthConfig {
                     },
                 })
 
-                if (!user || !user.password || user.disabledAt) {
+                if (!user || user.role !== "ADMIN" || !user.password || user.disabledAt) {
                     auditFailure("auth.login.failed", "invalid_credentials")
                     return null
                 }
@@ -204,7 +204,6 @@ function createAuthConfig(): NextAuthConfig {
                 select: { userId: true },
             })
             if (linked) return true
-            if (user.id && /^[a-f\d]{24}$/i.test(user.id) && await db.user.findUnique({ where: { id: user.id }, select: { password: true } })) return true
             const jar = await cookies()
             const encoded = jar.get(OAUTH_ROLE_INTENT_COOKIE)?.value
             const secret = resolveAuthSecret()
@@ -214,6 +213,32 @@ function createAuthConfig(): NextAuthConfig {
             if (!intent || !googleProfile?.email_verified || !email.endsWith("@gmail.com")) {
                 logAuditEvent({ actorUserId: null, action: "auth.register.denied", category: "auth", status: "rejected", reason: "google_signup_policy", targetType: "oauth_callback" })
                 return false
+            }
+            if (user.id && /^[a-f\d]{24}$/i.test(user.id)) {
+                const existing = await db.user.findUnique({ where: { id: user.id }, select: { email: true } })
+                if (existing && existing.email?.trim().toLowerCase() !== email) return false
+            }
+            const matches = await db.user.findMany({
+                where: { email: { equals: email, mode: "insensitive" } },
+                select: { id: true, role: true, disabledAt: true },
+                take: 2,
+            })
+            if (matches.length > 1) return false
+            const existing = matches[0]
+            if (existing) {
+                if (existing.role === "ADMIN" || existing.disabledAt) return false
+                try {
+                    await db.account.create({ data: {
+                        userId: existing.id,
+                        type: account.type,
+                        provider: "google",
+                        providerAccountId: account.providerAccountId,
+                    } })
+                    logAuditEvent({ actorUserId: existing.id, action: "auth.provider_linked", category: "auth", targetType: "user", targetId: existing.id, metadata: { provider: "google", method: "verified_gmail_migration" } })
+                } catch {
+                    const current = await db.account.findUnique({ where: { provider_providerAccountId: { provider: "google", providerAccountId: account.providerAccountId } }, select: { userId: true } })
+                    if (current?.userId !== existing.id) return false
+                }
             }
             return true
         },

@@ -21,7 +21,7 @@ import { loginPasswordSchema } from "@/lib/auth/password-policy";
 import { isEmailVerificationUiEnabledClient } from "@/lib/auth/signup-policy-client";
 import Link from "next/link";
 
-export type LoginAudience = "teacher" | "student";
+export type LoginAudience = "teacher" | "student" | "admin";
 
 type LoginFormProps = {
     audience: LoginAudience;
@@ -192,7 +192,7 @@ export default function LoginForm({ audience }: LoginFormProps) {
                 </div>
             )}
 
-            {needsVerify && emailVerificationEnabled ? (
+            {audience === "admin" && needsVerify && emailVerificationEnabled ? (
                 <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
                     <p className="mb-2">{t("loginAuthErrorEmailNotVerified")}</p>
                     <div className="flex flex-wrap gap-2">
@@ -219,7 +219,7 @@ export default function LoginForm({ audience }: LoginFormProps) {
                 </div>
             ) : null}
 
-            <Form {...form}>
+            {audience === "admin" ? <Form {...form}>
                 {/* POST is the safe no-JavaScript fallback. Without it, a submit
                     before hydration would place credentials in the URL query. */}
                 <form method="post" onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -288,24 +288,15 @@ export default function LoginForm({ audience }: LoginFormProps) {
                         {t("loginSubmit")}
                     </Button>
                 </form>
-            </Form>
+            </Form> : null}
 
-            {!providersLoading && googleEnabled ? (
+            {audience !== "admin" && !providersLoading && googleEnabled ? (
                 <>
-                    <div className="relative my-1">
-                        <div className="absolute inset-0 flex items-center">
-                            <span className="w-full border-t" />
-                        </div>
-                        <div className="relative flex justify-center text-xs uppercase">
-                            <span className="bg-background px-2 text-slate-500">{t("signupOrContinueWith")}</span>
-                        </div>
-                    </div>
-
                     <Button
                         variant="outline"
                         type="button"
                         disabled={isLoading}
-                        className="h-11 w-full gap-3 rounded-xl border-2 border-slate-200 font-semibold hover:border-brand-pink/40 hover:bg-brand-pink/5"
+                        className="h-12 w-full gap-3 rounded-xl border-2 border-brand-pink bg-brand-pink font-bold text-white shadow-sm transition-colors hover:bg-pink-700 focus-visible:ring-2 focus-visible:ring-brand-navy"
                         onClick={() => void onGoogleClick()}
                     >
                         <svg className="h-5 w-5" viewBox="0 0 488 512" xmlns="http://www.w3.org/2000/svg" aria-hidden>
@@ -314,14 +305,17 @@ export default function LoginForm({ audience }: LoginFormProps) {
                                 d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 123 24.5 166.3 64.9l-67.5 64.9C258.5 52.6 94.3 116.6 94.3 256c0 86.5 69.1 156.6 153.7 156.6 98.2 0 135-70.4 140.8-106.9H248v-85.3h236.1c2.3 12.7 3.9 24.9 3.9 41.4z"
                             />
                         </svg>
-                        {t("signupWithGoogle")}
+                        {t("loginGoogleContinue")}
                     </Button>
+                    <p className="text-center text-sm leading-relaxed text-slate-600">
+                        {t("loginGoogleOnlyDescription")}
+                    </p>
                 </>
             ) : null}
 
-            {!providersLoading && !googleEnabled ? (
+            {audience !== "admin" && !providersLoading && !googleEnabled ? (
                 <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-center text-sm text-slate-600">
-                    {audience === "student" ? t("loginGoogleUnavailableStudent") : t("loginGoogleUnavailable")}
+                    {audience === "student" ? t("loginGoogleUnavailableStudent") : t("signupGoogleOnlyUnavailable")}
                     {audience === "student" ? (
                         <>
                             {" "}

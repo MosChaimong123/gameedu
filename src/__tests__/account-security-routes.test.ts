@@ -95,6 +95,7 @@ describe("account security routes", () => {
   });
 
   it("changes password only after current-password verification", async () => {
+    mockAuth.mockResolvedValue({ user: { id: "507f1f77bcf86cd799439011", role: "ADMIN" } });
     mockUserFindUnique.mockResolvedValue({ password: "hash", email: "a@example.com" });
     const { POST } = await import("@/app/api/auth/change-password/route");
     const req = () => new Request("http://localhost", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ currentPassword: "current-password", newPassword: "new secure passphrase" }) });

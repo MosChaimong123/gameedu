@@ -83,7 +83,7 @@ describe("reset password route lifecycle", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockUserFindFirst.mockResolvedValue({ id: "user-1", email: "alice@example.com", authVersion: 4 });
+    mockUserFindFirst.mockResolvedValue({ id: "user-1", email: "alice@example.com", authVersion: 4, role: "ADMIN" });
     mockUserUpdate.mockResolvedValue({});
     mockCodeFindFirst.mockResolvedValue(resetRecord());
     mockCodeFindMany.mockResolvedValue([]);
@@ -148,6 +148,7 @@ describe("reset password route lifecycle", () => {
       id: "legacy-user",
       email: "alice@example.com",
       authVersion: null,
+      role: "ADMIN",
     });
     mockTransactionUserFindUnique.mockResolvedValue({ authVersion: null });
     const { POST } = await import("@/app/api/auth/reset-password/route");

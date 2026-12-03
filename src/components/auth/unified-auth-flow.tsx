@@ -6,6 +6,7 @@ import { GraduationCap, User } from "lucide-react";
 import { AuthSplitLayout } from "@/components/auth/auth-split-layout";
 import { useLanguage } from "@/components/providers/language-provider";
 import { Button } from "@/components/ui/button";
+import Link from "next/link";
 import { appendCallbackUrl } from "@/lib/auth/callback-url";
 import { cn } from "@/lib/utils";
 import LoginForm from "@/app/login/login-form";
@@ -71,7 +72,7 @@ export function UnifiedAuthFlow() {
         );
     }
 
-    if (!audience) {
+    if (!audience && audienceRaw !== "admin") {
         return (
             <AuthSplitLayout mode="login">
                 <div className="space-y-6">
@@ -93,22 +94,20 @@ export function UnifiedAuthFlow() {
                             onClick={() => router.replace(appendCallbackUrl("/login?audience=student", callbackUrl))}
                         />
                     </div>
+                    <p className="text-center text-xs text-slate-500">
+                        <Link href={appendCallbackUrl("/login?audience=admin", callbackUrl)} className="rounded font-medium underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pink">
+                            {t("authEntryAdmin")}
+                        </Link>
+                    </p>
                 </div>
             </AuthSplitLayout>
         );
     }
 
+    const selectedAudience = audienceRaw === "admin" ? "admin" : audience!;
     return (
         <AuthSplitLayout
             mode="login"
-            registerHref={
-                signupEnabled
-                    ? appendCallbackUrl(
-                          `/login?mode=register&audience=${audience === "teacher" ? "teacher" : "student"}`,
-                          callbackUrl
-                      )
-                    : undefined
-            }
         >
             <div className="space-y-4">
                 <Button
@@ -119,7 +118,7 @@ export function UnifiedAuthFlow() {
                 >
                     {t("authBackToRolePick")}
                 </Button>
-                <LoginForm audience={audience} />
+                <LoginForm audience={selectedAudience} />
             </div>
         </AuthSplitLayout>
     );

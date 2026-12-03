@@ -94,6 +94,8 @@ describe("auth core callbacks", () => {
     const signIn = getLastNextAuthConfigArg(mockNextAuth)?.callbacks?.signIn;
     const account = { provider: "google", providerAccountId: "google-subject" };
     await expect(signIn?.({ user: { email: "teacher@gmail.com" }, account, profile: { email: "teacher@gmail.com", email_verified: true } } as never)).resolves.toBe(true);
+    mockCookieGet.mockReturnValue({ value: encodeOAuthRoleIntent("TEACHER", "test-auth-secret", "login") });
+    await expect(signIn?.({ user: { email: "new@gmail.com" }, account, profile: { email: "new@gmail.com", email_verified: true } } as never)).resolves.toBe(true);
     await expect(signIn?.({ user: { email: "teacher@school.edu" }, account, profile: { email: "teacher@school.edu", email_verified: true } } as never)).resolves.toBe(false);
     await expect(signIn?.({ user: { email: "teacher@gmail.com" }, account, profile: { email: "teacher@gmail.com", email_verified: false } } as never)).resolves.toBe(false);
     mockCookieGet.mockReturnValue(undefined);

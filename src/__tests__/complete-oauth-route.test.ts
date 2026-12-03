@@ -113,6 +113,17 @@ describe("complete oauth route", () => {
     expect(response.headers.get("location")).toBe("http://localhost:3000/student/home");
   });
 
+  it("assigns the selected role when Google login creates a new user", async () => {
+    mockDecodeOAuthRoleIntent.mockReturnValue({ role: "TEACHER", mode: "login", exp: 9999999999 });
+    const { GET } = await import("@/app/auth/complete-oauth/route");
+    const response = await GET(new Request("http://localhost:3000/auth/complete-oauth"));
+    expect(response.headers.get("location")).toBe("http://localhost:3000/dashboard");
+    expect(mockUserUpdate).toHaveBeenCalledWith({
+      where: { id: "user-1" },
+      data: { role: "TEACHER", emailVerified: expect.any(Date) },
+    });
+  });
+
   it("redirects to login with callback preservation when the signed-in user record no longer exists", async () => {
     mockUserFindUnique.mockResolvedValue(null);
     const { GET } = await import("@/app/auth/complete-oauth/route");

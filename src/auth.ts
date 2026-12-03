@@ -211,7 +211,7 @@ function createAuthConfig(): NextAuthConfig {
             const intent = encoded && secret ? decodeOAuthRoleIntent(encoded, secret) : null
             const googleProfile = profile as { email?: string; email_verified?: boolean } | undefined
             const email = googleProfile?.email?.trim().toLowerCase() ?? user.email?.trim().toLowerCase() ?? ""
-            if (intent?.mode !== "signup" || !googleProfile?.email_verified || !email.endsWith("@gmail.com")) {
+            if (!intent || !googleProfile?.email_verified || !email.endsWith("@gmail.com")) {
                 logAuditEvent({ actorUserId: null, action: "auth.register.denied", category: "auth", status: "rejected", reason: "google_signup_policy", targetType: "oauth_callback" })
                 return false
             }

@@ -12,6 +12,7 @@ const mockUserUpdate = vi.fn();
 const mockSessionDeleteMany = vi.fn();
 const mockSecuritySessionUpdateMany = vi.fn();
 const mockBaseLinkAccount = vi.fn();
+const mockBaseCreateUser = vi.fn();
 const mockCookieGet = vi.fn();
 const mockConsumeRateLimit = vi.fn();
 
@@ -20,7 +21,7 @@ vi.mock("@/lib/auth/password-hash", () => ({ verifyPassword: mockVerifyPassword 
 vi.mock("@/lib/env", () => ({ resolveAuthSecret: () => "test-secret" }));
 vi.mock("@/lib/security/audit-log", () => ({ logAuditEvent: vi.fn() }));
 vi.mock("@/lib/db", () => ({ db: { user: { findUnique: mockUserFindUnique }, $transaction: mockTransaction } }));
-vi.mock("@auth/prisma-adapter", () => ({ PrismaAdapter: () => ({ linkAccount: mockBaseLinkAccount }) }));
+vi.mock("@auth/prisma-adapter", () => ({ PrismaAdapter: () => ({ createUser: mockBaseCreateUser, linkAccount: mockBaseLinkAccount }) }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: mockCookieGet }) }));
 vi.mock("@/lib/security/rate-limit", () => ({
   consumeRateLimitWithStore: mockConsumeRateLimit,
@@ -42,6 +43,7 @@ describe("provider lifecycle", () => {
     mockSessionDeleteMany.mockResolvedValue({ count: 2 });
     mockSecuritySessionUpdateMany.mockResolvedValue({ count: 3 });
     mockBaseLinkAccount.mockResolvedValue(undefined);
+    mockBaseCreateUser.mockImplementation(async (user) => user);
     mockCookieGet.mockReturnValue(undefined);
     mockConsumeRateLimit.mockResolvedValue({ allowed: true });
     mockTransaction.mockImplementation(async (callback) => callback({ account: { deleteMany: mockAccountDeleteMany },
@@ -53,6 +55,18 @@ describe("provider lifecycle", () => {
     const value = encodeProviderLinkIntent("user-1", "secret");
     expect(decodeProviderLinkIntent(value, "secret")).toMatchObject({ userId: "user-1", provider: "google" });
     expect(decodeProviderLinkIntent(value, "wrong-secret")).toBeNull();
+  });
+
+  it("assigns a unique username to each Google account before Prisma creates it", async () => {
+    const { prismaAuthAdapter } = await import("@/lib/auth/prisma-auth-adapter");
+    const adapter = prismaAuthAdapter({} as never);
+    await adapter.createUser({ email: "first@gmail.com", emailVerified: new Date(), name: "First" });
+    await adapter.createUser({ email: "second@gmail.com", emailVerified: new Date(), name: "Second" });
+    const first = mockBaseCreateUser.mock.calls[0][0].username;
+    const second = mockBaseCreateUser.mock.calls[1][0].username;
+    expect(first).toMatch(/^google_[a-f0-9]{32}$/);
+    expect(second).toMatch(/^google_[a-f0-9]{32}$/);
+    expect(first).not.toBe(second);
   });
 
   it("enforces the reauthenticated intent at the Auth.js adapter link boundary", async () => {

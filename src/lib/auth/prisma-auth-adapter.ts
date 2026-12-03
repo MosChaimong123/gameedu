@@ -1,4 +1,5 @@
 import { PrismaAdapter } from "@auth/prisma-adapter";
+import { randomUUID } from "node:crypto";
 import type { AdapterUser } from "@auth/core/adapters";
 import type { PrismaClient } from "@prisma/client";
 import { cookies } from "next/headers";
@@ -36,10 +37,17 @@ function toAdapterUser(
  */
 export function prismaAuthAdapter(db: PrismaClient) {
     const base = PrismaAdapter(db);
+    const baseCreateUser = base.createUser;
     const baseLinkAccount = base.linkAccount;
 
     return {
         ...base,
+        async createUser(user: Parameters<NonNullable<typeof baseCreateUser>>[0]) {
+            if (!baseCreateUser) throw new Error("ADAPTER_CREATE_USER_UNAVAILABLE");
+            // MongoDB's unique username index permits only one missing value.
+            // Assign every OAuth account its own opaque username at creation.
+            return baseCreateUser({ ...user, username: `google_${randomUUID().replaceAll("-", "")}` });
+        },
         async linkAccount(account: Parameters<NonNullable<typeof baseLinkAccount>>[0]) {
             if (!baseLinkAccount) throw new Error("ADAPTER_LINK_ACCOUNT_UNAVAILABLE");
             const targetUser = await db.user.findUnique({

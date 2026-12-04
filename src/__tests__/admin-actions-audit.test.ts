@@ -103,6 +103,7 @@ describe("admin actions audit logging", () => {
   });
 
   it("resets a password through the shared revocation transaction", async () => {
+    mockUserFindUnique.mockResolvedValueOnce({ role: "ADMIN" });
     mockUserFindUnique.mockResolvedValueOnce({ authVersion: 7 });
     mockDeleteMany.mockResolvedValueOnce({ count: 3 });
     const { resetUserPassword } = await import("@/app/admin/admin-actions");
@@ -124,6 +125,13 @@ describe("admin actions audit logging", () => {
       targetId: "user-1",
       metadata: { databaseSessionsDeleted: 3 },
     });
+  });
+
+  it("does not set a password for a Google-only teacher", async () => {
+    const { resetUserPassword } = await import("@/app/admin/admin-actions");
+    const result = await resetUserPassword("user-2", "new-password");
+    expect(result).toEqual({ success: false, errorKey: "adminPasswordResetFail" });
+    expect(mockUserUpdate).not.toHaveBeenCalled();
   });
 
   it("logs an audit event when deleting a user", async () => {
@@ -162,16 +170,4 @@ describe("admin actions audit logging", () => {
     });
   });
 
-  it("logs an audit event when deleting a set", async () => {
-    const { deleteSet } = await import("@/app/admin/admin-actions");
-    const result = await deleteSet("set-1");
-
-    expect(result).toEqual({ success: true });
-    expect(mockLogAuditEvent).toHaveBeenCalledWith({
-      actorUserId: "admin-1",
-      action: "admin.question_set.deleted",
-      targetType: "questionSet",
-      targetId: "set-1",
-    });
-  });
 });

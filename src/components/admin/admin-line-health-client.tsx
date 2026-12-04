@@ -216,7 +216,7 @@ export function AdminLineHealthClient() {
     }, [load]);
 
     return (
-        <div className="min-h-screen bg-slate-50 p-6 md:p-8">
+        <div className="px-4 py-9 sm:px-8">
             <div className="mx-auto max-w-6xl space-y-6">
                 <div className="flex items-start justify-between gap-4">
                     <div className="space-y-3">

@@ -6,7 +6,6 @@ export const db = globalForPrisma.prisma ?? new PrismaClient()
 
 type DbModelName =
     | "teacherNewsItem"
-    | "teacherMission"
     | "lineAssignmentReminderDelivery"
     | "lineStudentBinding"
     | "lineStudentAccountLink"

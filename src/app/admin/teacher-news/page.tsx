@@ -1,15 +1,15 @@
 import { auth } from "@/auth";
 import { getOptionalDbModel } from "@/lib/db";
 import { redirect } from "next/navigation";
-import { PageBackLink } from "@/components/ui/page-back-link";
-import { AdminSectionHeader } from "@/components/admin/admin-section-header";
 import { TeacherNewsAdminClient } from "@/components/admin/teacher-news-admin-client";
+import { getRequestLanguage } from "@/lib/request-language";
 
 export default async function AdminTeacherNewsPage() {
     const session = await auth();
     if (!session?.user || session.user.role !== "ADMIN") {
         redirect("/dashboard");
     }
+    const language = await getRequestLanguage();
 
     const teacherNewsItem = getOptionalDbModel<{
         findMany: (args: unknown) => Promise<Array<{
@@ -45,19 +45,11 @@ export default async function AdminTeacherNewsPage() {
     }));
 
     return (
-        <div className="min-h-screen bg-slate-50 p-6 md:p-8">
-            <div className="mx-auto max-w-6xl space-y-6">
-                <div className="flex flex-wrap items-center gap-4">
-                    <PageBackLink href="/admin" labelKey="navBackAdmin" />
-                    <AdminSectionHeader
-                        titleKey="adminTeacherNewsPageTitle"
-                        descKey="adminTeacherNewsPageDesc"
-                        icon="newspaper"
-                        iconClassName="text-indigo-600"
-                    />
-                </div>
+        <main className="px-4 py-9 sm:px-8">
+            <div className="mx-auto max-w-[1300px] space-y-6">
+                <div><p className="text-xs font-black tracking-widest text-[#d72c73]">TEACHER NEWS</p><h1 className="mt-2 text-3xl font-bold">{language === "th" ? "ประกาศครู" : "Teacher news"}</h1><p className="mt-1 text-sm text-slate-600">{language === "th" ? "จัดการข่าวที่แสดงบน Teacher Dashboard" : "Manage news shown on the teacher dashboard"}</p></div>
                 <TeacherNewsAdminClient initialItems={serialized} />
             </div>
-        </div>
+        </main>
     );
 }

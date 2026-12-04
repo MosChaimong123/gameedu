@@ -57,6 +57,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/use-toast";
 import { deleteUser, updateUserSubscription, resetUserPassword } from "../admin-actions";
+import { executeBulkDeleteUsers, previewBulkDeleteUsers, type BulkUserSelection } from "./bulk-actions";
 import { useLanguage } from "@/components/providers/language-provider";
 import type { AppRole } from "@/lib/roles";
 import { PASSWORD_CHANGE_MIN_LENGTH } from "@/lib/auth/password-policy";
@@ -125,11 +126,21 @@ export function UserTable({
   const [subPlan, setSubPlan] = React.useState<"FREE" | "PLUS" | "PRO">("FREE");
   const [subStatus, setSubStatus] = React.useState<"ACTIVE" | "EXPIRED" | "INACTIVE">("INACTIVE");
   const [subExpiry, setSubExpiry] = React.useState<string>("");
+  const [subReason, setSubReason] = React.useState("");
+  const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
+  const [allMatching, setAllMatching] = React.useState(false);
+  const [bulkPreview, setBulkPreview] = React.useState<Awaited<ReturnType<typeof previewBulkDeleteUsers>> | null>(null);
+  const [bulkConfirm, setBulkConfirm] = React.useState("");
+  const [bulkBusy, setBulkBusy] = React.useState(false);
+  const [bulkError, setBulkError] = React.useState("");
+  const [bulkFailedIds, setBulkFailedIds] = React.useState<string[]>([]);
   const { toast } = useToast();
   const { t, language } = useLanguage();
+  const en = language === "en";
 
   React.useEffect(() => {
     if (!subscriptionTarget) return;
+    setSubReason("");
     const p = subscriptionTarget.plan === "PLUS" || subscriptionTarget.plan === "PRO" ? subscriptionTarget.plan : "FREE";
     setSubPlan(p);
     const s = subscriptionTarget.planStatus;
@@ -145,6 +156,12 @@ export function UserTable({
   React.useEffect(() => {
     setUsers(initialUsers);
   }, [initialUsers]);
+
+  React.useEffect(() => {
+    setSelectedIds([]);
+    setAllMatching(false);
+    setBulkPreview(null);
+  }, [query, roleFilter, verificationFilter, page]);
 
   React.useEffect(() => {
     setSearchTerm(query);
@@ -180,6 +197,33 @@ export function UserTable({
     page < totalPages
       ? buildAdminUsersListHref(LIST_PATH, { q: query, page: page + 1, pageSize, role: roleFilter, verification: verificationFilter })
       : null;
+  const eligibleOnPage = users.filter((user) => user.role !== "ADMIN").map((user) => user.id);
+  const pageSelected = eligibleOnPage.length > 0 && eligibleOnPage.every((id) => selectedIds.includes(id));
+  const searchPending = searchTerm.trim() !== query.trim();
+  const bulkSelection: BulkUserSelection = allMatching
+    ? { mode: "filter", q: searchTerm.trim(), role: roleFilter, verification: verificationFilter }
+    : { mode: "ids", ids: selectedIds };
+
+  async function inspectBulkDelete() {
+    if (searchPending) { setBulkError(en ? "Wait for search results before selecting all." : "รอผลค้นหาให้แสดงก่อนเลือกทั้งหมด"); return; }
+    setBulkBusy(true); setBulkError("");
+    const result = await previewBulkDeleteUsers(bulkSelection);
+    setBulkBusy(false);
+    if (!result.ok) { setBulkError(en ? "Could not preview this selection." : result.error); return; }
+    setBulkPreview(result); setBulkConfirm("");
+  }
+
+  async function runBulkDelete() {
+    if (!bulkPreview?.ok) return;
+    setBulkBusy(true); setBulkError("");
+    const result = await executeBulkDeleteUsers(bulkSelection, bulkPreview.fingerprint, bulkConfirm);
+    setBulkBusy(false);
+    if (!result.ok) { setBulkError(en ? "The selection changed or the deletion failed. Preview it again." : result.error); setBulkPreview(null); return; }
+    setBulkPreview(null); setSelectedIds([]); setAllMatching(false); setBulkConfirm("");
+    setBulkFailedIds(result.failed);
+    toast({ title: en ? `Deleted ${result.deleted} accounts` : `ลบสำเร็จ ${result.deleted} บัญชี`, description: result.failed.length ? (en ? `${result.failed.length} accounts failed. Check the audit log.` : `ลบไม่สำเร็จ ${result.failed.length} บัญชี กรุณาตรวจบันทึกระบบ`) : undefined });
+    router.refresh();
+  }
 
   const handleSaveSubscription = async () => {
     if (!subscriptionTarget) return;
@@ -188,6 +232,7 @@ export function UserTable({
       plan: subPlan,
       planStatus: subStatus,
       planExpiry: subExpiry.trim() === "" ? null : subExpiry.trim(),
+      reason: subReason.trim(),
     });
     setIsPending(null);
     if (result.success) {
@@ -370,11 +415,41 @@ export function UserTable({
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      {eligibleOnPage.length > 0 && <div className="flex flex-wrap items-center gap-3 rounded-xl border border-pink-200 bg-pink-50 px-4 py-3 text-sm">
+        <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={pageSelected || allMatching} onChange={(e) => { setAllMatching(false); setSelectedIds(e.target.checked ? eligibleOnPage : []); setBulkPreview(null); }} />{en ? "Select this page" : "เลือกทั้งหมดในหน้านี้"}</label>
+        {(selectedIds.length > 0 || allMatching) && <>
+          <button type="button" className="font-semibold text-pink-700 underline" onClick={() => { setAllMatching(true); setBulkPreview(null); }}>{en ? "Select all matching accounts across pages" : "เลือกทุกบัญชีที่ตรงตัวกรองทุกหน้า"}</button>
+          <span className="text-slate-600">{allMatching ? (en ? "All matching non-admin accounts" : "ทุกผลลัพธ์ที่ไม่ใช่ Admin") : (en ? `${selectedIds.length} accounts` : `${selectedIds.length} บัญชี`)}</span>
+          <Button type="button" size="sm" variant="destructive" disabled={bulkBusy || searchPending} onClick={() => void inspectBulkDelete()}>{en ? "Preview impact" : "ตรวจผลกระทบก่อนลบ"}</Button>
+        </>}
+        {bulkError && <p role="alert" className="w-full text-red-700">{bulkError}</p>}
+      </div>}
+      {bulkFailedIds.length > 0 && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900"><p className="font-bold">{en ? `${bulkFailedIds.length} accounts could not be deleted` : `ลบไม่สำเร็จ ${bulkFailedIds.length} บัญชี`}</p><p className="mt-1 break-all">{bulkFailedIds.join(", ")}</p><Link href="/admin/audit?group=admin." className="mt-2 inline-block font-semibold underline">{en ? "View audit log" : "ดูบันทึกระบบ"}</Link></div>}
+
+      <div className="space-y-3 md:hidden">
+        {users.map((user) => <article key={user.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="flex items-start gap-3">
+            <input type="checkbox" aria-label={`เลือก ${user.name || user.email || "บัญชี"}`} disabled={user.role === "ADMIN" || searchPending} checked={user.role !== "ADMIN" && (allMatching || selectedIds.includes(user.id))} onChange={(event) => { if (allMatching) setSelectedIds(eligibleOnPage.filter((id) => id !== user.id)); else setSelectedIds((ids) => event.target.checked ? [...ids, user.id] : ids.filter((id) => id !== user.id)); setAllMatching(false); setBulkPreview(null); }} className="mt-1" />
+            <div className="min-w-0 flex-1"><h2 className="truncate font-bold">{user.name || t("adminNoName")}</h2><p className="break-all text-xs text-slate-600">{user.email}</p></div>
+            <span className="text-xs font-bold text-slate-700">{user.role}</span>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
+            <span>{user.role === "TEACHER" ? `${user.plan || "FREE"} · ${user.planStatus || "INACTIVE"}` : user.emailVerified ? t("adminVerificationVerified") : t("adminVerificationPending")}</span>
+            <span className="flex gap-3">
+              {user.role === "TEACHER" && <button type="button" onClick={() => setSubscriptionTarget(user)} className="font-semibold text-[#bd2868] focus-visible:outline-2 focus-visible:outline-pink-500">{t("adminSubscriptionDialogTitle")}</button>}
+              <button type="button" onClick={() => setDeleteTarget(user)} className="font-semibold text-red-700 focus-visible:outline-2 focus-visible:outline-red-500">{t("adminDeleteUser")}</button>
+            </span>
+          </div>
+        </article>)}
+        {users.length === 0 && <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">{en ? "No accounts found" : "ไม่พบบัญชี"}</p>}
+      </div>
+
+      <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white md:block">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="border-b border-slate-200 bg-slate-50">
               <tr>
+                <th scope="col" className="px-3 py-4 text-left text-xs text-slate-500">{en ? "Select" : "เลือก"}</th>
                 <th className="px-6 py-4 text-left text-xs font-bold uppercase text-slate-500">{t("adminUserColUser")}</th>
                 <th className="px-6 py-4 text-left text-xs font-bold uppercase text-slate-500">{t("adminUserColEmail")}</th>
                 <th className="px-6 py-4 text-left text-xs font-bold uppercase text-slate-500">{t("adminUserColRole")}</th>
@@ -391,6 +466,7 @@ export function UserTable({
 
                 return (
                   <tr key={user.id} className="transition-colors hover:bg-slate-50/50">
+                    <td className="px-3 py-4"><input type="checkbox" aria-label={`เลือก ${user.name || user.email || "บัญชี"}`} disabled={user.role === "ADMIN" || searchPending} checked={user.role !== "ADMIN" && (allMatching || selectedIds.includes(user.id))} onChange={(e) => { if (allMatching) setSelectedIds(eligibleOnPage.filter((id) => id !== user.id)); else setSelectedIds((ids) => e.target.checked ? [...ids, user.id] : ids.filter((id) => id !== user.id)); setAllMatching(false); setBulkPreview(null); }} /></td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
                         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 font-bold text-slate-600">
@@ -460,7 +536,7 @@ export function UserTable({
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-48 rounded-xl border-slate-200 p-2 shadow-xl">
-                          <DropdownMenuItem
+                          {user.role === "ADMIN" && <DropdownMenuItem
                             onClick={() => {
                               setPasswordTarget(user);
                               setNewPassword("");
@@ -471,8 +547,8 @@ export function UserTable({
                           >
                             <Lock className="h-4 w-4 text-orange-500" />
                             ตั้งรหัสผ่านใหม่
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
+                          </DropdownMenuItem>}
+                          {user.role === "ADMIN" && <DropdownMenuSeparator />}
                           <DropdownMenuItem
                             onClick={() => setDeleteTarget(user)}
                             className="cursor-pointer gap-2 rounded-lg py-2 font-bold text-red-600 focus:bg-red-50 focus:text-red-600"
@@ -604,6 +680,7 @@ export function UserTable({
                 onChange={(e) => setSubExpiry(e.target.value)}
               />
             </div>
+            <div className="space-y-1"><Label htmlFor="admin-plan-reason" className="text-xs font-bold">เหตุผลการเปลี่ยนระดับ</Label><Input id="admin-plan-reason" value={subReason} onChange={(e) => setSubReason(e.target.value)} maxLength={500} required /></div>
           </div>
           <DialogFooter className="gap-2">
             <Button type="button" variant="outline" onClick={() => setSubscriptionTarget(null)}>
@@ -611,7 +688,7 @@ export function UserTable({
             </Button>
             <Button
               type="button"
-              disabled={!!isPending}
+              disabled={!!isPending || !subReason.trim()}
               onClick={() => void handleSaveSubscription()}
               className="font-bold"
             >
@@ -739,6 +816,15 @@ export function UserTable({
               {isPending === deleteTarget?.id ? t("adminDeleteUserPending") : t("adminDeleteUserAction")}
             </AlertDialogAction>
           </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog open={!!bulkPreview?.ok} onOpenChange={(open) => { if (!open && !bulkBusy) setBulkPreview(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader><AlertDialogTitle>{en ? "Confirm bulk account deletion" : "ยืนยันการลบบัญชีหลายรายการ"}</AlertDialogTitle><AlertDialogDescription>
+            {bulkPreview?.ok && (en ? <>Delete {bulkPreview.count} accounts (excluding {bulkPreview.excludedAdmins} admins), {bulkPreview.classrooms} classrooms, {bulkPreview.studentsInClassrooms} student records in those classrooms, and {bulkPreview.questionSets} question sets. Another {bulkPreview.linkedStudentProfiles} student profile links may be disconnected. Other linked data may also be affected. Make sure a backup exists.</> : <>จะลบ {bulkPreview.count} บัญชี (ยกเว้น Admin {bulkPreview.excludedAdmins} บัญชี), ห้องเรียน {bulkPreview.classrooms}, ข้อมูลนักเรียนในห้องเหล่านั้น {bulkPreview.studentsInClassrooms} และชุดคำถาม {bulkPreview.questionSets}; ลิงก์โปรไฟล์นักเรียนอีก {bulkPreview.linkedStudentProfiles} รายการอาจถูกปลด ข้อมูลที่ผูกกันอื่น ๆ อาจได้รับผลกระทบด้วย กรุณาตรวจว่ามีข้อมูลสำรองแล้ว</>)}
+          </AlertDialogDescription></AlertDialogHeader>
+          <label className="text-sm font-semibold">{en ? `Type “DELETE ${bulkPreview?.ok ? bulkPreview.count : 0}” to confirm` : `พิมพ์ “ลบ ${bulkPreview?.ok ? bulkPreview.count : 0}” เพื่อยืนยัน`}<input className="mt-2 w-full rounded-lg border border-slate-300 p-2" value={bulkConfirm} onChange={(e) => setBulkConfirm(e.target.value)} /></label>
+          <AlertDialogFooter><AlertDialogCancel disabled={bulkBusy}>{en ? "Cancel" : "ยกเลิก"}</AlertDialogCancel><AlertDialogAction disabled={bulkBusy || !bulkPreview?.ok || bulkConfirm !== (en ? `DELETE ${bulkPreview.count}` : `ลบ ${bulkPreview.count}`)} className="bg-red-600 hover:bg-red-700" onClick={(event) => { event.preventDefault(); void runBulkDelete(); }}>{bulkBusy ? (en ? "Deleting…" : "กำลังลบ") : (en ? "Delete selected accounts" : "ลบบัญชีที่เลือก")}</AlertDialogAction></AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
     </div>

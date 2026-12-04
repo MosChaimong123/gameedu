@@ -2,9 +2,8 @@ import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { redirect } from "next/navigation";
 import { UserTable } from "./user-table";
-import { PageBackLink } from "@/components/ui/page-back-link";
-import { AdminSectionHeader } from "@/components/admin/admin-section-header";
 import { isAppRole, type AppRole } from "@/lib/roles";
+import { getRequestLanguage } from "@/lib/request-language";
 import {
     buildAdminUsersWhere,
     clampAdminUsersPage,
@@ -22,6 +21,7 @@ export default async function UserManagementPage({ searchParams }: UserManagemen
     if (!session?.user || role !== "ADMIN") {
         redirect("/dashboard");
     }
+    const language = await getRequestLanguage();
 
     const listParams = parseAdminUsersSearchParams(await searchParams);
     const where = buildAdminUsersWhere(listParams.q, listParams.role, listParams.verification);
@@ -73,19 +73,9 @@ export default async function UserManagementPage({ searchParams }: UserManagemen
     }));
 
     return (
-        <div className="min-h-screen bg-slate-50 p-6 md:p-8">
-            <div className="mx-auto max-w-6xl space-y-6">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                        <PageBackLink href="/admin" labelKey="navBackAdmin" />
-                        <AdminSectionHeader
-                            titleKey="adminUsersTitle"
-                            descKey="adminUsersDesc"
-                            icon="users"
-                            iconClassName="text-purple-600"
-                        />
-                    </div>
-                </div>
+        <main className="px-4 py-9 sm:px-8">
+            <div className="mx-auto max-w-[1300px] space-y-6">
+                <div><p className="text-xs font-black tracking-widest text-[#d72c73]">ACCOUNTS</p><h1 className="mt-2 text-3xl font-bold">{language === "th" ? "บัญชีและสิทธิ์" : "Accounts and access"}</h1><p className="mt-1 text-sm text-slate-600">{language === "th" ? "ค้นหา กรอง และจัดการบัญชีผู้ใช้" : "Search, filter, and manage user accounts"}</p></div>
 
                 <UserTable
                     users={normalizedUsers}
@@ -105,6 +95,6 @@ export default async function UserManagementPage({ searchParams }: UserManagemen
                     }}
                 />
             </div>
-        </div>
+        </main>
     );
 }

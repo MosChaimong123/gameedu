@@ -128,6 +128,7 @@ const updateUserSubscriptionSchema = z.object({
     plan: subscriptionPlanSchema,
     planStatus: z.enum(["ACTIVE", "EXPIRED", "INACTIVE"]).optional(),
     planExpiry: z.string().optional().nullable(),
+    reason: z.string().trim().max(500).optional(),
 });
 
 export async function updateUserSubscription(
@@ -190,6 +191,8 @@ export async function updateUserSubscription(
                 plan: parsed.data.plan,
                 planStatus: parsed.data.planStatus ?? null,
                 planExpiry: planExpiry?.toISOString() ?? null,
+                reason: parsed.data.reason ?? "legacy_admin_change",
+                source: "admin",
             },
         });
         revalidatePath("/admin/users");
@@ -318,118 +321,6 @@ export async function deleteTeacherNewsItem(id: string) {
     }
 }
 
-const teacherMissionCreateSchema = z.object({
-    title: z.string().min(1),
-    reward: z.coerce.number().int().min(0).optional().default(0),
-    completedDemo: z.coerce.boolean().optional().default(false),
-    mascot: z.string().optional().nullable(),
-    sortOrder: z.coerce.number().int().optional().default(0),
-    isActive: z.coerce.boolean().optional().default(true),
-    audiencePlans: audiencePlansSchema,
-});
-
-const teacherMissionUpdateSchema = teacherMissionCreateSchema.extend({
-    id: z.string().min(1),
-});
-
-export async function createTeacherMission(raw: unknown) {
-    const session = await ensureAdmin();
-    const parsed = teacherMissionCreateSchema.safeParse(raw);
-    if (!parsed.success) {
-        return { success: false as const, errorKey: "adminTeacherMissionInvalidPayload" };
-    }
-    const teacherMission = getOptionalDbModel<{ create: (args: unknown) => Promise<unknown> }>("teacherMission");
-    if (!teacherMission) {
-        return missingModelResult("adminTeacherMissionUnavailable");
-    }
-    try {
-        await teacherMission.create({
-            data: {
-                title: parsed.data.title,
-                reward: parsed.data.reward,
-                completedDemo: parsed.data.completedDemo,
-                mascot: parsed.data.mascot ?? undefined,
-                sortOrder: parsed.data.sortOrder,
-                isActive: parsed.data.isActive,
-                audiencePlans: parsed.data.audiencePlans,
-            },
-        });
-        logAuditEvent({
-            actorUserId: session.user.id,
-            action: "admin.teacher_mission.created",
-            targetType: "teacherMission",
-            metadata: { title: parsed.data.title },
-        });
-        revalidatePath("/admin/teacher-missions");
-        revalidatePath("/dashboard");
-        return { success: true as const };
-    } catch (error) {
-        console.error("[createTeacherMission]", error);
-        return { success: false as const, errorKey: "adminTeacherMissionCreateFailDesc" };
-    }
-}
-
-export async function updateTeacherMission(raw: unknown) {
-    const session = await ensureAdmin();
-    const parsed = teacherMissionUpdateSchema.safeParse(raw);
-    if (!parsed.success) {
-        return { success: false as const, errorKey: "adminTeacherMissionInvalidPayload" };
-    }
-    const teacherMission = getOptionalDbModel<{ update: (args: unknown) => Promise<unknown> }>("teacherMission");
-    if (!teacherMission) {
-        return missingModelResult("adminTeacherMissionUnavailable");
-    }
-    try {
-        await teacherMission.update({
-            where: { id: parsed.data.id },
-            data: {
-                title: parsed.data.title,
-                reward: parsed.data.reward,
-                completedDemo: parsed.data.completedDemo,
-                mascot: parsed.data.mascot ?? undefined,
-                sortOrder: parsed.data.sortOrder,
-                isActive: parsed.data.isActive,
-                audiencePlans: parsed.data.audiencePlans,
-            },
-        });
-        logAuditEvent({
-            actorUserId: session.user.id,
-            action: "admin.teacher_mission.updated",
-            targetType: "teacherMission",
-            targetId: parsed.data.id,
-        });
-        revalidatePath("/admin/teacher-missions");
-        revalidatePath("/dashboard");
-        return { success: true as const };
-    } catch (error) {
-        console.error("[updateTeacherMission]", error);
-        return { success: false as const, errorKey: "adminTeacherMissionUpdateFailDesc" };
-    }
-}
-
-export async function deleteTeacherMission(id: string) {
-    const session = await ensureAdmin();
-    const teacherMission = getOptionalDbModel<{ delete: (args: unknown) => Promise<unknown> }>("teacherMission");
-    if (!teacherMission) {
-        return missingModelResult("adminTeacherMissionUnavailable");
-    }
-    try {
-        await teacherMission.delete({ where: { id } });
-        logAuditEvent({
-            actorUserId: session.user.id,
-            action: "admin.teacher_mission.deleted",
-            targetType: "teacherMission",
-            targetId: id,
-        });
-        revalidatePath("/admin/teacher-missions");
-        revalidatePath("/dashboard");
-        return { success: true as const };
-    } catch (error) {
-        console.error("[deleteTeacherMission]", error);
-        return { success: false as const, errorKey: "adminTeacherMissionDeleteFailDesc" };
-    }
-}
-
 type ResetUserPasswordResult =
     | { success: true }
     | { success: false; errorKey: string };
@@ -441,6 +332,10 @@ export async function resetUserPassword(
     const session = await ensureAdmin();
 
     try {
+        const target = await db.user.findUnique({ where: { id: userId }, select: { role: true } });
+        if (target?.role !== "ADMIN") {
+            return { success: false, errorKey: "adminPasswordResetFail" };
+        }
         if (!isPasswordChangeAllowed(newPassword)) {
             return { success: false, errorKey: "adminPasswordTooShort" };
         }
@@ -492,7 +387,6 @@ export async function updateStudentLoginCode(
             loginCode = trimmed;
         } else {
             loginCode = generateStudentLoginCode();
-            // eslint-disable-next-line no-constant-condition
             while (true) {
                 const conflict = await db.student.findUnique({ where: { loginCode } });
                 if (!conflict || conflict.id === studentId) break;
@@ -513,27 +407,5 @@ export async function updateStudentLoginCode(
     } catch (error) {
         console.error("Failed to update student login code:", error);
         return { success: false, errorKey: "adminStudentCodeUpdateFail" };
-    }
-}
-
-export async function deleteSet(setId: string): Promise<AdminActionResult> {
-    const session = await ensureAdmin();
-    
-    try {
-        await db.questionSet.delete({
-            where: { id: setId }
-        });
-        logAuditEvent({
-            actorUserId: session.user.id,
-            action: "admin.question_set.deleted",
-            targetType: "questionSet",
-            targetId: setId,
-        });
-        revalidatePath("/admin");
-        revalidatePath("/admin/sets");
-        return { success: true };
-    } catch (error) {
-        console.error("Failed to delete set:", error);
-        return { success: false, errorKey: "adminSetDeleteFailDesc" };
     }
 }

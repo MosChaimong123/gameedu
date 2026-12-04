@@ -11,6 +11,8 @@ vi.mock("@/auth", () => ({
   auth: mockAuth,
 }));
 
+vi.mock("@/lib/request-language", () => ({ getRequestLanguage: async () => "th" }));
+
 vi.mock("@/lib/db", () => ({
   db: {
     user: {

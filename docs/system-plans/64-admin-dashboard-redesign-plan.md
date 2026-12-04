@@ -1,6 +1,6 @@
 # แผนออกแบบ Admin ใหม่: ศูนย์จัดการระบบ
 
-สถานะ: ลงมือทำใน branch `codex/staging-release-readiness` แล้ว; ยังไม่ deploy production และยังไม่เปลี่ยนข้อมูลจริง
+สถานะ: ดำเนินการครบทุกเฟสและ deploy production แล้วเมื่อ 4 ธ.ค. 2569; ไม่ได้ลบข้อมูล production
 
 ## หลักการ
 
@@ -103,6 +103,8 @@
 - [x] ตรวจ webhook และการกัน PRO ไม่ให้ถูก PLUS เขียนทับในโค้ดและ tests
 - [x] รัน `npm run check:auth`, focused admin tests, `npm run predev`, `npm run lint`, `npm run build` และ `git diff --check` หลังแก้โค้ด (ดูผลจริงในสรุปงาน)
 - [x] ตรวจ staging commit `70f5d07` ก่อน deploy production: Render live, `/api/ready` 200, Admin login, หน้า overview/accounts/memberships/audit/news/LINE, ตัวกรอง, preview ลบ และแก้ PRO พร้อม Audit
+- [x] ตรวจ staging commit `644ea50` หลังถอดโมเดลที่ไม่มีข้อมูล: Render live และ `/api/ready` 200
+- [x] deploy production commit `644ea50` และตรวจโดเมนจริง `/api/ready` 200, `/admin` ส่งผู้ไม่ล็อกอินไป `/login`
 
 ## ภาพตัวอย่าง
 
@@ -112,7 +114,7 @@
 
 ภาพตัวอย่างเป็นโครงหน้าจอที่ใช้ข้อมูลสมมติ ไม่มีการเชื่อมฐานข้อมูลหรือคำสั่งลบ
 
-## ข้อจำกัดก่อนปล่อย production
+## ข้อจำกัดที่ยังต้องทราบ
 
 - ตรวจ UI จริงบน desktop/tablet/mobile และ flow Admin ที่ staging แล้วด้วยบัญชีทดสอบชั่วคราว; ลบบัญชีทดสอบทั้งสองและยืนยันว่ากลับเข้า `/admin` ไม่ได้
 - staging ยังไม่มี Google OAuth และ Stripe key จึงยังไม่ได้ทดสอบรอบบิลจริงหรือ Google login ในสภาพแวดล้อมนี้; ตรวจกรณีแผนที่ Admin มอบให้และ fallback “ไม่ทราบรอบบิล” แล้ว
@@ -122,10 +124,17 @@
 
 ## หลักฐาน staging (4 ธ.ค. 2569)
 
-- Render service `teach-play-edu-line-staging` บน branch `codex/staging-release-readiness` ขึ้น `live` ที่ commit `70f5d07`; ฐานข้อมูล staging แยก host และชื่อฐานข้อมูลจาก production
+- Render service `teach-play-edu-line-staging` บน branch `codex/staging-release-readiness` ขึ้น `live` ที่ commit `70f5d07` และหลังถอดโมเดลที่ commit `644ea50`; ฐานข้อมูล staging แยก host และชื่อฐานข้อมูลจาก production
 - ซ่อม `package-lock.json` ที่มีรายการ dependency ไม่มีเวอร์ชัน; `npm ci --dry-run` ด้วย npm 10 ผ่าน และ Render `npm ci`/Next.js build ผ่าน
 - `/api/ready` ตอบ 200 พร้อม MongoDB และ Prisma `ok`
 - บัญชีครูทดสอบเปลี่ยน `FREE/INACTIVE` เป็น `PRO/ACTIVE` ได้; Audit บันทึกเหตุผลและ `source: admin`; ตัวกรองรายเดือนไม่รวมแผนที่ Admin มอบให้
 - Preview ลบตามผลค้นหาทุกหน้าแสดงจำนวนบัญชีที่ลบได้ 2, ยกเว้น Admin 1 และผลกระทบห้องเรียน/นักเรียน; ไม่ได้สั่งลบบัญชีจริง
 - ลบบัญชีทดสอบ Admin และครูด้วย ID ที่สร้างใน staging เท่านั้น; ตรวจแล้วเหลือ 0 บัญชี และ session Admin เดิมถูกส่งกลับหน้า login
 - ก่อนปล่อย production ตรวจ `/api/ready` ได้ 200 และ release เดิม `eaf4fab`; สำรองฐานข้อมูล production ขนาด 1,630,973 bytes ไว้นอก repository และมี SHA-256 สำหรับตรวจความครบถ้วน
+
+## หลักฐาน production (4 ธ.ค. 2569)
+
+- Render service `teach-play-edu` ขึ้น `live` ที่ commit `644ea50` หลัง build ผ่าน
+- `https://www.teachplayedu.com/api/ready` และ URL Render ตอบ 200; MongoDB, Prisma, Stripe และ email delivery แสดง `ok` หรือ `configured`
+- ผู้ไม่ล็อกอินเข้าหน้า `/admin` ถูกส่งต่อไป `/login`; log startup แสดง `rateLimitStore=mongo` และ `auditLogSink=both`
+- ยังไม่ได้ทดสอบ Google login หรือการสมัคร/ชำระเงินจริงด้วยบัญชี production ในการปล่อยครั้งนี้

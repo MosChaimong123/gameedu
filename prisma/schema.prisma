@@ -1016,19 +1016,6 @@ model TeacherNewsItem {
 }
 
 /// Admin-managed missions shown on teacher dashboard; `audiencePlans` must be non-empty.
-model TeacherMission {
-  id             String   @id @default(auto()) @map("_id") @db.ObjectId
-  title          String
-  reward         Int      @default(0)
-  completedDemo  Boolean  @default(false)
-  mascot         String?
-  isActive       Boolean  @default(true)
-  sortOrder      Int      @default(0)
-  audiencePlans  String[]
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-}
-
 /// LINE group registered when the debt-collection bot joins.
 model LineBotGroup {
   id          String          @id @default(auto()) @map("_id") @db.ObjectId

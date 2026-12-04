@@ -72,7 +72,7 @@
 
 ### เฟส 1 — ขอบเขตและข้อมูล
 
-- [ ] ตรวจข้อมูลจริงของ TeacherMission และทำ backup/dry-run/rollback ก่อนลบ model (MongoDB ในเครื่องไม่พร้อมใช้งาน; ถอด route/action/UI แล้วแต่คง schema ไว้)
+- [x] ตรวจ TeacherMission ใน staging และ production (ทั้งคู่ 0 รายการ), สำรอง MongoDB production และตรวจ archive แบบ dry-run ก่อนถอด model
 - [x] ตรวจ `/admin/sets` และคง flow ชุดคำถามของครู
 - [x] จำกัด `resetUserPassword` ให้เฉพาะบัญชี Admin ตามนโยบาย Google-only
 - [x] ตรวจ role และตัวนับที่ใช้ในภาพรวมใหม่
@@ -96,13 +96,13 @@
 
 ### เฟส 3 — ตรวจและปล่อย
 
-- [ ] ตรวจ desktop 1440 px, tablet และมือถือ 390 px
+- [x] ตรวจ desktop 1440 px, tablet 768 px และมือถือ 390 px บน staging
 - [x] ตรวจ role guard, query filters, pagination, action failure, confirmation และ audit trail ด้วย focused tests
 - [x] ตรวจผลลัพธ์ข้ามหน้า รายการเปลี่ยนก่อนยืนยัน การลบบางส่วนล้มเหลว และการเปลี่ยนบทบาทเป็น Admin ระหว่างทำงาน
 - [x] ตรวจตัวกรองรายเดือนและ fallback เมื่อไม่ทราบรอบบิลด้วย focused tests
 - [x] ตรวจ webhook และการกัน PRO ไม่ให้ถูก PLUS เขียนทับในโค้ดและ tests
 - [x] รัน `npm run check:auth`, focused admin tests, `npm run predev`, `npm run lint`, `npm run build` และ `git diff --check` หลังแก้โค้ด (ดูผลจริงในสรุปงาน)
-- [ ] ตรวจ staging ก่อน deploy production
+- [x] ตรวจ staging commit `70f5d07` ก่อน deploy production: Render live, `/api/ready` 200, Admin login, หน้า overview/accounts/memberships/audit/news/LINE, ตัวกรอง, preview ลบ และแก้ PRO พร้อม Audit
 
 ## ภาพตัวอย่าง
 
@@ -114,7 +114,18 @@
 
 ## ข้อจำกัดก่อนปล่อย production
 
-- ต้องตรวจ UI จริงบน desktop/tablet/mobile และ flow Admin ที่ staging; ภาพ preview ไม่ใช่หลักฐานการทดสอบระบบจริง
-- ต้องตรวจ snapshot/backup และข้อมูล TeacherMission ในฐานข้อมูลที่เข้าถึงได้ก่อนลบ model; ยังไม่มีการลบข้อมูลจริง
+- ตรวจ UI จริงบน desktop/tablet/mobile และ flow Admin ที่ staging แล้วด้วยบัญชีทดสอบชั่วคราว; ลบบัญชีทดสอบทั้งสองและยืนยันว่ากลับเข้า `/admin` ไม่ได้
+- staging ยังไม่มี Google OAuth และ Stripe key จึงยังไม่ได้ทดสอบรอบบิลจริงหรือ Google login ในสภาพแวดล้อมนี้; ตรวจกรณีแผนที่ Admin มอบให้และ fallback “ไม่ทราบรอบบิล” แล้ว
+- สำรอง MongoDB production ด้วย `mongodump --archive --gzip` แล้ว; ตรวจไฟล์ด้วย `mongorestore --dryRun` กับ staging โดยไม่เขียนข้อมูล และถอด model `TeacherMission` ที่ไม่มีข้อมูลแล้ว
 - Bulk delete จำกัด 500 บัญชีต่อครั้งและอาจสำเร็จเพียงบางบัญชี; ต้องเตรียม backup/restore ตาม `docs/backup-restore-runbook.md` ก่อนใช้กับข้อมูลจริง
 - ข้อมูลรอบบิลอาศัย Stripe ที่อ่านได้; กรณี provider ไม่พร้อมจะแสดง “ไม่ทราบรอบบิล”
+
+## หลักฐาน staging (4 ธ.ค. 2569)
+
+- Render service `teach-play-edu-line-staging` บน branch `codex/staging-release-readiness` ขึ้น `live` ที่ commit `70f5d07`; ฐานข้อมูล staging แยก host และชื่อฐานข้อมูลจาก production
+- ซ่อม `package-lock.json` ที่มีรายการ dependency ไม่มีเวอร์ชัน; `npm ci --dry-run` ด้วย npm 10 ผ่าน และ Render `npm ci`/Next.js build ผ่าน
+- `/api/ready` ตอบ 200 พร้อม MongoDB และ Prisma `ok`
+- บัญชีครูทดสอบเปลี่ยน `FREE/INACTIVE` เป็น `PRO/ACTIVE` ได้; Audit บันทึกเหตุผลและ `source: admin`; ตัวกรองรายเดือนไม่รวมแผนที่ Admin มอบให้
+- Preview ลบตามผลค้นหาทุกหน้าแสดงจำนวนบัญชีที่ลบได้ 2, ยกเว้น Admin 1 และผลกระทบห้องเรียน/นักเรียน; ไม่ได้สั่งลบบัญชีจริง
+- ลบบัญชีทดสอบ Admin และครูด้วย ID ที่สร้างใน staging เท่านั้น; ตรวจแล้วเหลือ 0 บัญชี และ session Admin เดิมถูกส่งกลับหน้า login
+- ก่อนปล่อย production ตรวจ `/api/ready` ได้ 200 และ release เดิม `eaf4fab`; สำรองฐานข้อมูล production ขนาด 1,630,973 bytes ไว้นอก repository และมี SHA-256 สำหรับตรวจความครบถ้วน

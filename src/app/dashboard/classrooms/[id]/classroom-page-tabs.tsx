@@ -17,7 +17,6 @@ const INTENT_PARAMS = [
     "highlightAssignmentId",
     "studentLookup",
     "manageStudentId",
-    "historyStudentId",
     "rewardGamePin",
 ];
 

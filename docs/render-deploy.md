@@ -29,7 +29,8 @@ Open: [New Blueprint (this repo)](https://dashboard.render.com/blueprint/new?rep
 | `NEXT_PUBLIC_SOCKET_URL` | Yes | Same origin as the app (Socket.io on same host) |
 | `SOCKET_IO_CORS_ORIGIN` | Recommended | Same URL, or comma-separated origins if you add more frontends |
 | `ADMIN_SECRET` | Yes | Required to register the first admin user |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional | If both are set, Google sign-in is enabled |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional | Google sign-in credentials |
+| `GOOGLE_SHEETS_CLIENT_ID` / `GOOGLE_SHEETS_CLIENT_SECRET` | Required for Sheets OAuth | Dedicated Google OAuth client for Sheets; keep separate from Google sign-in. Legacy shared credentials remain fallback during migration. |
 | `GOOGLE_SHEETS_MAINTENANCE_SECRET` | Required for Sheets import | Dedicated random secret used only by the expired import-draft maintenance cron |
 | `GOOGLE_SHEETS_GRADEBOOK_ENABLED` | Required for Sheets pilot | Keep `false` for dark deploy; set `true` only after schema and OAuth QA pass |
 | `GOOGLE_SHEETS_PILOT_CLASSROOM_IDS` | Required for Sheets pilot | Comma-separated exact Classroom ObjectIds; empty means no classroom, `*` means global rollout |
@@ -43,10 +44,14 @@ In Google Cloud Console, add **Authorized redirect URI**:
 
 `https://<your-service>.onrender.com/api/auth/callback/google`
 
-For the teacher Google Sheets gradebook connection, also enable **Google Sheets API**
-and **Google Drive API**, then add this second redirect URI:
+For the teacher Google Sheets gradebook connection, enable **Google Sheets API**
+and **Google Drive API**, then add only the redirect URIs for environments served by this OAuth client:
 
-`https://<your-service>.onrender.com/api/integrations/google-sheets/callback`
+- Staging: `https://teach-play-edu-line-staging.onrender.com/api/integrations/google-sheets/callback`
+- Production: `https://teachplayedu.com/api/integrations/google-sheets/callback`
+
+Local development, if needed, uses `http://localhost:3000/api/integrations/google-sheets/callback`.
+Google sign-in uses a different callback: `<app-origin>/api/auth/callback/google`; replace `<app-origin>` with the origin of the matching environment.
 
 The gradebook grant is stored separately from the Google sign-in account. Revoking
 Sheets access does not unlink the teacher's Google login.
@@ -55,6 +60,8 @@ The Sheets gradebook is fail-closed. Both `GOOGLE_SHEETS_GRADEBOOK_ENABLED=true`
 and an exact classroom id in `GOOGLE_SHEETS_PILOT_CLASSROOM_IDS` are required for
 the UI, APIs, and OAuth callback. Keep the allowlist empty for a dark deploy. Do
 not use `*` until the pilot checklist has passed.
+
+The classroom connection status distinguishes a globally disabled feature, a classroom outside the pilot allowlist, and missing OAuth configuration. The status endpoint requires an authenticated teacher who owns the classroom; write/connect routes remain closed unless rollout and OAuth configuration both permit them.
 
 The `gamedu-google-sheets-draft-maintenance` cron in `render.yaml` calls
 `POST /api/jobs/google-sheets-import-drafts` hourly at minute 15. Configure the

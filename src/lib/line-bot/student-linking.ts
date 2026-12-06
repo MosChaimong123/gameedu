@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { getStudentLoginCodeVariants } from "@/lib/student-login-code";
 import { db, getOptionalDbModel } from "@/lib/db";
+import { getLineUserDisplayName } from "@/lib/line-bot/client";
 
 export const LINE_STUDENT_LINK_CODE_LENGTH = 6;
 export const LINE_STUDENT_LINK_CODE_TTL_MINUTES = 10;
@@ -16,11 +17,13 @@ type LineStudentBindingModel = {
             classroomId: string;
             studentId: string;
             studentLoginCode: string;
+            lineDisplayName?: string | null;
         };
         update: {
             lineGroupId: string;
             studentId: string;
             studentLoginCode: string;
+            lineDisplayName?: string;
         };
     }): Promise<unknown>;
     deleteMany(input: {
@@ -227,6 +230,7 @@ export async function consumeStudentLineLinkCode(input: {
     }
 
     if (bindingModel) {
+        const lineDisplayName = await getLineUserDisplayName(input.lineUserId);
         await bindingModel.deleteMany({
             where: {
                 OR: [
@@ -255,11 +259,13 @@ export async function consumeStudentLineLinkCode(input: {
                 classroomId: codeRow.classroomId,
                 studentId: codeRow.studentId,
                 studentLoginCode: codeRow.studentLoginCode,
+                lineDisplayName,
             },
             update: {
                 lineGroupId: directLineGroupId,
                 studentId: codeRow.studentId,
                 studentLoginCode: codeRow.studentLoginCode,
+                ...(lineDisplayName ? { lineDisplayName } : {}),
             },
         });
     }

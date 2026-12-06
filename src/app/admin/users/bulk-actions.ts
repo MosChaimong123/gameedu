@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
-import { buildAdminUsersWhere, ADMIN_USERS_ROLE_FILTERS, ADMIN_USERS_VERIFICATION_FILTERS } from "@/lib/admin-users-pagination";
+import { buildAdminUsersWhere, ADMIN_USERS_ROLE_FILTERS } from "@/lib/admin-users-pagination";
 import { deleteUser } from "../admin-actions";
 import { logAuditEvent } from "@/lib/security/audit-log";
 import { revalidatePath } from "next/cache";
@@ -15,7 +15,6 @@ const selectionSchema = z.discriminatedUnion("mode", [
     mode: z.literal("filter"),
     q: z.string().max(200),
     role: z.enum(ADMIN_USERS_ROLE_FILTERS),
-    verification: z.enum(ADMIN_USERS_VERIFICATION_FILTERS),
   }),
 ]);
 
@@ -25,7 +24,7 @@ async function resolveSelection(raw: BulkUserSelection) {
   const selection = selectionSchema.parse(raw);
   const where = selection.mode === "ids"
     ? { id: { in: [...new Set(selection.ids)] } }
-    : buildAdminUsersWhere(selection.q.trim(), selection.role, selection.verification);
+    : buildAdminUsersWhere(selection.q.trim(), selection.role);
   const rows = await db.user.findMany({ where, take: 501, select: { id: true, role: true } });
   if (rows.length > 500) throw new Error("TOO_MANY_USERS");
   const ids = rows.filter((row) => row.role !== "ADMIN").map((row) => row.id).sort();

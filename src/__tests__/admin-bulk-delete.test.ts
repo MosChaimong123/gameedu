@@ -34,14 +34,14 @@ describe("admin bulk delete", () => {
 
   it("excludes every Admin account and reports affected learning data", async () => {
     const { previewBulkDeleteUsers } = await import("@/app/admin/users/bulk-actions");
-    const result = await previewBulkDeleteUsers({ mode: "filter", q: "", role: "ALL", verification: "ALL" });
+    const result = await previewBulkDeleteUsers({ mode: "filter", q: "", role: "ALL" });
     expect(result).toMatchObject({ ok: true, count: 2, excludedAdmins: 1, classrooms: 1, questionSets: 2, linkedStudentProfiles: 1, studentsInClassrooms: 3 });
     expect(deleteUser).not.toHaveBeenCalled();
   });
 
   it("rejects execution if the preview is stale and never deletes Admin", async () => {
     const { previewBulkDeleteUsers, executeBulkDeleteUsers } = await import("@/app/admin/users/bulk-actions");
-    const selection = { mode: "filter" as const, q: "", role: "ALL" as const, verification: "ALL" as const };
+    const selection = { mode: "filter" as const, q: "", role: "ALL" as const };
     const preview = await previewBulkDeleteUsers(selection);
     if (!preview.ok) throw new Error("preview failed");
     questionSetCount.mockResolvedValue(3);

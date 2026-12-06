@@ -28,9 +28,6 @@ export function ClassroomCard({ classroom, studentCount }: ClassroomCardProps) {
 
   return (
     <article className="group relative overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
-      <div className="absolute right-3 top-3 z-20">
-        <ClassroomManagementButton classId={classroom.id} name={classroom.name} />
-      </div>
       <Link href={`/dashboard/classrooms/${classroom.id}`} className="block">
         <div className={`relative flex h-28 items-center justify-center overflow-hidden bg-gradient-to-br ${getThemeBgClass(classroom.theme)}`} style={getThemeBgStyle(classroom.theme)}>
           <div className="absolute -bottom-14 -left-10 h-36 w-36 rounded-full bg-black/10" />
@@ -38,16 +35,23 @@ export function ClassroomCard({ classroom, studentCount }: ClassroomCardProps) {
           <div className="absolute left-4 top-4 flex items-center gap-1.5 rounded-full bg-black/20 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-sm"><Users className="h-3.5 w-3.5" /> {count}</div>
           <div className="text-center text-white drop-shadow-sm"><div className="text-4xl font-black leading-none">{identity.primary}</div><div className="mt-1 text-xs font-bold tracking-wide text-white/80">{identity.secondary}</div></div>
         </div>
-        <div className="p-5">
+      </Link>
+      <div className="p-5">
+        <Link href={`/dashboard/classrooms/${classroom.id}`} className="block min-w-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
           <h2 className="truncate text-xl font-black text-slate-900 group-hover:text-indigo-600">{classroom.name}</h2>
+        </Link>
+        <Link href={`/dashboard/classrooms/${classroom.id}`} className="block rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
           <div className="mt-2 flex min-h-6 flex-wrap gap-2 text-xs font-semibold text-slate-600">
             {subject ? <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1"><BookOpen className="h-3.5 w-3.5" />{subject}</span> : null}
             {grade ? <span className="rounded-full bg-slate-100 px-2.5 py-1">{grade}{classroom.roomNumber ? `/${classroom.roomNumber}` : ""}</span> : null}
             {term ? <span className="rounded-full bg-slate-100 px-2.5 py-1">{term}</span> : null}
           </div>
-          <div className="mt-5 flex items-center justify-between text-sm font-bold text-slate-700"><span>เปิดห้องเรียน</span><ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" /></div>
-        </div>
-      </Link>
+        </Link>
+        <div className="mt-4 flex items-center justify-between gap-3"><ClassroomManagementButton classroom={classroom} /></div>
+        <Link href={`/dashboard/classrooms/${classroom.id}`} className="mt-3 flex items-center justify-between rounded-sm text-sm font-bold text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+          <span>เปิดห้องเรียน</span><ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
+        </Link>
+      </div>
     </article>
   );
 }

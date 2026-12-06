@@ -9,19 +9,28 @@ describe("classroom settings redesign contracts", () => {
     expect(new Set(CLASSROOM_THEME_PRESETS.map((theme) => theme.value)).size).toBe(16);
   });
 
-  it("keeps list-card management in the three-dot menu and removes LINE readiness", () => {
+  it("keeps duplicate/delete actions in the three-dot menu and removes LINE readiness", () => {
     const source = readFileSync(resolve(process.cwd(), "src/components/classroom/classroom-card.tsx"), "utf8");
     expect(source).toContain("ClassroomManagementButton");
     expect(source).not.toContain("lineReadiness");
     expect(source).not.toContain("ClassroomDuplicateButton");
   });
 
-  it("edits basics in the room menu and redirects old settings links", () => {
+  it("keeps room basics settings on the classroom card and removes it from the room toolbar", () => {
     const dialog = readFileSync(resolve(process.cwd(), "src/components/classroom/classroom-basics-dialog.tsx"), "utf8");
+    const management = readFileSync(resolve(process.cwd(), "src/components/classroom/classroom-management-button.tsx"), "utf8");
+    const card = readFileSync(resolve(process.cwd(), "src/components/classroom/classroom-card.tsx"), "utf8");
     const toolbar = readFileSync(resolve(process.cwd(), "src/components/classroom/classroom-dashboard-toolbar.tsx"), "utf8");
     const legacyRoute = readFileSync(resolve(process.cwd(), "src/app/dashboard/classrooms/[id]/settings/page.tsx"), "utf8");
     expect(dialog).toContain("classroomSettingsSchema.safeParse");
-    expect(toolbar).toContain("<ClassroomBasicsDialog");
+    expect(dialog).toContain("max-w-[1120px]");
+    expect(dialog).toContain("getThemeBgClass(preset.value)");
+    expect(dialog).toContain("aria-pressed={selected}");
+    expect(management).toContain("ClassroomBasicsDialog");
+    expect(management).toContain("ตั้งค่าห้อง");
+    expect(card).toContain("<ClassroomManagementButton classroom={classroom}");
+    expect(toolbar).not.toContain("ClassroomBasicsDialog");
+    expect(toolbar).not.toContain("t(\"openSettings\")");
     expect(legacyRoute).toContain("redirect(");
   });
 });

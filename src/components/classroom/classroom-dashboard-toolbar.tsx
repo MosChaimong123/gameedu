@@ -1,13 +1,12 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
-import Link from "next/link";
+import { type CSSProperties } from "react";
 import {
     ChevronDown,
     ChevronUp,
-    MessageCircleMore,
+    Mail,
+    MessageCircle,
     Shuffle,
-    Settings,
     Timer,
     UserCog,
     Users,
@@ -21,9 +20,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { AddStudentDialog } from "./add-student-dialog";
 import { StudentLoginsDialog } from "./student-logins-dialog";
-import { ClassroomBasicsDialog } from "./classroom-basics-dialog";
 import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashboard/classroom-dashboard.types";
 import { getThemeAccentColor } from "@/lib/classroom-utils";
 import { buildClassroomRoomIdentity } from "@/lib/classroom-room-identity";
@@ -39,9 +36,7 @@ interface ClassroomDashboardToolbarProps {
     onOpenTimer: () => void;
     onOpenRandomPicker: () => void;
     onOpenGroupMaker: () => void;
-    onStudentsAdded: (students: ClassroomDashboardViewModel["students"]) => void;
     onOpenStudentManager: () => void;
-    onClassroomUpdated: () => Promise<void>;
 }
 
 export function ClassroomDashboardToolbar({
@@ -55,14 +50,12 @@ export function ClassroomDashboardToolbar({
     onOpenTimer,
     onOpenRandomPicker,
     onOpenGroupMaker,
-    onStudentsAdded,
     onOpenStudentManager,
-    onClassroomUpdated,
 }: ClassroomDashboardToolbarProps) {
-    const [basicsOpen, setBasicsOpen] = useState(false);
     const totalStudents = classroom.students.length;
     const onlineCount = classroom.students.filter((student) => onlineStudentIds.has(student.id)).length;
-    const offlineCount = Math.max(totalStudents - onlineCount, 0);
+    const googleLinkedCount = classroom.students.filter((student) => Boolean(student.userId)).length;
+    const lineLinkedCount = classroom.students.filter((student) => student.lineLink?.linked).length;
     const toolbarAccent = getThemeAccentColor(classroom.theme);
     const roomIdentity = buildClassroomRoomIdentity(classroom);
     const toolbarChromeStyle = {
@@ -88,7 +81,7 @@ export function ClassroomDashboardToolbar({
                         <p className="text-xl font-medium leading-tight text-[#000000] md:text-2xl">
                             {classroom.name}
                         </p>
-                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[#93939f]">
+                        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[#64748b]">
                             <span className="inline-flex items-center gap-1.5">
                                 <Users className="h-3.5 w-3.5" />
                                 {t("studentsCount", { count: totalStudents })}
@@ -98,8 +91,12 @@ export function ClassroomDashboardToolbar({
                                 {t("classroomStudentsOnlineCount", { count: onlineCount })}
                             </span>
                             <span className="inline-flex items-center gap-1.5">
-                                <span className="h-2 w-2 rounded-full bg-slate-300" title={t("classroomStudentsOfflineLabel")} />
-                                {t("classroomStudentsOfflineCount", { count: offlineCount })}
+                                <Mail className="h-3.5 w-3.5" />
+                                {t("classroomGoogleLinkedCount", { count: googleLinkedCount, total: totalStudents })}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                                <MessageCircle className="h-3.5 w-3.5" />
+                                {t("classroomLineLinkedCount", { count: lineLinkedCount, total: totalStudents })}
                             </span>
                             <span
                                 className={`h-2 w-2 rounded-full ${
@@ -143,30 +140,6 @@ export function ClassroomDashboardToolbar({
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-11 min-h-[44px] rounded-full px-3 text-sm font-medium text-[#212121] shadow-none hover:text-[color:var(--toolbar-accent)]"
-                                >
-                                    <Settings className="mr-2 h-4 w-4" />
-                                    {t("classroomManageMenu")}
-                                    <ChevronDown className="ml-1.5 h-4 w-4" />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-60 rounded-2xl p-2">
-                                <DropdownMenuLabel>{t("classroomManageMenu")}</DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem className="min-h-11 rounded-xl" asChild>
-                                    <Link href={`/dashboard/classrooms/${classroom.id}/line`}><MessageCircleMore />{t("classroomManageLine")}</Link>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem className="min-h-11 rounded-xl" onSelect={() => setBasicsOpen(true)}>
-                                    <Settings />{t("openSettings")}
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
                     </div>
                 </div>
             </div>
@@ -193,15 +166,6 @@ export function ClassroomDashboardToolbar({
                         {t("toolbarSectionStudents")}
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
-                        <div className="touch-manipulation [&_button]:min-h-[44px] lg:[&_button]:min-h-0">
-                            <AddStudentDialog
-                                classId={classroom.id}
-                                theme={classroom.theme || ""}
-                                onStudentAdded={(students) =>
-                                    onStudentsAdded(students as never)
-                                }
-                            />
-                        </div>
                         <Button
                             variant="outline"
                             size="sm"
@@ -220,7 +184,6 @@ export function ClassroomDashboardToolbar({
                 </div>}
 
             </div>
-            <ClassroomBasicsDialog classroom={classroom} open={basicsOpen} onOpenChange={setBasicsOpen} onSaved={onClassroomUpdated} />
         </div>
     );
 }

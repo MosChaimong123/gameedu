@@ -10,6 +10,7 @@ import { GoogleSheetsWorkbookPanel } from "@/components/classroom/google-sheets-
 type ConnectionStatus = {
   configured: boolean;
   connected: boolean;
+  availabilityReason: "feature_disabled" | "classroom_not_in_pilot" | "oauth_not_configured" | null;
   connection: null | {
     email: string;
     status: string;
@@ -29,6 +30,7 @@ export function GoogleSheetsConnectionPanel({
   const { t } = useLanguage();
   const { toast } = useToast();
   const [status, setStatus] = useState<ConnectionStatus | null>(null);
+  const [statusLoadFailed, setStatusLoadFailed] = useState(false);
   const [busy, setBusy] = useState<"connect" | "disconnect" | null>(null);
 
   const loadStatus = useCallback(async () => {
@@ -37,11 +39,15 @@ export function GoogleSheetsConnectionPanel({
     });
     if (!response.ok) throw new Error("connection_status_failed");
     setStatus(await response.json() as ConnectionStatus);
+    setStatusLoadFailed(false);
   }, [classId]);
 
   useEffect(() => {
     if (!active) return;
-    void loadStatus().catch(() => setStatus({ configured: false, connected: false, connection: null }));
+    void loadStatus().catch(() => {
+      setStatus(null);
+      setStatusLoadFailed(true);
+    });
   }, [active, loadStatus]);
 
   const connect = async () => {
@@ -84,10 +90,18 @@ export function GoogleSheetsConnectionPanel({
           <div className="min-w-0">
             <h3 className="font-black text-slate-900">{t("googleSheetsConnectionTitle")}</h3>
             <p className="mt-1 text-xs text-slate-600">{t("googleSheetsConnectionDescription")}</p>
-            <p className="mt-2 text-xs font-semibold text-emerald-900">
-              {!status
-                ? t("loading")
-                : status.connected && status.connection
+            <p className={`mt-2 text-xs font-semibold ${status?.availabilityReason ? "text-amber-800" : "text-emerald-900"}`}>
+              {statusLoadFailed
+                ? t("googleSheetsStatusLoadFailed")
+                : !status
+                  ? t("loading")
+                : status.availabilityReason === "feature_disabled"
+                  ? t("googleSheetsFeatureDisabled")
+                  : status.availabilityReason === "classroom_not_in_pilot"
+                    ? t("googleSheetsClassNotInPilot")
+                    : status.availabilityReason === "oauth_not_configured"
+                      ? t("googleSheetsConfiguredMissing")
+                      : status.connected && status.connection
                   ? t("googleSheetsConnectedAs", { email: status.connection.email })
                   : status.configured
                     ? t("googleSheetsNotConnected")
@@ -97,7 +111,7 @@ export function GoogleSheetsConnectionPanel({
         </div>
         <div className="flex flex-wrap gap-2">
           {!status?.connected ? (
-            <Button type="button" size="sm" disabled={!status?.configured || busy !== null || hasUnsavedChanges} onClick={() => void connect()}>
+            <Button type="button" size="sm" disabled={!status?.configured || status.availabilityReason !== null || busy !== null || hasUnsavedChanges} onClick={() => void connect()}>
               {busy === "connect" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Link2 className="mr-2 h-4 w-4" />}
               {t("googleSheetsConnectAction")}
             </Button>

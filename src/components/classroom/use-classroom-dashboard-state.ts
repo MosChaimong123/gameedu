@@ -54,15 +54,6 @@ export function useClassroomDashboardState(
         }));
     };
 
-    const appendStudents = (students: ClassroomDashboardViewModel["students"]) => {
-        setClassroom((prev) => ({
-            ...prev,
-            students: [...prev.students, ...students.map(normalizeDashboardStudent)].sort(
-                (a, b) => a.order - b.order
-            ),
-        }));
-    };
-
     const updateSkills = (skills: ClassroomDashboardViewModel["skills"]) => {
         setClassroom((prev) => ({
             ...prev,
@@ -107,7 +98,6 @@ export function useClassroomDashboardState(
         applyUpdatedStudentPoints,
         updateAssignments,
         updateStudents,
-        appendStudents,
         updateSkills,
         updateClassroomBasics,
         resetLocalBehaviorPoints,

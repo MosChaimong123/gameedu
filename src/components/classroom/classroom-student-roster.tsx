@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { History, MoreHorizontal, Search, Unlink, UsersRound } from "lucide-react";
+import { MoreHorizontal, Search, Unlink, UsersRound } from "lucide-react";
 import { useLanguage } from "@/components/providers/language-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,8 +18,6 @@ interface ClassroomStudentRosterProps {
     onlineStudentIds: Set<string>;
     isSelectMultiple: boolean;
     selectedStudentIds: string[];
-    onStudentClick: (student: Student) => void;
-    onHistoryStudent: (studentId: string) => void;
     onManageRoster?: () => void;
     onUnlinkStudent?: (studentId: string) => void;
     toolbarActions?: ReactNode;
@@ -30,8 +28,6 @@ export function ClassroomStudentRoster({
     onlineStudentIds,
     isSelectMultiple,
     selectedStudentIds,
-    onStudentClick,
-    onHistoryStudent,
     onManageRoster,
     onUnlinkStudent,
     toolbarActions,
@@ -43,6 +39,12 @@ export function ClassroomStudentRoster({
     const lineStatus = (linked: boolean) => linked
         ? (language === "th" ? "เชื่อมแล้ว" : "Linked")
         : (language === "th" ? "ยังไม่เชื่อม" : "Not linked");
+    const googleIdentity = (student: Student) => student.userId
+        ? [student.user?.name, student.user?.email].filter(Boolean).join(" · ") || (language === "th" ? "เชื่อมบัญชีแล้ว" : "Account linked")
+        : null;
+    const lineIdentity = (student: Student) => student.lineLink?.linked
+        ? student.lineLink.displayName || (language === "th" ? "เชื่อมแล้ว · ไม่พบชื่อ LINE" : "Linked · LINE name unavailable")
+        : null;
     const [query, setQuery] = useState("");
     const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
 
@@ -126,12 +128,7 @@ export function ClassroomStudentRoster({
                                         isSelected && "border-indigo-400 bg-indigo-50 ring-2 ring-indigo-100"
                                     )}
                                 >
-                                    <button
-                                        type="button"
-                                        onClick={() => onStudentClick(student)}
-                                        aria-pressed={isSelectMultiple ? isSelected : undefined}
-                                        className="flex w-full items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                                    >
+                                    <div className="flex w-full items-center gap-3 rounded-lg text-left">
                                         <span className="flex h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border border-indigo-200 bg-indigo-50 px-2 font-black tabular-nums text-indigo-700 shadow-sm">
                                             {studentNumber(student, index)}
                                         </span>
@@ -144,26 +141,12 @@ export function ClassroomStudentRoster({
                                             ) : null}
                                         </span>
                                         <span aria-hidden="true" className={cn("h-2.5 w-2.5 rounded-full", isOnline ? "bg-emerald-500" : "bg-slate-300")} />
-                                    </button>
-                                    <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                                        <div className="rounded-xl bg-slate-50 px-3 py-2">
-                                            <span className="block text-slate-400">Google</span>
-                                            <span className="font-bold text-slate-700">{googleStatus(Boolean(student.userId))}</span>
-                                        </div>
-                                        <div className="rounded-xl bg-slate-50 px-3 py-2">
-                                            <span className="block text-slate-400">LINE</span>
-                                            <span className="font-bold text-slate-700">{lineStatus(Boolean(student.lineLink?.linked))}</span>
-                                        </div>
                                     </div>
-                                    <div className="mt-3 flex flex-wrap gap-2"><Button
-                                        type="button"
-                                        variant="outline"
-                                        className="min-h-11 flex-1 rounded-xl"
-                                        onClick={() => onHistoryStudent(student.id)}
-                                    >
-                                        <History className="mr-2 h-4 w-4" />
-                                        {t("classroomStudentLookupHistory")}
-                                    </Button>{student.userId && onUnlinkStudent ? <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="outline" size="icon" className="min-h-11 min-w-11 rounded-xl" aria-label={t("classroomStudentRowActions", { name: student.name })}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem className="min-h-11 text-red-600 focus:text-red-700" onSelect={() => onUnlinkStudent(student.id)}><Unlink className="h-4 w-4" />{t("classroomUnlinkStudentAccount")}</DropdownMenuItem></DropdownMenuContent></DropdownMenu> : null}</div>
+                                    {googleIdentity(student) || lineIdentity(student) ? <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                                        {googleIdentity(student) ? <div className="rounded-xl bg-slate-50 px-3 py-2"><span className="block text-slate-400">Google</span><span className="block break-all font-bold text-slate-700">{googleIdentity(student)}</span></div> : null}
+                                        {lineIdentity(student) ? <div className="rounded-xl bg-slate-50 px-3 py-2"><span className="block text-slate-400">LINE</span><span className="block break-words font-bold text-slate-700">{lineIdentity(student)}</span></div> : null}
+                                    </div> : null}
+                                    <div className="mt-3 flex flex-wrap justify-end gap-2">{student.userId && onUnlinkStudent ? <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="outline" size="icon" className="min-h-11 min-w-11 rounded-xl" aria-label={t("classroomStudentRowActions", { name: student.name })}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem className="min-h-11 text-red-600 focus:text-red-700" onSelect={() => onUnlinkStudent(student.id)}><Unlink className="h-4 w-4" />{t("classroomUnlinkStudentAccount")}</DropdownMenuItem></DropdownMenuContent></DropdownMenu> : null}</div>
                                 </article>
                             );
                         })}
@@ -185,8 +168,7 @@ export function ClassroomStudentRoster({
                                     return (
                                         <TableRow
                                             key={student.id}
-                                            className={cn("cursor-pointer", isSelected && "bg-indigo-50")}
-                                            onClick={() => onStudentClick(student)}
+                                            className={cn(isSelected && "bg-indigo-50")}
                                             aria-selected={isSelectMultiple ? isSelected : undefined}
                                         >
                                             <TableCell className="font-bold text-slate-900">
@@ -198,29 +180,12 @@ export function ClassroomStudentRoster({
                                                 </span>
                                             </TableCell>
                                             <TableCell>
-                                                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">
-                                                    {googleStatus(Boolean(student.userId))}
-                                                </span>
+                                                {student.userId ? <span className="block max-w-72"><span className="block truncate text-sm font-semibold text-slate-800">{student.user?.name || googleStatus(true)}</span><span className="block truncate text-xs text-slate-500">{student.user?.email || (language === "th" ? "ไม่พบอีเมล" : "Email unavailable")}</span></span> : <span aria-label={language === "th" ? "ยังไม่เชื่อมบัญชี Google" : "Google account not linked"} className="text-slate-300">—</span>}
                                             </TableCell>
                                             <TableCell>
-                                                <span className={cn("rounded-full px-2.5 py-1 text-xs font-bold", student.lineLink?.linked ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500")}>
-                                                    {lineStatus(Boolean(student.lineLink?.linked))}
-                                                </span>
+                                                {student.lineLink?.linked ? <span className="block max-w-56 truncate text-sm font-semibold text-slate-800">{lineIdentity(student)}</span> : <span aria-label={language === "th" ? "ยังไม่เชื่อม LINE" : "LINE not linked"} className="text-slate-300">—</span>}
                                             </TableCell>
                                             <TableCell className="text-right">
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                    size="sm"
-                                                    className="rounded-full"
-                                                    onClick={(event) => {
-                                                        event.stopPropagation();
-                                                        onHistoryStudent(student.id);
-                                                    }}
-                                                >
-                                                    <History className="mr-1.5 h-4 w-4" />
-                                                    {t("classroomStudentLookupHistory")}
-                                                </Button>
                                                 {student.userId && onUnlinkStudent ? <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon" className="ml-1 min-h-11 min-w-11" aria-label={t("classroomStudentRowActions", { name: student.name })} onClick={(event) => event.stopPropagation()}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem className="min-h-11 text-red-600 focus:text-red-700" onSelect={() => onUnlinkStudent(student.id)}><Unlink className="h-4 w-4" />{t("classroomUnlinkStudentAccount")}</DropdownMenuItem></DropdownMenuContent></DropdownMenu> : null}
                                             </TableCell>
                                         </TableRow>

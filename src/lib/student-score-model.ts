@@ -31,7 +31,7 @@
  *
  * ### Phase 1.6 — แดชบอร์ดห้อง / จัดการนักเรียน / กลุ่ม / ทักษะ / หน้า home นักเรียน
  * - `classroom-dashboard`: เช็คชื่อ toast, ป้ายแถบเครื่องมือ, โหมดเลือกหลายคน
- * - `student-manager-dialog`, `add-student-dialog`, `group-maker`, `skill-management-panel`: ข้อความและ toast ครบ
+ * - `student-manager-dialog`, `group-maker`, `skill-management-panel`: ข้อความและ toast ครบ
  * - `student/home`: ดึง UI ไป `student-home-content.tsx` (client) เพื่อใช้ `useLanguage`; วันที่ตาม locale
  *
  * เวลาเพิ่มฟีเจอร์ใหม่: ถ้าเป็นรางวัลจาก "ทำงานส่งแล้ว" ให้พิจารณา academic flow ก่อน;

@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useToast } from "@/components/ui/use-toast";
-import { AddStudentDialog } from "./add-student-dialog";
 import { ClassroomJoinCodeDialog } from "./classroom-join-code-dialog";
 import { ClassroomStudentRoster } from "./classroom-student-roster";
 import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashboard/classroom-dashboard.types";
@@ -23,14 +22,11 @@ type Props = {
     onlineStudentIds: Set<string>;
     isSelectMultiple: boolean;
     selectedStudentIds: string[];
-    onStudentClick: (student: ClassroomDashboardViewModel["students"][number]) => void;
-    onHistoryStudent: (studentId: string) => void;
     onManageRoster: () => void;
-    onStudentsAdded: (students: ClassroomDashboardViewModel["students"]) => void;
     onReviewed: () => Promise<void>;
 };
 
-export function ClassroomStudentsWorkspace({ classroom, students, onlineStudentIds, isSelectMultiple, selectedStudentIds, onStudentClick, onHistoryStudent, onManageRoster, onStudentsAdded, onReviewed }: Props) {
+export function ClassroomStudentsWorkspace({ classroom, students, onlineStudentIds, isSelectMultiple, selectedStudentIds, onManageRoster, onReviewed }: Props) {
     const { language } = useLanguage();
     const th = language === "th";
     const { toast } = useToast();
@@ -79,18 +75,12 @@ export function ClassroomStudentsWorkspace({ classroom, students, onlineStudentI
         } finally { setBusyId(null); }
     };
 
-    const linkedCount = classroom.students.filter((student) => Boolean(student.userId)).length;
-    const lineCount = classroom.students.filter((student) => student.lineLink?.linked).length;
-
     return <div className="mx-auto w-full max-w-[1280px] space-y-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
-            <div><h2 className="text-lg font-black text-slate-950">{th ? "นักเรียนในห้อง" : "Students"}</h2><p className="text-sm text-slate-600">{classroom.students.length} {th ? "คน" : "students"} · {th ? "เข้าห้องได้แล้ว" : "Linked"} {linkedCount} · {th ? "รอยืนยัน" : "Pending"} {requests.length} · LINE {lineCount}/{classroom.students.length}</p></div>
-        </div>
         <div role="group" aria-label={th ? "เมนูนักเรียน" : "Student menu"} className="flex gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1">
             <button type="button" aria-pressed={section === "roster"} onClick={() => setSection("roster")} className={`min-h-11 flex-1 rounded-lg px-3 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${section === "roster" ? "bg-white text-slate-950 shadow-sm" : "text-slate-600"}`}>{th ? "รายชื่อ" : "Roster"}</button>
             <button type="button" aria-pressed={section === "requests"} onClick={() => { setSection("requests"); void loadRequests(); }} className={`min-h-11 flex-1 rounded-lg px-3 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${section === "requests" ? "bg-white text-slate-950 shadow-sm" : "text-slate-600"}`}>{th ? "คำขอเข้าห้อง" : "Join requests"} {requests.length > 0 ? `(${requests.length})` : ""}</button>
         </div>
-        {section === "roster" ? <ClassroomStudentRoster students={students} onlineStudentIds={onlineStudentIds} isSelectMultiple={isSelectMultiple} selectedStudentIds={selectedStudentIds} onStudentClick={onStudentClick} onHistoryStudent={onHistoryStudent} onManageRoster={onManageRoster} onUnlinkStudent={setUnlinkId} toolbarActions={<><AddStudentDialog classId={classroom.id} theme={classroom.theme || ""} onStudentAdded={(rows) => onStudentsAdded(rows as unknown as ClassroomDashboardViewModel["students"])} /><ClassroomJoinCodeDialog classId={classroom.id} /></>} /> : (
+        {section === "roster" ? <ClassroomStudentRoster students={students} onlineStudentIds={onlineStudentIds} isSelectMultiple={isSelectMultiple} selectedStudentIds={selectedStudentIds} onManageRoster={onManageRoster} onUnlinkStudent={setUnlinkId} toolbarActions={<ClassroomJoinCodeDialog classId={classroom.id} />} /> : (
             <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4">
                 {requests.length === 0 ? <p className="py-10 text-center text-sm text-slate-500">{th ? "ไม่มีคำขอที่รอยืนยัน" : "No pending requests"}</p> : requests.map((entry) => <div key={entry.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3">
                     <div className="min-w-0 break-words"><p className="font-bold">{String(entry.student.order + 1).padStart(2, "0")} · {entry.student.name}</p><p className="text-sm text-slate-600">Google: {entry.user.name || "—"} · {entry.user.email || "—"}</p></div>

@@ -740,7 +740,6 @@ export function AnalyticsDashboard({ classId, googleSheetsEnabled = false }: { c
           </div>
         </motion.div>
       <AcademicGradingSettingsDialog
-        googleSheetsEnabled={googleSheetsEnabled}
         classId={classId}
         config={data.academicConfig}
         open={academicSettingsOpen}

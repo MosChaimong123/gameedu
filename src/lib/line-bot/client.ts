@@ -101,3 +101,13 @@ export async function getLineGroupMemberDisplayName(
         return null;
     }
 }
+
+/** Fetch a LINE user's profile name so the teacher can identify the linked account. */
+export async function getLineUserDisplayName(userId: string): Promise<string | null> {
+    try {
+        const profile = await getLineMessagingClient().getProfile(userId);
+        return profile.displayName?.trim() || null;
+    } catch {
+        return null;
+    }
+}

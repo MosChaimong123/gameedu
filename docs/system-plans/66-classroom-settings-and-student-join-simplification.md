@@ -199,6 +199,7 @@
 - [x] ตรวจ read-only preflight ของข้อมูลนักเรียนเดิม และตรวจ endpoint Google login ของ staging; พบว่ายังไม่มี Google provider
 - [x] แยก checkout สะอาดของ commit Classroom แล้วรัน full tests 1,464 กรณีและ production build ผ่าน โดยไม่มีไฟล์ Admin ปน
 - [x] ตรวจ production build และ focused Classroom/Student tests 27 กรณีด้วย Node 20 ตามเวอร์ชันโครงการ; บันทึกข้อจำกัด full suite บน Windows ใน runbook
+- [x] ผู้ใช้ตั้ง Google OAuth บน staging แล้ว; ตรวจ `/api/auth/providers` พบ Google และ `/login` ตอบ 200 พร้อมข้อความ Google
 - [ ] ยืนยัน backup ที่กู้คืนได้และผล schema preflight บน staging ก่อนคำสั่งเขียนข้อมูล
-- [ ] ตั้ง Google OAuth ของ staging และให้บัญชี Google นักเรียนทดสอบเข้าสู่ระบบก่อน manual QA
+- [ ] ให้บัญชี Google นักเรียนทดสอบเข้าสู่ระบบ staging ก่อน manual QA
 - [ ] ทดสอบด้วยบัญชีครูและ Google นักเรียนจริงหลังได้รับคำสั่ง deploy staging แยกต่างหาก

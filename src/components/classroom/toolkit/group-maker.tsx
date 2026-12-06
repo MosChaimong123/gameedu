@@ -402,7 +402,7 @@ export function GroupMaker({
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-3 sm:p-4">
-            <div className="relative flex h-[min(90dvh,44rem)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-white shadow-2xl ring-1 ring-slate-900/5 animate-in zoom-in-95 duration-200 sm:rounded-3xl">
+            <div className="relative flex h-[min(90dvh,44rem)] w-full max-w-[1120px] flex-col overflow-hidden rounded-2xl border border-white/15 bg-white shadow-2xl ring-1 ring-slate-900/5 animate-in zoom-in-95 duration-200 sm:rounded-3xl">
                 <button
                     type="button"
                     onClick={onClose}
@@ -731,7 +731,7 @@ export function GroupMaker({
             {/* Group Feedback Modal */}
             {selectedGroupForFeedback && (
                 <div className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4 overflow-y-auto">
-                    <div className="bg-white rounded-3xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
+                    <div className="bg-white rounded-3xl w-full max-w-[1120px] overflow-hidden flex flex-col max-h-[90vh]">
                         <div className="p-4 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white/80 backdrop-blur-sm z-10">
                             <div>
                                 <h2 className="text-xl font-bold">{t("giveFeedback")}</h2>
@@ -743,7 +743,7 @@ export function GroupMaker({
                         </div>
                         
                         <div className="p-4 overflow-y-auto">
-                            <div className="grid grid-cols-2 gap-3 pb-6">
+                            <div className="grid grid-cols-2 gap-3 pb-6 xl:grid-cols-4">
                                 {skills.map(skill => {
                                     const isPositive = skill.type === "POSITIVE";
                                     const Icon = (skill.icon && iconMap[skill.icon as keyof typeof iconMap]) || (isPositive ? iconMap["default"] : AlertCircle);
@@ -781,7 +781,8 @@ export function GroupMaker({
             )}
 
             <AlertDialog open={!!pendingDeleteGroup} onOpenChange={(open) => !open && setPendingDeleteGroup(null)}>
-                <AlertDialogContent size="standard">
+                <AlertDialogContent size="wide">
+                    <div className="mx-auto w-full max-w-2xl">
                     <AlertDialogHeader>
                         <AlertDialogTitle>{t("groupDeleteConfirmTitle")}</AlertDialogTitle>
                         <AlertDialogDescription>
@@ -803,6 +804,7 @@ export function GroupMaker({
                             {t("groupDeleteAction")}
                         </AlertDialogAction>
                     </AlertDialogFooter>
+                    </div>
                 </AlertDialogContent>
             </AlertDialog>
         </div>

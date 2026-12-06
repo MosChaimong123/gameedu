@@ -3,10 +3,10 @@
 import { useState, type CSSProperties } from "react";
 import Link from "next/link";
 import {
-    CheckSquare,
     ChevronDown,
     ChevronUp,
     MessageCircleMore,
+    Shuffle,
     Settings,
     Timer,
     UserCog,
@@ -35,14 +35,12 @@ interface ClassroomDashboardToolbarProps {
     onlineStudentIds: Set<string>;
     isConnected: boolean;
     mobileToolbarOpen: boolean;
-    isSelectMultiple: boolean;
-    selectedStudentIds: string[];
     onToggleMobileToolbar: () => void;
     onOpenTimer: () => void;
+    onOpenRandomPicker: () => void;
     onOpenGroupMaker: () => void;
     onStudentsAdded: (students: ClassroomDashboardViewModel["students"]) => void;
     onOpenStudentManager: () => void;
-    onToggleSelectMultiple: () => void;
     onClassroomUpdated: () => Promise<void>;
 }
 
@@ -53,14 +51,12 @@ export function ClassroomDashboardToolbar({
     onlineStudentIds,
     isConnected,
     mobileToolbarOpen,
-    isSelectMultiple,
-    selectedStudentIds,
     onToggleMobileToolbar,
     onOpenTimer,
+    onOpenRandomPicker,
     onOpenGroupMaker,
     onStudentsAdded,
     onOpenStudentManager,
-    onToggleSelectMultiple,
     onClassroomUpdated,
 }: ClassroomDashboardToolbarProps) {
     const [basicsOpen, setBasicsOpen] = useState(false);
@@ -136,6 +132,10 @@ export function ClassroomDashboardToolbar({
                                 <DropdownMenuItem className="min-h-11 rounded-xl" onSelect={onOpenTimer}>
                                     <Timer />
                                     {t("timer")}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem className="min-h-11 rounded-xl" onSelect={onOpenRandomPicker}>
+                                    <Shuffle />
+                                    {t("randomPicker")}
                                 </DropdownMenuItem>
                                 <DropdownMenuItem className="min-h-11 rounded-xl" onSelect={onOpenGroupMaker}>
                                     <Users />
@@ -219,27 +219,6 @@ export function ClassroomDashboardToolbar({
                     </div>
                 </div>}
 
-                <div className="flex flex-grow flex-col justify-center border-b border-[#f2f2f2] px-5 py-4 sm:flex-grow-0">
-                    <p className="mb-2.5 text-xs font-normal uppercase tracking-[0.28px] text-[#93939f]">
-                        {t("toolbarSectionActions")}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className={`h-9 min-h-[44px] rounded-full px-3 text-sm font-medium leading-snug shadow-none touch-manipulation lg:h-8 lg:min-h-0 ${
-                                isSelectMultiple
-                                    ? "border-[color:var(--toolbar-accent)] bg-[color:var(--toolbar-accent)] text-white hover:opacity-85"
-                                    : "border-[#d9d9dd] bg-white text-[#212121] hover:border-[color:var(--toolbar-accent)] hover:text-[color:var(--toolbar-accent)]"
-                            }`}
-                            onClick={onToggleSelectMultiple}
-                        >
-                            <CheckSquare className="mr-1.5 h-4 w-4" />
-                            {t("selectMultipleStudents")}
-                            {isSelectMultiple ? ` (${selectedStudentIds.length})` : ""}
-                        </Button>
-                    </div>
-                </div>
             </div>
             <ClassroomBasicsDialog classroom={classroom} open={basicsOpen} onOpenChange={setBasicsOpen} onSaved={onClassroomUpdated} />
         </div>

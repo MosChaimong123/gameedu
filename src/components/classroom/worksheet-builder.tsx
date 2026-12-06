@@ -2007,7 +2007,7 @@ export function WorksheetBuilder({ value, onChange, disabled = false }: Props) {
       </div>
 
       <Dialog open={itemSettingsOpen && !isDesktopViewport} onOpenChange={setItemSettingsOpen}>
-      <DialogContent size="standard" className="overflow-y-auto">
+      <DialogContent size="wide" className="overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{t("assignmentWorksheetSetupLabel")}</DialogTitle>
             <DialogDescription>{t("assignmentWorksheetSetupHint")}</DialogDescription>

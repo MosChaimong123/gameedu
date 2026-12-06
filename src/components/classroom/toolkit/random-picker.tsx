@@ -46,7 +46,7 @@ export function RandomPicker({ students, theme, onClose, onSelect }: RandomPicke
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-3 backdrop-blur-sm sm:p-4">
-            <div className="relative flex w-full max-w-md flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl" role="dialog" aria-labelledby="random-picker-title">
+            <div className="relative flex w-full max-w-[1120px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl" role="dialog" aria-labelledby="random-picker-title">
                 <button type="button" onClick={onClose} className="absolute right-3 top-3 z-10 rounded-full bg-white p-2 text-slate-600 shadow-sm ring-1 ring-slate-200 hover:text-slate-900" aria-label={t("close")}>
                     <X className="h-5 w-5" />
                 </button>
@@ -56,7 +56,7 @@ export function RandomPicker({ students, theme, onClose, onSelect }: RandomPicke
                     <p className="mt-1 text-sm text-slate-600">{t("divideStudentsSubtitle", { count: students.length })}</p>
                 </div>
 
-                <div className="flex min-h-64 flex-col items-center justify-center gap-4 px-5 py-8">
+                <div className="mx-auto flex min-h-64 w-full max-w-4xl flex-col items-center justify-center gap-4 px-5 py-8">
                     {winner ? <Trophy className="h-9 w-9 text-amber-500" aria-hidden /> : null}
                     {currentStudent ? (
                         <>

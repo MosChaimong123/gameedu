@@ -670,7 +670,8 @@ export function StudentManagerDialog({
             </DialogContent>
 
             <AlertDialog open={!!deleteId} onOpenChange={(o) => !o && setDeleteId(null)}>
-                <AlertDialogContent size="standard">
+                <AlertDialogContent size="wide">
+                    <div className="mx-auto w-full max-w-2xl">
                     <AlertDialogHeader>
                         <AlertDialogTitle>{t("deleteStudentConfirmTitle")}</AlertDialogTitle>
                         <AlertDialogDescription>
@@ -687,6 +688,7 @@ export function StudentManagerDialog({
                             {t("deleteStudentConfirmAction")}
                         </AlertDialogAction>
                     </AlertDialogFooter>
+                    </div>
                 </AlertDialogContent>
             </AlertDialog>
         </Dialog>

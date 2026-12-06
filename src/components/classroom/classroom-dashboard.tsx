@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BookOpen, CheckSquare, ClipboardCheck, Plus } from "lucide-react";
 import { PointMenu } from "./point-menu";
 import { TimerWidget } from "./toolkit/timer-widget";
+import { RandomPicker } from "./toolkit/random-picker";
 import { GroupMaker } from "./toolkit/group-maker";
 import { ClassroomTable } from "./classroom-table";
 import { AddAssignmentDialog } from "./add-assignment-dialog";
@@ -102,6 +103,8 @@ export function ClassroomDashboard({
         setLoading,
         showTimer,
         setShowTimer,
+        showRandomPicker,
+        setShowRandomPicker,
         showGroupMaker,
         setShowGroupMaker,
         showResetConfirm,
@@ -180,13 +183,13 @@ export function ClassroomDashboard({
     const handleStudentClick = (student: ClassroomDashboardViewModel["students"][number]) => {
         if (isAttendanceMode) {
             return;
-        } else if (isSelectMultiple) {
+        } else if (workspace === "behavior" && isSelectMultiple) {
             toggleStudentSelection(student.id);
-        } else if (workspace === "default") {
-            setHistoryStudentId(student.id);
-        } else {
+        } else if (workspace === "behavior") {
             setSelectedStudent(student);
             setMenuOpen(true);
+        } else {
+            setHistoryStudentId(student.id);
         }
     };
 
@@ -311,14 +314,12 @@ export function ClassroomDashboard({
                     onlineStudentIds={onlineStudentIds}
                     isConnected={isConnected}
                     mobileToolbarOpen={mobileToolbarOpen}
-                    isSelectMultiple={isSelectMultiple}
-                    selectedStudentIds={selectedStudentIds}
                     onToggleMobileToolbar={() => setMobileToolbarOpen((open) => !open)}
                     onOpenTimer={() => setShowTimer(true)}
+                    onOpenRandomPicker={() => setShowRandomPicker(true)}
                     onOpenGroupMaker={() => setShowGroupMaker(true)}
                     onStudentsAdded={appendStudents as never}
                     onOpenStudentManager={() => setShowStudentManager(true)}
-                    onToggleSelectMultiple={() => setIsSelectMultiple((value) => !value)}
                     onClassroomUpdated={async () => { replaceClassroomSnapshot(await fetchClassroomDashboard(classroom.id)); }}
                     showStudentActions={workspace !== "default"}
                 />
@@ -393,7 +394,7 @@ export function ClassroomDashboard({
                 />
             )}
 
-            {isSelectMultiple && !isAttendanceMode && (
+            {workspace === "behavior" && isSelectMultiple && !isAttendanceMode && (
                 <ClassroomSelectionBanner
                     theme={classroom.theme || ""}
                     selectedStudentIds={selectedStudentIds}
@@ -515,7 +516,7 @@ export function ClassroomDashboard({
             </div>
             )}
 
-            <PointMenu
+            {workspace === "behavior" && <PointMenu
                 open={menuOpen}
                 onOpenChange={setMenuOpen}
                 studentName={isSelectMultiple ? t("selectedCount", { count: selectedStudentIds.length }) : (selectedStudent?.name || "")}
@@ -525,11 +526,12 @@ export function ClassroomDashboard({
                 classId={classroom.id}
                 onSkillsChanged={(skills) => updateSkills(skills as never)}
                 theme={classroom.theme || ""}
-            />
+            />}
 
             {/* Confirmation Dialogs */}
             <Dialog open={showResetConfirm} onOpenChange={setShowResetConfirm}>
-                <DialogContent size="standard">
+                <DialogContent size="wide">
+                    <div className="mx-auto w-full max-w-2xl">
                     <DialogHeader>
                         <DialogTitle>{t("resetPoints")}</DialogTitle>
                         <DialogDescription className="py-3 text-base text-slate-600">
@@ -544,6 +546,7 @@ export function ClassroomDashboard({
                             {t("resetPoints")}
                         </Button>
                     </DialogFooter>
+                    </div>
                 </DialogContent>
             </Dialog>
 
@@ -578,6 +581,13 @@ export function ClassroomDashboard({
 
             {/* Widgets */}
             {showTimer && <TimerWidget onClose={() => setShowTimer(false)} />}
+            {showRandomPicker && (
+                <RandomPicker
+                    students={classroom.students as never}
+                    theme={classroom.theme || ""}
+                    onClose={() => setShowRandomPicker(false)}
+                />
+            )}
             {showGroupMaker && (
                 <GroupMaker
                     students={classroom.students as never}

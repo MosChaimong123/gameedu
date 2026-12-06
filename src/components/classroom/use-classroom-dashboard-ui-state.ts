@@ -6,6 +6,7 @@ export function useClassroomDashboardUiState() {
     const [menuOpen, setMenuOpen] = useState(false);
     const [loading, setLoading] = useState(false);
     const [showTimer, setShowTimer] = useState(false);
+    const [showRandomPicker, setShowRandomPicker] = useState(false);
     const [showGroupMaker, setShowGroupMaker] = useState(false);
     const [showResetConfirm, setShowResetConfirm] = useState(false);
     const [showAddAssignment, setShowAddAssignment] = useState(false);
@@ -20,6 +21,8 @@ export function useClassroomDashboardUiState() {
         setLoading,
         showTimer,
         setShowTimer,
+        showRandomPicker,
+        setShowRandomPicker,
         showGroupMaker,
         setShowGroupMaker,
         showResetConfirm,

@@ -244,7 +244,7 @@ describe("classroom dashboard component", () => {
     expect(toolbarProps).not.toHaveProperty("gamificationToolbarMode");
 
     expect(toolbarProps).not.toHaveProperty("onEnterAttendanceMode");
-    expect(toolbarProps).not.toHaveProperty("onOpenRandomPicker");
+    expect(toolbarProps).toHaveProperty("onOpenRandomPicker", expect.any(Function));
     },
     30_000
   );

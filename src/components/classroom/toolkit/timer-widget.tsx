@@ -80,7 +80,8 @@ export function TimerWidget({ onClose }: TimerWidgetProps) {
     const progress = duration > 0 ? ((duration - timeLeft) / duration) * 100 : 0;
 
     return (
-        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-slate-900/95 backdrop-blur-xl p-4 sm:p-8 animate-in fade-in duration-300">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 p-3 backdrop-blur-xl animate-in fade-in duration-300 sm:p-6">
+          <div className="relative flex h-[min(90dvh,52rem)] w-full max-w-[1120px] flex-col items-center justify-center overflow-y-auto rounded-3xl border border-white/10 bg-slate-900/95 p-4 shadow-2xl sm:p-8">
             <button
                 onClick={onClose}
                 aria-label={t("timerClose")}
@@ -89,9 +90,9 @@ export function TimerWidget({ onClose }: TimerWidgetProps) {
                 <X className="w-8 h-8" />
             </button>
 
-            <div className="flex flex-col items-center w-full max-w-5xl animate-in zoom-in-95 duration-500 delay-100">
+            <div className="flex w-full flex-col items-center animate-in zoom-in-95 duration-500 delay-100">
                 {/* Timer Display */}
-                <div className={`text-[8rem] sm:text-[12rem] md:text-[16rem] leading-none font-black tracking-widest tabular-nums mb-8 drop-shadow-[0_0_40px_rgba(255,255,255,0.2)] transition-colors duration-500 ${timeLeft <= 10 && isActive ? 'text-rose-500 drop-shadow-[0_0_40px_rgba(244,63,94,0.4)]' : 'text-white'}`}>
+                <div className={`text-6xl sm:text-8xl md:text-[12rem] xl:text-[14rem] leading-none font-black tracking-widest tabular-nums mb-8 drop-shadow-[0_0_40px_rgba(255,255,255,0.2)] transition-colors duration-500 ${timeLeft <= 10 && isActive ? 'text-rose-500 drop-shadow-[0_0_40px_rgba(244,63,94,0.4)]' : 'text-white'}`}>
                     {formatTime(timeLeft)}
                 </div>
 
@@ -155,7 +156,8 @@ export function TimerWidget({ onClose }: TimerWidgetProps) {
                         {t("timerSet")}
                     </Button>
                 </form>
-            </div>
+          </div>
+        </div>
         </div>
     );
 }

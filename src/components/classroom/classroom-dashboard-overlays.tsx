@@ -91,7 +91,7 @@ export function ClassroomDashboardOverlays({
             />
 
             <Dialog open={showResetConfirm} onOpenChange={setShowResetConfirm}>
-                <DialogContent size="standard">
+                <DialogContent size="wide">
                     <DialogHeader>
                         <DialogTitle>{t("resetPoints")}</DialogTitle>
                         <DialogDescription className="py-3 text-base text-slate-600">

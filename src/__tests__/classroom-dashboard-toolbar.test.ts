@@ -68,14 +68,12 @@ describe("classroom dashboard toolbar", () => {
         onlineStudentIds: new Set<string>(),
         isConnected: true,
         mobileToolbarOpen: true,
-        isSelectMultiple: false,
-        selectedStudentIds: [],
         onToggleMobileToolbar: vi.fn(),
         onOpenTimer: vi.fn(),
+        onOpenRandomPicker: vi.fn(),
         onOpenGroupMaker: vi.fn(),
         onStudentsAdded: vi.fn(),
         onOpenStudentManager: vi.fn(),
-        onToggleSelectMultiple: vi.fn(),
         onOpenLineManager: vi.fn(),
         onOpenSettings: vi.fn(),
       })
@@ -85,6 +83,7 @@ describe("classroom dashboard toolbar", () => {
     expect((mockAddStudentDialogSpy.mock.calls[0][0] as { classId: string }).classId).toBe("class-1");
     expect(markup).not.toContain("assignmentShortLabel");
     expect(markup).toContain("classroomToolsMenu");
+    expect(markup).toContain("randomPicker");
     expect(markup).toContain("classroomManageMenu");
     expect(markup).toContain("classroomManageLine");
     expect(markup).toContain("openSettings");
@@ -92,5 +91,6 @@ describe("classroom dashboard toolbar", () => {
     expect(markup).not.toContain(">takeAttendance<");
     expect(markup).not.toContain(">grid<");
     expect(markup).not.toContain(">table<");
+    expect(markup).not.toContain("selectMultipleStudents");
   });
 });

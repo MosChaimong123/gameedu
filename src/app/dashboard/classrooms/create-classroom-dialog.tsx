@@ -98,7 +98,7 @@ export function CreateClassroomDialog() {
                     {t("classroomDialogNewButton")}
                 </Button>
             </DialogTrigger>
-            <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-[640px]">
+            <DialogContent size="wide" className="max-h-[92vh] overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle>{t("classroomDialogTitle")}</DialogTitle>
                     <DialogDescription>

@@ -3,6 +3,7 @@ import legacyThaiTranslations from "./translations-th-legacy.json";
 export type Language = "en" | "th";
 
 export const thaiPack = {
+        randomPickerSubtitle: "สุ่มเลือกนักเรียน 1 คน จากรายชื่อ {count} คนในห้องนี้",
         reportLoadError: "โหลดรายงานไม่สำเร็จ กรุณาลองใหม่",
         reportRetry: "ลองใหม่",
         reportFilterTitle: "ตัวกรองรายงาน",
@@ -2709,6 +2710,7 @@ const englishPack = {
 
         // Toolkit
         randomPicker: "Random Picker",
+        randomPickerSubtitle: "Pick one student at random from the {count} students in this classroom.",
         pickAnother: "Pick Another",
         groupMaker: "Group Maker",
         numberOfGroups: "Number of Groups: {count}",

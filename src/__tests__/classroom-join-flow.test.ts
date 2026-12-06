@@ -50,6 +50,17 @@ describe("shared classroom join code", () => {
         expect(mockStudentFindMany).not.toHaveBeenCalled();
     });
 
+    it("returns roster entries whose optional userId field is not set in MongoDB", async () => {
+        mockStudentFindMany.mockResolvedValue([{ id: "student-a", name: "Learner", order: 0 }]);
+        const { lookupClassroomJoinCode } = await import("@/app/student/classroom-join-actions");
+        expect(await lookupClassroomJoinCode("ABCDEFGH")).toEqual({ className: "Room", students: [{ id: "student-a", name: "Learner", order: 0 }] });
+        expect(mockStudentFindMany).toHaveBeenCalledWith({
+            where: { classId: "507f1f77bcf86cd799439011", OR: [{ userId: null }, { userId: { isSet: false } }] },
+            select: { id: true, name: true, order: true },
+            orderBy: [{ order: "asc" }, { name: "asc" }],
+        });
+    });
+
     it("rejects malformed and unknown room codes", async () => {
         const { lookupClassroomJoinCode } = await import("@/app/student/classroom-join-actions");
         expect(await lookupClassroomJoinCode("bad")).toHaveProperty("error");
@@ -85,7 +96,7 @@ describe("shared classroom join code", () => {
         const { requestClassroomJoin } = await import("@/app/student/classroom-join-actions");
         expect(await requestClassroomJoin("ABCDEFGH", "507f1f77bcf86cd799439099")).toHaveProperty("error");
         expect(mockStudentFindFirst).toHaveBeenLastCalledWith({
-            where: { id: "507f1f77bcf86cd799439099", classId: "507f1f77bcf86cd799439011", userId: null },
+            where: { id: "507f1f77bcf86cd799439099", classId: "507f1f77bcf86cd799439011", OR: [{ userId: null }, { userId: { isSet: false } }] },
             select: { id: true },
         });
         expect(mockRequestCreate).not.toHaveBeenCalled();

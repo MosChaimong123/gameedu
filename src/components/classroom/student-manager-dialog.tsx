@@ -461,7 +461,7 @@ export function StudentManagerDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent size="standard" className="flex flex-col gap-0 overflow-hidden rounded-2xl border-2 border-amber-200/50 bg-[#faf8f5] p-0 shadow-2xl">
+            <DialogContent size="wide" className="flex h-[min(calc(100dvh-32px),52rem)] flex-col gap-0 overflow-hidden rounded-2xl border-2 border-amber-200/50 bg-[#faf8f5] p-0 shadow-2xl">
                 <DialogHeader
                     className={`shrink-0 px-5 py-4 text-white shadow-sm sm:px-7 sm:py-5 ${getThemeHorizontalBgClass(theme)}`}
                     style={getThemeBgStyle(theme)}
@@ -542,7 +542,7 @@ export function StudentManagerDialog({
                         </div>
                     </div>
 
-                    <div className="flex max-h-[45vh] w-full shrink-0 flex-col border-t border-amber-100/80 bg-white lg:max-h-none lg:w-[min(100%,420px)] lg:border-l lg:border-t-0">
+                    <div className={`${activeEditStudent ? "flex" : "hidden lg:flex"} max-h-[45vh] w-full shrink-0 flex-col border-t border-amber-100/80 bg-white lg:max-h-none lg:w-[min(100%,420px)] lg:border-l lg:border-t-0`}>
                         {activeEditStudent ? (
                             <div className="flex flex-col h-full">
                                 <div className="p-5 border-b">

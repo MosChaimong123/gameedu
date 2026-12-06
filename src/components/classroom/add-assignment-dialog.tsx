@@ -643,7 +643,8 @@ export function AddAssignmentDialog({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
-                className="flex h-[min(92dvh,52rem)] w-[min(96vw,88rem)] max-w-[min(96vw,88rem)] flex-col overflow-hidden rounded-none border-2 border-slate-200/80 bg-white p-0 shadow-2xl sm:h-[90vh] sm:max-w-[min(96vw,88rem)] sm:rounded-2xl md:rounded-3xl max-sm:fixed max-sm:inset-0 max-sm:left-0 max-sm:top-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:border-x-0 max-sm:border-b-0"
+                size="wide"
+                className="flex h-[min(calc(100dvh-32px),52rem)] flex-col overflow-hidden rounded-2xl border-2 border-slate-200/80 bg-white p-0 shadow-2xl md:rounded-3xl"
             >
                 {/* Header */}
                 <DialogHeader
@@ -1059,7 +1060,7 @@ export function AddAssignmentDialog({
             </DialogContent>
 
             <AlertDialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
-                <AlertDialogContent>
+                <AlertDialogContent size="standard">
                     <AlertDialogHeader>
                         <AlertDialogTitle>{t("assignmentDeleteConfirmTitle")}</AlertDialogTitle>
                         <AlertDialogDescription>{t("assignmentDeleteConfirmDesc")}</AlertDialogDescription>

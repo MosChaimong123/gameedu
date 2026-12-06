@@ -25,12 +25,12 @@ type Props = {
     selectedStudentIds: string[];
     onStudentClick: (student: ClassroomDashboardViewModel["students"][number]) => void;
     onHistoryStudent: (studentId: string) => void;
-    onManageStudent: (studentId: string) => void;
+    onManageRoster: () => void;
     onStudentsAdded: (students: ClassroomDashboardViewModel["students"]) => void;
     onReviewed: () => Promise<void>;
 };
 
-export function ClassroomStudentsWorkspace({ classroom, students, onlineStudentIds, isSelectMultiple, selectedStudentIds, onStudentClick, onHistoryStudent, onManageStudent, onStudentsAdded, onReviewed }: Props) {
+export function ClassroomStudentsWorkspace({ classroom, students, onlineStudentIds, isSelectMultiple, selectedStudentIds, onStudentClick, onHistoryStudent, onManageRoster, onStudentsAdded, onReviewed }: Props) {
     const { language } = useLanguage();
     const th = language === "th";
     const { toast } = useToast();
@@ -90,7 +90,7 @@ export function ClassroomStudentsWorkspace({ classroom, students, onlineStudentI
             <button type="button" aria-pressed={section === "roster"} onClick={() => setSection("roster")} className={`min-h-11 flex-1 rounded-lg px-3 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${section === "roster" ? "bg-white text-slate-950 shadow-sm" : "text-slate-600"}`}>{th ? "รายชื่อ" : "Roster"}</button>
             <button type="button" aria-pressed={section === "requests"} onClick={() => { setSection("requests"); void loadRequests(); }} className={`min-h-11 flex-1 rounded-lg px-3 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${section === "requests" ? "bg-white text-slate-950 shadow-sm" : "text-slate-600"}`}>{th ? "คำขอเข้าห้อง" : "Join requests"} {requests.length > 0 ? `(${requests.length})` : ""}</button>
         </div>
-        {section === "roster" ? <ClassroomStudentRoster students={students} onlineStudentIds={onlineStudentIds} isSelectMultiple={isSelectMultiple} selectedStudentIds={selectedStudentIds} onStudentClick={onStudentClick} onHistoryStudent={onHistoryStudent} onManageStudent={onManageStudent} onUnlinkStudent={setUnlinkId} toolbarActions={<><AddStudentDialog classId={classroom.id} theme={classroom.theme || ""} onStudentAdded={(rows) => onStudentsAdded(rows as unknown as ClassroomDashboardViewModel["students"])} /><ClassroomJoinCodeDialog classId={classroom.id} /></>} /> : (
+        {section === "roster" ? <ClassroomStudentRoster students={students} onlineStudentIds={onlineStudentIds} isSelectMultiple={isSelectMultiple} selectedStudentIds={selectedStudentIds} onStudentClick={onStudentClick} onHistoryStudent={onHistoryStudent} onManageRoster={onManageRoster} onUnlinkStudent={setUnlinkId} toolbarActions={<><AddStudentDialog classId={classroom.id} theme={classroom.theme || ""} onStudentAdded={(rows) => onStudentsAdded(rows as unknown as ClassroomDashboardViewModel["students"])} /><ClassroomJoinCodeDialog classId={classroom.id} /></>} /> : (
             <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4">
                 {requests.length === 0 ? <p className="py-10 text-center text-sm text-slate-500">{th ? "ไม่มีคำขอที่รอยืนยัน" : "No pending requests"}</p> : requests.map((entry) => <div key={entry.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3">
                     <div className="min-w-0 break-words"><p className="font-bold">{String(entry.student.order + 1).padStart(2, "0")} · {entry.student.name}</p><p className="text-sm text-slate-600">Google: {entry.user.name || "—"} · {entry.user.email || "—"}</p></div>
@@ -99,7 +99,7 @@ export function ClassroomStudentsWorkspace({ classroom, students, onlineStudentI
             </section>
         )}
         <AlertDialog open={Boolean(unlinkId)} onOpenChange={(open) => { if (!open && !busyId) setUnlinkId(null); }}>
-            <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{th ? "ยกเลิกการผูกบัญชี Google?" : "Unlink Google account?"}</AlertDialogTitle><AlertDialogDescription>{th ? "นักเรียนจะเข้าใช้ข้อมูลของรายชื่อนี้ไม่ได้จนกว่าจะขอเข้าห้องและครูอนุมัติอีกครั้ง ข้อมูลการเรียนเดิมยังอยู่" : "The student will lose access to this roster record until joining and approval again. Learning data stays."}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel disabled={Boolean(busyId)}>{th ? "ยกเลิก" : "Cancel"}</AlertDialogCancel><AlertDialogAction disabled={Boolean(busyId)} onClick={(event) => { event.preventDefault(); void unlink(); }}>{th ? "ยืนยันยกเลิกการผูก" : "Confirm unlink"}</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+            <AlertDialogContent size="standard"><AlertDialogHeader><AlertDialogTitle>{th ? "ยกเลิกการผูกบัญชี Google?" : "Unlink Google account?"}</AlertDialogTitle><AlertDialogDescription>{th ? "นักเรียนจะเข้าใช้ข้อมูลของรายชื่อนี้ไม่ได้จนกว่าจะขอเข้าห้องและครูอนุมัติอีกครั้ง ข้อมูลการเรียนเดิมยังอยู่" : "The student will lose access to this roster record until joining and approval again. Learning data stays."}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel disabled={Boolean(busyId)}>{th ? "ยกเลิก" : "Cancel"}</AlertDialogCancel><AlertDialogAction disabled={Boolean(busyId)} onClick={(event) => { event.preventDefault(); void unlink(); }}>{th ? "ยืนยันยกเลิกการผูก" : "Confirm unlink"}</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
         </AlertDialog>
     </div>;
 }

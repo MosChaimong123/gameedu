@@ -113,7 +113,7 @@ export function StudentLoginsDialog({ students, classId, theme }: { students: St
                     <span className="hidden xl:inline">{t("studentLogins")}</span>
                 </Button>
             </DialogTrigger>
-            <DialogContent className="flex h-[min(92dvh,40rem)] w-[min(96vw,42rem)] flex-col overflow-hidden rounded-2xl border-2 border-amber-200/60 bg-[#faf8f5] p-0 shadow-2xl sm:h-[90vh] sm:max-w-3xl sm:rounded-3xl">
+            <DialogContent size="standard" className="flex h-[min(92dvh,40rem)] flex-col overflow-hidden rounded-2xl border-2 border-amber-200/60 bg-[#faf8f5] p-0 shadow-2xl sm:rounded-3xl">
                 <DialogHeader className="shrink-0 border-b border-amber-100/90 bg-gradient-to-b from-white to-[#faf8f5] px-5 py-5 print:hidden sm:px-6">
                     <DialogTitle className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-2xl">{t("studentAccessCodes")}</DialogTitle>
                     <DialogDescription className="mt-2 text-sm font-medium leading-relaxed text-slate-700 sm:text-base">

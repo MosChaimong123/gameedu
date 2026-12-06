@@ -781,7 +781,7 @@ export function GroupMaker({
             )}
 
             <AlertDialog open={!!pendingDeleteGroup} onOpenChange={(open) => !open && setPendingDeleteGroup(null)}>
-                <AlertDialogContent>
+                <AlertDialogContent size="standard">
                     <AlertDialogHeader>
                         <AlertDialogTitle>{t("groupDeleteConfirmTitle")}</AlertDialogTitle>
                         <AlertDialogDescription>

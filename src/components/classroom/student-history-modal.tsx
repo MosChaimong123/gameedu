@@ -94,7 +94,7 @@ export function StudentHistoryModal({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-[560px] w-[95vw] max-h-[90vh] flex flex-col p-0 gap-0 overflow-hidden rounded-2xl border-0 shadow-2xl">
+            <DialogContent size="standard" className="flex flex-col p-0 gap-0 overflow-hidden rounded-2xl border-0 shadow-2xl">
                 {/* Header */}
                 <DialogHeader
                     className={`shrink-0 px-6 py-5 text-white ${getThemeHorizontalBgClass(theme)}`}

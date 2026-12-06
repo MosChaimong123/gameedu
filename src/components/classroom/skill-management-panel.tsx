@@ -355,7 +355,7 @@ export function SkillManagementPanel({
             </div>
 
             <Dialog open={!!skillToDelete} onOpenChange={(val) => !val && setSkillToDelete(null)}>
-                <DialogContent className="z-[200] max-w-[min(100vw-1.5rem,28rem)] rounded-3xl border-0 p-0 shadow-2xl">
+                <DialogContent size="standard" className="z-[200] rounded-3xl border-0 p-0 shadow-2xl">
                     <div className="flex flex-col items-center px-6 py-8 text-center sm:px-10 sm:py-10">
                         <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full border-4 border-rose-100 bg-rose-50 shadow-inner">
                             <Trash2 className="h-9 w-9 text-rose-600" />

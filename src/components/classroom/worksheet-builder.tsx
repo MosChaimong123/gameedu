@@ -2007,7 +2007,7 @@ export function WorksheetBuilder({ value, onChange, disabled = false }: Props) {
       </div>
 
       <Dialog open={itemSettingsOpen && !isDesktopViewport} onOpenChange={setItemSettingsOpen}>
-        <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-3xl">
+      <DialogContent size="standard" className="overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{t("assignmentWorksheetSetupLabel")}</DialogTitle>
             <DialogDescription>{t("assignmentWorksheetSetupHint")}</DialogDescription>
@@ -2016,7 +2016,7 @@ export function WorksheetBuilder({ value, onChange, disabled = false }: Props) {
         </DialogContent>
       </Dialog>
       <Sheet open={mobileAddSheetOpen} onOpenChange={setMobileAddSheetOpen}>
-        <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto rounded-t-2xl">
+      <SheetContent side="bottom" className="max-h-[calc(100dvh-32px)] overflow-y-auto rounded-t-2xl">
           <SheetHeader>
             <SheetTitle>{t("assignmentWorksheetToolbarLabel")}</SheetTitle>
             <SheetDescription>{t("assignmentWorksheetSetupHint")}</SheetDescription>

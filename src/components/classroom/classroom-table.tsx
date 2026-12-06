@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/components/ui/use-toast";
 import { useLanguage } from "@/components/providers/language-provider";
-import { AlertCircle, AlertTriangle, Check, CheckCircle2, Loader2, RotateCcw } from "lucide-react";
+import { AlertCircle, AlertTriangle, Check, CheckCircle2, History, Loader2, RotateCcw } from "lucide-react";
 import {
     ATTENDANCE_STATUSES,
     attendanceBadgeClass,
@@ -101,6 +101,7 @@ interface ClassroomTableProps {
     isSelectMultiple?: boolean;
     selectedStudentIds?: string[];
     onStudentClick?: (student: StudentWithSubmissions) => void;
+    onOpenBehaviorHistory?: (studentId: string) => void;
     onAttendanceChange?: (studentId: string, status: AttendanceStatus) => void;
     /** Scroll to and briefly highlight this assignment (desktop column or mobile card block). */
     highlightAssignmentId?: string | null;
@@ -116,6 +117,7 @@ export function ClassroomTable({
     isSelectMultiple = false,
     selectedStudentIds = [],
     onStudentClick,
+    onOpenBehaviorHistory,
     onAttendanceChange,
     highlightAssignmentId = null,
     viewMode = "full",
@@ -770,10 +772,17 @@ export function ClassroomTable({
                             </div>
 
                             <div className={cn("grid gap-2 rounded-xl bg-white/90 p-3", viewMode === "full" && "grid-cols-2")}>
-                                {viewMode !== "attendance" && <div className="rounded-lg bg-emerald-50 px-3 py-2 text-center">
-                                    <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-700">{t("classroomTableBehaviorShort")}</p>
-                                    <p className="text-xl font-black text-emerald-600">{student.behaviorPoints}</p>
-                                </div>}
+                                {viewMode !== "attendance" && (viewMode === "behavior" && onOpenBehaviorHistory ? (
+                                    <button type="button" onClick={() => onOpenBehaviorHistory(student.id)} aria-label={`${t("tooltipOpenBehaviorHistory")}: ${student.name}`} className="min-h-11 rounded-lg bg-emerald-50 px-3 py-2 text-center text-emerald-700 hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
+                                        <span className="block text-[10px] font-bold uppercase tracking-wide">{t("classroomTableBehaviorShort")}</span>
+                                        <span className="inline-flex items-center gap-1 text-xl font-black"><History className="h-4 w-4" aria-hidden="true" />{student.behaviorPoints}</span>
+                                    </button>
+                                ) : (
+                                    <div className="rounded-lg bg-emerald-50 px-3 py-2 text-center">
+                                        <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-700">{t("classroomTableBehaviorShort")}</p>
+                                        <p className="text-xl font-black text-emerald-600">{student.behaviorPoints}</p>
+                                    </div>
+                                ))}
                                 {viewMode === "full" && <div className="rounded-lg bg-blue-50 px-3 py-2 text-center">
                                     <p className="text-[10px] font-bold uppercase tracking-wide text-blue-700">{t("academicPointsColumnLabel")}</p>
                                     <p className="text-xl font-black text-blue-600">{formatScore(calculateTotalAcademicPoints(student.id))}</p>
@@ -1158,7 +1167,11 @@ export function ClassroomTable({
                                     </div>
                                 </TableCell>
                                 {viewMode !== "attendance" && <TableCell className="text-center font-bold text-emerald-600 border-r bg-emerald-50/30">
-                                    {student.behaviorPoints}
+                                    {viewMode === "behavior" && onOpenBehaviorHistory ? (
+                                        <button type="button" onClick={() => onOpenBehaviorHistory(student.id)} aria-label={`${t("tooltipOpenBehaviorHistory")}: ${student.name}`} className="inline-flex min-h-11 min-w-14 items-center justify-center gap-1 rounded-lg text-emerald-700 hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
+                                            <History className="h-4 w-4" aria-hidden="true" />{student.behaviorPoints}
+                                        </button>
+                                    ) : student.behaviorPoints}
                                 </TableCell>}
                                 {viewMode === "attendance" && (
                                     <TableCell className="border-r bg-sky-50/30 text-center">{attendanceChoices(student, false)}</TableCell>

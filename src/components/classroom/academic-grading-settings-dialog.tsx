@@ -188,22 +188,6 @@ export function AcademicGradingSettingsDialog({
             <div className="space-y-6 border-t border-slate-200 bg-slate-50/70 p-4 sm:p-5">
 
           <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <h3 className="font-black text-slate-900">{t("academicConfigTermsTitle")}</h3>
-                <p className="text-xs text-slate-500">{t("academicConfigTermsDescription")}</p>
-              </div>
-            </div>
-            <div className="mt-4 grid gap-2 sm:grid-cols-2">
-              {FIXED_CLASSROOM_TERMS.map((term) => (
-                <div key={term.id} className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-800">
-                  {term.name}
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="font-black text-slate-900">{t("academicConfigCategoriesTitle")}</h3>

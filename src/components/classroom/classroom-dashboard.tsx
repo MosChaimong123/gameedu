@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { BookOpen, CheckSquare, ClipboardCheck, History, Plus } from "lucide-react";
+import { BookOpen, CheckSquare, ClipboardCheck, Plus } from "lucide-react";
 import { PointMenu } from "./point-menu";
 import { TimerWidget } from "./toolkit/timer-widget";
 import { RandomPicker } from "./toolkit/random-picker";
@@ -61,6 +62,7 @@ interface ClassroomDashboardProps {
     assignmentStatusFilter?: "all" | "open" | "overdue" | "no_due" | "hidden";
     initialAttendanceDate?: string;
     googleSheetsEnabled?: boolean;
+    workFilters?: ReactNode;
 }
 
 export function ClassroomDashboard({
@@ -74,6 +76,7 @@ export function ClassroomDashboard({
     assignmentStatusFilter = "all",
     initialAttendanceDate,
     googleSheetsEnabled = false,
+    workFilters,
 }: ClassroomDashboardProps) {
     const { t } = useLanguage();
     const [selectedStudent, setSelectedStudent] = useState<ClassroomDashboardViewModel["students"][number] | null>(null);
@@ -316,17 +319,8 @@ export function ClassroomDashboard({
                     <div>
                         <h2 className="text-lg font-black text-slate-950">{t("classroomBehaviorWorkspaceTitle")}</h2>
                         <p className="mt-1 text-sm text-slate-600">{t("classroomBehaviorWorkspaceDesc")}</p>
-                        <p className="mt-1 text-xs font-semibold text-indigo-700">
-                            {selectedStudent
-                                ? `${t("classroomStudentSelectedLabel")}: ${selectedStudent.name}`
-                                : t("classroomBehaviorHistorySelectStudentHint")}
-                        </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        <Button type="button" variant="outline" className="min-h-11" disabled={!selectedStudent} onClick={() => selectedStudent && setHistoryStudentId(selectedStudent.id)}>
-                            <History className="mr-2 h-4 w-4" />
-                            {t("tooltipOpenBehaviorHistory")}
-                        </Button>
                         <Button type="button" variant="outline" className="min-h-11" onClick={() => setIsSelectMultiple(true)}>
                             <CheckSquare className="mr-2 h-4 w-4" />
                             {t("selectMultipleStudents")}
@@ -337,15 +331,19 @@ export function ClassroomDashboard({
 
             {workspace === "work" && (
                 <div className="space-y-3">
-                    <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <h2 className="text-lg font-black text-slate-950">{t("classroomWorkTitle")}</h2>
-                            <p className="mt-1 text-sm text-slate-600">{t("classroomWorkDesc")}</p>
-                            <p className="mt-2 text-xs font-bold text-slate-500">
-                                {t("classroomWorkVisibleCount", { visible: visibleAssignments.length, total: classroom.assignments.length })}
-                            </p>
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                        <div className="flex flex-wrap items-center justify-between gap-4">
+                            <div>
+                                <h2 className="text-lg font-black text-slate-950">{t("classroomWorkTitle")}</h2>
+                                <p className="mt-1 text-sm text-slate-600">{t("classroomWorkDesc")}</p>
+                                <p className="mt-2 text-xs font-bold text-slate-500">
+                                    {t("classroomWorkVisibleCount", { visible: visibleAssignments.length, total: classroom.assignments.length })}
+                                </p>
+                            </div>
                         </div>
-                        <div className="flex flex-col gap-2 sm:flex-row">
+                        <div className="mt-4 flex flex-wrap items-end justify-between gap-4 border-t border-slate-100 pt-4">
+                            {workFilters}
+                            <div className="flex flex-wrap items-center gap-2">
                             <Button type="button" className="min-h-11" onClick={() => setShowAddAssignment(true)}>
                                 <Plus className="mr-2 h-4 w-4" />{t("classroomWorkCreateClasswork")}
                             </Button>
@@ -355,6 +353,7 @@ export function ClassroomDashboard({
                                 </Link>
                             </Button>
                             {googleSheetsEnabled ? <ClassroomGoogleSheetsActions classId={classroom.id} /> : null}
+                            </div>
                         </div>
                     </div>
                     {legacyAssignmentCount > 0 && (
@@ -486,6 +485,7 @@ export function ClassroomDashboard({
                     isSelectMultiple={isSelectMultiple}
                     selectedStudentIds={selectedStudentIds}
                     onStudentClick={workspace === "behavior" ? handleStudentClick as never : undefined}
+                    onOpenBehaviorHistory={workspace === "behavior" && !isSelectMultiple ? setHistoryStudentId : undefined}
                     onAttendanceChange={setStudentAttendance}
                     highlightAssignmentId={activeHighlightAssignmentId}
                     viewMode={workspace === "attendance" || workspace === "behavior" ? workspace : "full"}

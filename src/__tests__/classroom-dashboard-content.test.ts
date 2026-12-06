@@ -70,7 +70,6 @@ describe("classroom dashboard content", () => {
         visibleStudentIds: [],
         selectedStudentIds: [],
         onStudentClick: vi.fn(),
-        onHistoryStudent: vi.fn(),
       })
     );
 
@@ -88,7 +87,6 @@ describe("classroom dashboard content", () => {
         visibleStudentIds: [],
         selectedStudentIds: [],
         onStudentClick: vi.fn(),
-        onHistoryStudent: vi.fn(),
       })
     );
 
@@ -96,11 +94,11 @@ describe("classroom dashboard content", () => {
     const props = mockClassroomTableSpy.mock.calls[0][0] as {
       classId: string;
       students: Array<{ id: string }>;
-      onHistoryStudent: (studentId: string) => void;
+      onHistoryStudent?: (studentId: string) => void;
     };
     expect(props.classId).toBe("class-1");
     expect(props.students.map((student) => student.id)).toEqual(["student-1"]);
-    expect(props.onHistoryStudent).toBeTypeOf("function");
+    expect(props.onHistoryStudent).toBeUndefined();
   });
 
   it("filters the table to the active saved group during multi-select", () => {
@@ -113,7 +111,6 @@ describe("classroom dashboard content", () => {
         visibleStudentIds: ["other-student"],
         selectedStudentIds: ["other-student"],
         onStudentClick: vi.fn(),
-        onHistoryStudent: vi.fn(),
       })
     );
 

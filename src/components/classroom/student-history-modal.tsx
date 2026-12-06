@@ -47,19 +47,30 @@ export function StudentHistoryModal({
     const dfLocale = language === "th" ? thLocale : enUS;
     const [data, setData] = useState<StudentHistoryData | null>(null);
     const [loading, setLoading] = useState(false);
+    const [loadFailed, setLoadFailed] = useState(false);
+    const [retryKey, setRetryKey] = useState(0);
 
     useEffect(() => {
         if (!open || !studentId) return;
+        const controller = new AbortController();
         const frameId = window.requestAnimationFrame(() => {
             setData(null);
             setLoading(true);
+            setLoadFailed(false);
         });
-        fetch(`/api/classrooms/${classId}/students/${studentId}/history`)
-            .then((r) => (r.ok ? r.json() : null))
-            .then((json) => setData(json))
-            .finally(() => setLoading(false));
-        return () => window.cancelAnimationFrame(frameId);
-    }, [open, classId, studentId]);
+        fetch(`/api/classrooms/${classId}/students/${studentId}/history`, { signal: controller.signal })
+            .then((response) => {
+                if (!response.ok) throw new Error("history_load_failed");
+                return response.json() as Promise<StudentHistoryData>;
+            })
+            .then((history) => setData(history))
+            .catch(() => { if (!controller.signal.aborted) setLoadFailed(true); })
+            .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+        return () => {
+            window.cancelAnimationFrame(frameId);
+            controller.abort();
+        };
+    }, [open, classId, studentId, retryKey]);
 
     const totalPositive = data?.history.filter(h => h.value > 0).reduce((s, h) => s + h.value, 0) ?? 0;
     const totalNegative = data?.history.filter(h => h.value < 0).reduce((s, h) => s + Math.abs(h.value), 0) ?? 0;
@@ -165,7 +176,16 @@ export function StudentHistoryModal({
                         </div>
                     )}
 
-                    {!loading && data?.history.length === 0 && (
+                    {!loading && loadFailed && (
+                        <div className="flex flex-col items-center gap-4 py-16 text-center text-slate-700" role="alert">
+                            <p>{t("classroomBehaviorHistoryLoadFailed")}</p>
+                            <button type="button" onClick={() => setRetryKey((key) => key + 1)} className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 font-bold hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+                                {t("reportRetry")}
+                            </button>
+                        </div>
+                    )}
+
+                    {!loading && !loadFailed && data?.history.length === 0 && (
                         <div className="flex flex-col items-center justify-center py-16 text-slate-400 gap-4">
                             <div className="w-16 h-16 rounded-full bg-slate-200 flex items-center justify-center">
                                 <Star className="w-8 h-8 opacity-50" />

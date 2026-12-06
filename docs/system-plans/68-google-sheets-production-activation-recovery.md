@@ -139,3 +139,20 @@ npm run check:google-sheets-pilot
 npx vitest run src/lib/google-workspace/__tests__/google-sheets-rollout.test.ts src/lib/google-workspace/__tests__/google-sheets-oauth.test.ts
 git diff --check
 ```
+
+## จุดพักงาน Google Sheets / OAuth Production — 7 ธันวาคม 2569
+
+หัวข้อนี้เป็นสถานะล่าสุดสำหรับกลับมาทำงานต่อ ข้อความสถานะที่ลงวันที่ 6 ธันวาคมด้านบนเป็นบันทึก ณ เวลานั้น ไม่ใช่รายการงานค้างปัจจุบัน
+
+- [x] ตั้งค่า Google Cloud project `teachplayedu-production`, OAuth client สำหรับ Google Sheets, authorised domain และลิงก์หน้าแรก/Privacy/Terms ของ Production แล้ว
+- [x] ยืนยันเจ้าของโดเมน `teachplayedu.com` แล้ว
+- [x] แอป OAuth เป็น External และ In production; Google ยืนยัน **Branding** แล้ว และหน้า Branding แสดงว่าเผยแพร่ให้ผู้ใช้เห็นแล้ว
+- [x] บันทึกคำอธิบายการใช้สิทธิ์ใน Data access และใส่วิดีโอสาธิต [Google Sheets OAuth และการส่งคะแนน](https://youtu.be/FA4BxRuo6A4) แล้ว
+- [x] ผู้ใช้ยืนยันว่าการส่งคะแนนขึ้น Google Sheets ใช้งานได้ และมีการตั้งค่าเริ่มต้นให้งานเป็น “ติดตาม” เพื่อส่งคะแนนได้ทันที
+- [ ] **Data access verification ยังไม่ได้ส่งตรวจ**: แอปขอ `https://www.googleapis.com/auth/spreadsheets` ซึ่งเป็น sensitive scope; สถานะ Branding verified ไม่เท่ากับการอนุมัติ scope นี้
+- [ ] เมื่อกลับมาทำต่อ เปิด Google Auth Platform → Verification centre ใน project `teachplayedu-production` แล้วกด **Prepare for verification**; ตรวจข้อมูลที่กรอกไว้, เหตุผลของ scope และวิดีโอสาธิต ก่อนกด **Submit for verification**
+- [ ] ติดตามอีเมลจาก Google และแก้ตามข้อทักท้วง หากมี; หลังได้รับอนุมัติจึงตรวจสถานะ Data access และทดสอบเชื่อม Google Sheets ด้วยบัญชีครูนอกกลุ่มทดสอบ
+
+**เกณฑ์จบงานที่ค้าง:** Verification centre แสดงว่า sensitive scope ผ่านการตรวจ และครูที่ไม่ใช่ test user เชื่อม Google Sheets ใน Production ได้จริง การเผยแพร่ Branding อย่างเดียวไม่ใช่เกณฑ์นี้
+
+**ขอบเขตการพักงาน:** ยังไม่กดส่งคำขอตรวจ Data access เพิ่ม ไม่แก้โค้ดหรือ deploy จากบันทึกนี้ และไม่บันทึก OAuth secret/token ในแผน

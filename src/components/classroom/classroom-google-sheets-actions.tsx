@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CloudDownload, CloudUpload, ExternalLink, FileSpreadsheet, Loader2, MoreHorizontal } from "lucide-react";
+import { CloudDownload, CloudUpload, ExternalLink, FileSpreadsheet, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
     Dialog,
@@ -10,12 +10,6 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useToast } from "@/components/ui/use-toast";
 import { GoogleSheetsWorkbookPanel } from "./google-sheets-workbook-panel";
@@ -74,26 +68,25 @@ export function ClassroomGoogleSheetsActions({ classId }: { classId: string }) {
 
     return (
         <>
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-2">
                 <Button type="button" className="min-h-11 bg-emerald-600 font-bold text-white hover:bg-emerald-700" disabled={loading} onClick={() => void sendScores()}>
                     {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CloudUpload className="mr-2 h-4 w-4" />}
                     {t("googleSheetsQuickSyncAction")}
                 </Button>
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button type="button" variant="outline" size="icon" className="min-h-11 min-w-11" aria-label={t("googleSheetsActionsMenu")}>
-                            <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-64">
-                        <DropdownMenuItem disabled={!workspace?.workbook} onSelect={() => setReviewOpen(true)}>
-                            <CloudDownload className="mr-2 h-4 w-4" />{t("googleSheetsImportPreviewAction")}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem disabled={!workspace?.workbook} asChild={Boolean(workspace?.workbook)}>
-                            {workspace?.workbook ? <a href={workspace.workbook.url} target="_blank" rel="noreferrer"><ExternalLink className="mr-2 h-4 w-4" />{t("googleSheetsOpenWorkbook")}</a> : <span><ExternalLink className="mr-2 h-4 w-4" />{t("googleSheetsOpenWorkbook")}</span>}
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                <Button type="button" variant="outline" className="min-h-11" disabled={!workspace?.workbook} onClick={() => setReviewOpen(true)}>
+                    <CloudDownload className="mr-2 h-4 w-4" />{t("googleSheetsImportPreviewAction")}
+                </Button>
+                {workspace?.workbook ? (
+                    <Button asChild variant="outline" className="min-h-11">
+                        <a href={workspace.workbook.url} target="_blank" rel="noreferrer">
+                            <ExternalLink className="mr-2 h-4 w-4" />{t("googleSheetsOpenWorkbook")}
+                        </a>
+                    </Button>
+                ) : (
+                    <Button type="button" variant="outline" className="min-h-11" disabled>
+                        <ExternalLink className="mr-2 h-4 w-4" />{t("googleSheetsOpenWorkbook")}
+                    </Button>
+                )}
             </div>
 
             <Dialog open={reviewOpen} onOpenChange={setReviewOpen}>

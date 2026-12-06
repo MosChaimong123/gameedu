@@ -5,12 +5,22 @@
 ## 1. เตรียมระบบ
 
 - [ ] เปิด Google Sheets API และ Google Drive API ใน Google Cloud Project
-- [ ] ตั้ง OAuth consent screen และ redirect URI สำหรับทั้ง local และ production ให้ตรงกับค่าที่ระบบใช้
-- [ ] ตั้ง `GOOGLE_WORKSPACE_CLIENT_ID`, `GOOGLE_WORKSPACE_CLIENT_SECRET`, encryption/signing key และ `GOOGLE_SHEETS_MAINTENANCE_SECRET`
-- [ ] Dark deploy โดยตั้ง `GOOGLE_SHEETS_GRADEBOOK_ENABLED=false` และ `GOOGLE_SHEETS_PILOT_CLASSROOM_IDS` ว่าง ตรวจว่า UI และ API ถูกปิด
+- [ ] ตั้ง OAuth consent screen และ redirect URI ให้ตรงกับ environment ที่ทดสอบ
+- [ ] ตั้ง Sheets OAuth Client ID/Secret เป็น `GOOGLE_SHEETS_CLIENT_ID`/`GOOGLE_SHEETS_CLIENT_SECRET`; เก็บ `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` หรือ `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` ไว้สำหรับ Google sign-in และใช้เป็น fallback เฉพาะตอนย้ายระบบ
+- [ ] ตั้ง signing/encryption secret เป็น `AUTH_SECRET` หรือ `NEXTAUTH_SECRET`, URL เป็น `NEXT_PUBLIC_APP_URL` หรือ `NEXTAUTH_URL` และตั้ง `GOOGLE_SHEETS_MAINTENANCE_SECRET`
+- [ ] Dark deploy โดยตั้ง `GOOGLE_SHEETS_GRADEBOOK_ENABLED=false` และ `GOOGLE_SHEETS_PILOT_CLASSROOM_IDS` ว่าง ตรวจว่าปุ่มเชื่อมและ API ที่เขียนข้อมูลยังปิด; endpoint ตรวจสถานะต้องบอกว่า feature ถูกปิดโดยไม่คืนข้อมูล connection
 - [ ] เปิด pilot ด้วย `GOOGLE_SHEETS_GRADEBOOK_ENABLED=true` และ Classroom ObjectId ทดสอบเพียงห้องเดียว ห้ามใช้ `*` ในรอบแรก
+- [ ] รัน `npm run check:google-sheets-pilot -- --classroom-id=<ObjectId>` ด้วย environment ของ pilot เพื่อตรวจห้องเป้าหมาย โดยไม่บันทึกค่า secret ในหลักฐาน
 - [ ] ใช้ schema ฐานข้อมูลรุ่นล่าสุด และตรวจว่า Prisma Client generate สำเร็จ
 - [ ] เตรียมบัญชีครูทดสอบ ห้องเรียน นักเรียน งานชนิดคะแนน และค่าปีการศึกษา/ภาคเรียน
+
+Redirect URI ของ Google Sheets OAuth ต้องเป็น `<APP_ORIGIN>/api/integrations/google-sheets/callback` โดย `<APP_ORIGIN>` ต้องตรงกับ environment:
+
+- Local: `http://localhost:3000/api/integrations/google-sheets/callback`
+- Staging: `https://teach-play-edu-line-staging.onrender.com/api/integrations/google-sheets/callback`
+- Production: `https://www.teachplayedu.com/api/integrations/google-sheets/callback`
+
+Google sign-in ใช้ callback แยกต่างหาก: `<APP_ORIGIN>/api/auth/callback/google` (ให้แทน `<APP_ORIGIN>` ด้วย origin ของ Local, Staging หรือ Production ที่กำลังตั้งค่า)
 
 ## 2. เชื่อมบัญชี Google ของครู
 

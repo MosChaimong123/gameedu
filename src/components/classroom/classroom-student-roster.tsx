@@ -41,10 +41,10 @@ export function ClassroomStudentRoster({
         : (language === "th" ? "ยังไม่เชื่อม" : "Not linked");
     const googleIdentity = (student: Student) => student.userId
         ? [student.user?.name, student.user?.email].filter(Boolean).join(" · ") || (language === "th" ? "เชื่อมบัญชีแล้ว" : "Account linked")
-        : googleStatus(false);
+        : null;
     const lineIdentity = (student: Student) => student.lineLink?.linked
         ? student.lineLink.displayName || (language === "th" ? "เชื่อมแล้ว · ไม่พบชื่อ LINE" : "Linked · LINE name unavailable")
-        : lineStatus(false);
+        : null;
     const [query, setQuery] = useState("");
     const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
 
@@ -142,16 +142,10 @@ export function ClassroomStudentRoster({
                                         </span>
                                         <span aria-hidden="true" className={cn("h-2.5 w-2.5 rounded-full", isOnline ? "bg-emerald-500" : "bg-slate-300")} />
                                     </div>
-                                    <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                                        <div className="rounded-xl bg-slate-50 px-3 py-2">
-                                            <span className="block text-slate-400">Google</span>
-                                            <span className="block break-all font-bold text-slate-700">{googleIdentity(student)}</span>
-                                        </div>
-                                        <div className="rounded-xl bg-slate-50 px-3 py-2">
-                                            <span className="block text-slate-400">LINE</span>
-                                            <span className="block break-words font-bold text-slate-700">{lineIdentity(student)}</span>
-                                        </div>
-                                    </div>
+                                    {googleIdentity(student) || lineIdentity(student) ? <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                                        {googleIdentity(student) ? <div className="rounded-xl bg-slate-50 px-3 py-2"><span className="block text-slate-400">Google</span><span className="block break-all font-bold text-slate-700">{googleIdentity(student)}</span></div> : null}
+                                        {lineIdentity(student) ? <div className="rounded-xl bg-slate-50 px-3 py-2"><span className="block text-slate-400">LINE</span><span className="block break-words font-bold text-slate-700">{lineIdentity(student)}</span></div> : null}
+                                    </div> : null}
                                     <div className="mt-3 flex flex-wrap justify-end gap-2">{student.userId && onUnlinkStudent ? <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="outline" size="icon" className="min-h-11 min-w-11 rounded-xl" aria-label={t("classroomStudentRowActions", { name: student.name })}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem className="min-h-11 text-red-600 focus:text-red-700" onSelect={() => onUnlinkStudent(student.id)}><Unlink className="h-4 w-4" />{t("classroomUnlinkStudentAccount")}</DropdownMenuItem></DropdownMenuContent></DropdownMenu> : null}</div>
                                 </article>
                             );
@@ -186,10 +180,10 @@ export function ClassroomStudentRoster({
                                                 </span>
                                             </TableCell>
                                             <TableCell>
-                                                {student.userId ? <span className="block max-w-72"><span className="block truncate text-sm font-semibold text-slate-800">{student.user?.name || googleStatus(true)}</span><span className="block truncate text-xs text-slate-500">{student.user?.email || (language === "th" ? "ไม่พบอีเมล" : "Email unavailable")}</span></span> : <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-500">{googleStatus(false)}</span>}
+                                                {student.userId ? <span className="block max-w-72"><span className="block truncate text-sm font-semibold text-slate-800">{student.user?.name || googleStatus(true)}</span><span className="block truncate text-xs text-slate-500">{student.user?.email || (language === "th" ? "ไม่พบอีเมล" : "Email unavailable")}</span></span> : <span aria-label={language === "th" ? "ยังไม่เชื่อมบัญชี Google" : "Google account not linked"} className="text-slate-300">—</span>}
                                             </TableCell>
                                             <TableCell>
-                                                {student.lineLink?.linked ? <span className="block max-w-56 truncate text-sm font-semibold text-slate-800">{lineIdentity(student)}</span> : <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-500">{lineStatus(false)}</span>}
+                                                {student.lineLink?.linked ? <span className="block max-w-56 truncate text-sm font-semibold text-slate-800">{lineIdentity(student)}</span> : <span aria-label={language === "th" ? "ยังไม่เชื่อม LINE" : "LINE not linked"} className="text-slate-300">—</span>}
                                             </TableCell>
                                             <TableCell className="text-right">
                                                 {student.userId && onUnlinkStudent ? <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon" className="ml-1 min-h-11 min-w-11" aria-label={t("classroomStudentRowActions", { name: student.name })} onClick={(event) => event.stopPropagation()}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem className="min-h-11 text-red-600 focus:text-red-700" onSelect={() => onUnlinkStudent(student.id)}><Unlink className="h-4 w-4" />{t("classroomUnlinkStudentAccount")}</DropdownMenuItem></DropdownMenuContent></DropdownMenu> : null}

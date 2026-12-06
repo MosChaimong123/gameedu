@@ -307,7 +307,6 @@ export function ClassroomDashboard({
                     onOpenRandomPicker={() => setShowRandomPicker(true)}
                     onOpenGroupMaker={() => setShowGroupMaker(true)}
                     onOpenStudentManager={() => setShowStudentManager(true)}
-                    onClassroomUpdated={async () => { replaceClassroomSnapshot(await fetchClassroomDashboard(classroom.id)); }}
                     showStudentActions={workspace !== "default"}
                 />
             )}

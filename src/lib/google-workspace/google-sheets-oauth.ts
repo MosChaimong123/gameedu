@@ -58,8 +58,16 @@ export type RefreshedGoogleWorkspaceToken = {
 };
 
 function oauthCredentials() {
-  const clientId = process.env.GOOGLE_CLIENT_ID?.trim() || process.env.AUTH_GOOGLE_ID?.trim();
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim() || process.env.AUTH_GOOGLE_SECRET?.trim();
+  // Keep Sheets OAuth independent from the Google sign-in client. The legacy
+  // aliases remain as a migration fallback for existing deployments.
+  const clientId =
+    process.env.GOOGLE_SHEETS_CLIENT_ID?.trim() ||
+    process.env.GOOGLE_CLIENT_ID?.trim() ||
+    process.env.AUTH_GOOGLE_ID?.trim();
+  const clientSecret =
+    process.env.GOOGLE_SHEETS_CLIENT_SECRET?.trim() ||
+    process.env.GOOGLE_CLIENT_SECRET?.trim() ||
+    process.env.AUTH_GOOGLE_SECRET?.trim();
   const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim() || process.env.NEXTAUTH_URL?.trim();
   const authSecret = resolveAuthSecret();
   if (!clientId || !clientSecret || !appUrl || !authSecret) return null;

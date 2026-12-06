@@ -35,7 +35,7 @@ npx prisma generate
 
 - เปิด Google Sheets API และ Google Drive API
 - เพิ่ม redirect URI ของ staging: `https://<staging-host>/api/integrations/google-sheets/callback`
-- ตั้ง `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `AUTH_SECRET` และ `GOOGLE_SHEETS_MAINTENANCE_SECRET`
+- ตั้ง `GOOGLE_SHEETS_CLIENT_ID`, `GOOGLE_SHEETS_CLIENT_SECRET`, `AUTH_SECRET` และ `GOOGLE_SHEETS_MAINTENANCE_SECRET`; ชุด `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` เก็บไว้สำหรับ Google sign-in
 - ตั้ง maintenance secret ค่าเดียวกันใน Web Service และ Cron Service
 
 ## 4. เปิดห้อง pilot เดียว

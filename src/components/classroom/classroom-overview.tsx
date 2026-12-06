@@ -16,6 +16,7 @@ import {
     GraduationCap,
     MessageCircleMore,
     School,
+    Settings2,
     Users,
 } from "lucide-react";
 import { useLanguage } from "@/components/providers/language-provider";
@@ -144,7 +145,17 @@ export function ClassroomOverview({ classroom, googleSheetsEnabled = false }: Cl
                             <div className="flex min-w-0 gap-3"><FileSpreadsheet className="h-5 w-5 shrink-0 text-emerald-600" /><div className="min-w-0"><p className="font-bold text-slate-900">{t("classroomOverviewGoogleSheetsTitle")}</p><p className="truncate text-xs text-slate-500">{workbook?.spreadsheetTitle || t("classroomOverviewNotConnected")}</p>{workbook?.lastSyncedAt ? <p className="mt-1 text-xs text-slate-500">{t("classroomOverviewLastSync", { time: formatDate(workbook.lastSyncedAt, language) || "–" })}</p> : null}</div></div>
                             <div className="flex shrink-0 items-center gap-2">
                                 <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${workbook?.status === "LINKED" && workbook.connection.status === "ACTIVE" ? "bg-emerald-100 text-emerald-800" : workbook ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>{workbook?.status === "LINKED" && workbook.connection.status === "ACTIVE" ? t("classroomOverviewConnectionReady") : workbook ? t("classroomOverviewConnectionAttention") : t("classroomOverviewNotConnected")}</span>
-                                {googleSheetsEnabled ? <Button type="button" size="sm" variant="outline" className="min-h-10" onClick={() => setSheetsSettingsOpen(true)}>{t("classroomOverviewGoogleSheetsSettings")}</Button> : null}
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    className="min-h-10"
+                                    aria-label={`${t("classroomOverviewGoogleSheetsSettings")} · ${t("classroomOverviewGoogleSheetsTitle")}`}
+                                    onClick={() => setSheetsSettingsOpen(true)}
+                                >
+                                    <Settings2 className="mr-2 h-4 w-4" aria-hidden="true" />
+                                    {t("classroomOverviewGoogleSheetsSettings")}
+                                </Button>
                             </div>
                         </div>
                         <Link
@@ -168,19 +179,27 @@ export function ClassroomOverview({ classroom, googleSheetsEnabled = false }: Cl
                     </div>
                 </section>
             </div>
-            {googleSheetsEnabled ? (
-                <Dialog open={sheetsSettingsOpen} onOpenChange={setSheetsSettingsOpen}>
-                    <DialogContent size="wide" className="flex h-[min(calc(100dvh-32px),840px)] flex-col gap-0 overflow-hidden rounded-2xl p-0">
-                        <DialogHeader className="shrink-0 border-b border-slate-200 bg-white px-6 py-5 pr-14 text-left">
-                            <DialogTitle className="text-xl font-black text-slate-950">{t("googleSheetsConnectionTitle")}</DialogTitle>
-                            <DialogDescription>{t("googleSheetsConnectionDescription")}</DialogDescription>
-                        </DialogHeader>
-                        <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50 p-4 sm:p-6">
+            <Dialog open={sheetsSettingsOpen} onOpenChange={setSheetsSettingsOpen}>
+                <DialogContent
+                    size="wide"
+                    className={`flex ${googleSheetsEnabled ? "h-[min(calc(100dvh-32px),840px)]" : "h-auto min-h-[260px]"} flex-col gap-0 overflow-hidden rounded-2xl p-0`}
+                >
+                    <DialogHeader className="shrink-0 border-b border-slate-200 bg-white px-6 py-5 pr-14 text-left">
+                        <DialogTitle className="text-xl font-black text-slate-950">{t("googleSheetsConnectionTitle")}</DialogTitle>
+                        <DialogDescription>{t("googleSheetsConnectionDescription")}</DialogDescription>
+                    </DialogHeader>
+                    <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50 p-4 sm:p-6">
+                        {googleSheetsEnabled ? (
                             <GoogleSheetsConnectionPanel classId={classroom.id} active={sheetsSettingsOpen} hasUnsavedChanges={false} />
-                        </div>
-                    </DialogContent>
-                </Dialog>
-            ) : null}
+                        ) : (
+                            <section role="status" className="mx-auto max-w-3xl rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-950 sm:p-6">
+                                <h3 className="font-black">{t("googleSheetsPilotDisabledTitle")}</h3>
+                                <p className="mt-2 text-sm leading-6 text-amber-900">{t("googleSheetsPilotDisabledDescription")}</p>
+                            </section>
+                        )}
+                    </div>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Check } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +11,7 @@ import { CLASSROOM_THEME_PRESETS } from "@/lib/classroom-theme-presets";
 import { CORE_SUBJECT_OPTIONS } from "@/lib/lessons/lesson-curriculum-context";
 import { getCanonicalSubjectById } from "@/lib/curriculum/subject-catalog";
 import { classroomSettingsSchema } from "@/lib/classroom-settings-schema";
+import { getThemeBgClass, getThemeBgStyle } from "@/lib/classroom-utils";
 import { useLanguage } from "@/components/providers/language-provider";
 import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashboard/classroom-dashboard.types";
 
@@ -68,15 +70,35 @@ export function ClassroomBasicsDialog({ classroom, open, onOpenChange, onSaved }
     const customTheme = values.theme.startsWith("custom:");
     const [startColor, endColor] = customTheme ? values.theme.slice(7).split(",") : ["#2563eb", "#ec4899"];
     return <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent size="wide" className="overflow-y-auto rounded-2xl">
+        <DialogContent size="wide" className="w-[calc(100vw-24px)] max-w-[1120px] max-h-[calc(100dvh-32px)] overflow-y-auto overscroll-contain rounded-2xl">
             <DialogHeader><DialogTitle>{th ? "แก้ข้อมูลห้อง" : "Edit classroom"}</DialogTitle><DialogDescription>{th ? "ชื่อ ชั้น วิชา และสีของห้อง" : "Name, grade, subject and theme"}</DialogDescription></DialogHeader>
             <div className="grid gap-4 sm:grid-cols-2">
                 <label className="text-sm font-semibold sm:col-span-2">{th ? "ชื่อห้อง" : "Classroom name"}<Input className="mt-1 h-11" value={values.name} onChange={(event) => update("name", event.target.value)} maxLength={120} /></label>
                 <label className="text-sm font-semibold">{th ? "ระดับชั้น" : "Grade"}<select className="mt-1 h-11 w-full rounded-lg border px-3" value={gradeMode} onChange={(event) => { const next = event.target.value; setGradeMode(next); setValues((current) => ({ ...current, grade: next === "custom" || next === "none" ? "" : next, customGradeName: next === "custom" ? current.customGradeName : "" })); }}><option value="none">{th ? "ยังไม่ระบุ" : "None"}</option>{CLASSROOM_GRADE_OPTIONS.map((grade) => <option key={grade} value={grade}>{grade}</option>)}<option value="custom">{th ? "กำหนดเอง" : "Custom"}</option></select>{gradeMode === "custom" ? <Input className="mt-2 h-11" value={values.customGradeName} onChange={(event) => update("customGradeName", event.target.value)} maxLength={40} /> : null}</label>
                 <label className="text-sm font-semibold">{th ? "เลขห้อง" : "Room number"}<Input className="mt-1 h-11" value={values.roomNumber} onChange={(event) => update("roomNumber", event.target.value)} maxLength={16} /></label>
                 <label className="text-sm font-semibold sm:col-span-2">{th ? "วิชา" : "Subject"}<select className="mt-1 h-11 w-full rounded-lg border px-3" value={subjectMode} onChange={(event) => { const next = event.target.value; setSubjectMode(next); setValues((current) => ({ ...current, subjectId: next === "custom" || next === "none" ? "" : next, customSubjectName: next === "custom" ? current.customSubjectName : "" })); }}><option value="none">{th ? "ยังไม่ระบุ" : "None"}</option>{CORE_SUBJECT_OPTIONS.map((id) => <option key={id} value={id}>{getCanonicalSubjectById(id)?.displayNameTh || id}</option>)}<option value="custom">{th ? "กรอกชื่อวิชาเอง" : "Custom subject"}</option></select>{subjectMode === "custom" ? <Input className="mt-2 h-11" value={values.customSubjectName} onChange={(event) => update("customSubjectName", event.target.value)} maxLength={120} /> : null}</label>
-                <label className="text-sm font-semibold sm:col-span-2">{th ? "ธีมสีห้อง" : "Classroom theme"}<select className="mt-1 h-11 w-full rounded-lg border px-3" value={customTheme ? "custom" : values.theme} onChange={(event) => update("theme", event.target.value === "custom" ? `custom:${startColor},${endColor}` : event.target.value)}>{CLASSROOM_THEME_PRESETS.map((preset) => <option key={preset.value} value={preset.value}>{preset.name}</option>)}<option value="custom">{th ? "สีที่กำหนดเอง" : "Custom colors"}</option></select></label>
-                {customTheme ? <div className="flex gap-4 sm:col-span-2"><label className="text-sm">{th ? "สีต้น" : "Start"}<input type="color" className="ml-2 h-11 w-16" value={startColor} onChange={(event) => update("theme", `custom:${event.target.value},${endColor}`)} /></label><label className="text-sm">{th ? "สีปลาย" : "End"}<input type="color" className="ml-2 h-11 w-16" value={endColor} onChange={(event) => update("theme", `custom:${startColor},${event.target.value}`)} /></label></div> : null}
+                <fieldset className="space-y-3 sm:col-span-2">
+                    <legend className="mb-2 text-sm font-semibold">{th ? "ธีมสีห้อง" : "Classroom theme"}</legend>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4" role="group" aria-label={th ? "เลือกธีมสีห้อง" : "Choose classroom theme"}>
+                        {CLASSROOM_THEME_PRESETS.map((preset) => {
+                            const selected = values.theme === preset.value;
+                            return <button key={preset.value} type="button" aria-pressed={selected} onClick={() => update("theme", preset.value)} className={`flex min-h-12 min-w-0 items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${selected ? "border-indigo-500 bg-indigo-50 text-indigo-900" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}>
+                                <span aria-hidden="true" className={`h-7 w-10 shrink-0 rounded-md bg-gradient-to-r ${getThemeBgClass(preset.value)}`} style={getThemeBgStyle(preset.value)} />
+                                <span className="min-w-0 flex-1 truncate">{preset.name}</span>
+                                {selected ? <Check className="h-4 w-4 shrink-0 text-indigo-600" aria-hidden="true" /> : null}
+                            </button>;
+                        })}
+                        <button type="button" aria-pressed={customTheme} onClick={() => update("theme", customTheme ? values.theme : `custom:${startColor},${endColor}`)} className={`flex min-h-12 min-w-0 items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${customTheme ? "border-indigo-500 bg-indigo-50 text-indigo-900" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}>
+                            <span aria-hidden="true" className="h-7 w-10 shrink-0 rounded-md" style={{ backgroundImage: `linear-gradient(to right, ${startColor}, ${endColor})` }} />
+                            <span className="min-w-0 flex-1 truncate">{th ? "กำหนดสีเอง" : "Custom colors"}</span>
+                            {customTheme ? <Check className="h-4 w-4 shrink-0 text-indigo-600" aria-hidden="true" /> : null}
+                        </button>
+                    </div>
+                    {customTheme ? <div className="flex flex-wrap gap-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                        <label className="flex items-center gap-2 text-sm font-medium">{th ? "สีต้น" : "Start color"}<input type="color" className="h-10 w-14 cursor-pointer rounded-md border border-slate-200 bg-white p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500" value={startColor} onChange={(event) => update("theme", `custom:${event.target.value},${endColor}`)} /></label>
+                        <label className="flex items-center gap-2 text-sm font-medium">{th ? "สีปลาย" : "End color"}<input type="color" className="h-10 w-14 cursor-pointer rounded-md border border-slate-200 bg-white p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500" value={endColor} onChange={(event) => update("theme", `custom:${startColor},${event.target.value}`)} /></label>
+                    </div> : null}
+                </fieldset>
             </div>
             <DialogFooter><Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{th ? "ยกเลิก" : "Cancel"}</Button><Button type="button" disabled={busy} onClick={() => void save()}>{th ? "บันทึก" : "Save"}</Button></DialogFooter>
         </DialogContent>

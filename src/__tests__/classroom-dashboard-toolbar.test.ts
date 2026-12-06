@@ -64,7 +64,6 @@ describe("classroom dashboard toolbar", () => {
         onOpenRandomPicker: vi.fn(),
         onOpenGroupMaker: vi.fn(),
         onOpenStudentManager: vi.fn(),
-        onClassroomUpdated: vi.fn(async () => undefined),
       })
     );
 
@@ -73,7 +72,7 @@ describe("classroom dashboard toolbar", () => {
     expect(markup).not.toContain("assignmentShortLabel");
     expect(markup).toContain("classroomToolsMenu");
     expect(markup).toContain("randomPicker");
-    expect(markup).toContain("openSettings");
+    expect(markup).not.toContain("openSettings");
     expect(markup).not.toContain(">random<");
     expect(markup).not.toContain(">takeAttendance<");
     expect(markup).not.toContain(">grid<");

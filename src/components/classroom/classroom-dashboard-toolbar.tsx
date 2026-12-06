@@ -1,13 +1,12 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { type CSSProperties } from "react";
 import {
     ChevronDown,
     ChevronUp,
     Mail,
     MessageCircle,
     Shuffle,
-    Settings,
     Timer,
     UserCog,
     Users,
@@ -22,7 +21,6 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { StudentLoginsDialog } from "./student-logins-dialog";
-import { ClassroomBasicsDialog } from "./classroom-basics-dialog";
 import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashboard/classroom-dashboard.types";
 import { getThemeAccentColor } from "@/lib/classroom-utils";
 import { buildClassroomRoomIdentity } from "@/lib/classroom-room-identity";
@@ -39,7 +37,6 @@ interface ClassroomDashboardToolbarProps {
     onOpenRandomPicker: () => void;
     onOpenGroupMaker: () => void;
     onOpenStudentManager: () => void;
-    onClassroomUpdated: () => Promise<void>;
 }
 
 export function ClassroomDashboardToolbar({
@@ -54,9 +51,7 @@ export function ClassroomDashboardToolbar({
     onOpenRandomPicker,
     onOpenGroupMaker,
     onOpenStudentManager,
-    onClassroomUpdated,
 }: ClassroomDashboardToolbarProps) {
-    const [basicsOpen, setBasicsOpen] = useState(false);
     const totalStudents = classroom.students.length;
     const onlineCount = classroom.students.filter((student) => onlineStudentIds.has(student.id)).length;
     const googleLinkedCount = classroom.students.filter((student) => Boolean(student.userId)).length;
@@ -145,16 +140,6 @@ export function ClassroomDashboardToolbar({
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="h-11 min-h-[44px] rounded-full border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 shadow-none hover:border-[color:var(--toolbar-accent)] hover:text-[color:var(--toolbar-accent)]"
-                            onClick={() => setBasicsOpen(true)}
-                        >
-                            <Settings className="mr-2 h-4 w-4" />
-                            {t("openSettings")}
-                        </Button>
                     </div>
                 </div>
             </div>
@@ -199,7 +184,6 @@ export function ClassroomDashboardToolbar({
                 </div>}
 
             </div>
-            <ClassroomBasicsDialog classroom={classroom} open={basicsOpen} onOpenChange={setBasicsOpen} onSaved={onClassroomUpdated} />
         </div>
     );
 }

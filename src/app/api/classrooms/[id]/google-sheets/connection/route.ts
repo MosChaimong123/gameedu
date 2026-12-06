@@ -7,7 +7,11 @@ import {
   isGoogleSheetsOAuthConfigured,
 } from "@/lib/google-workspace/google-sheets-oauth";
 import { logAuditEvent } from "@/lib/security/audit-log";
-import { requireGoogleSheetsGradebookRollout } from "@/lib/google-workspace/google-sheets-rollout";
+import {
+  isGoogleSheetsGradebookEnabled,
+  isGoogleSheetsGradebookEnabledForClass,
+  requireGoogleSheetsGradebookRollout,
+} from "@/lib/google-workspace/google-sheets-rollout";
 
 async function requireOwnedClassroom(classroomId: string) {
   const session = await auth();
@@ -22,10 +26,26 @@ async function requireOwnedClassroom(classroomId: string) {
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
-  const rolloutError = requireGoogleSheetsGradebookRollout(id);
-  if (rolloutError) return rolloutError;
   const access = await requireOwnedClassroom(id);
   if (access.error) return access.error;
+  const enabled = isGoogleSheetsGradebookEnabled();
+  const allowed = isGoogleSheetsGradebookEnabledForClass(id);
+  const configured = isGoogleSheetsOAuthConfigured();
+  const availabilityReason = !enabled
+    ? "feature_disabled"
+    : !allowed
+      ? "classroom_not_in_pilot"
+      : !configured
+        ? "oauth_not_configured"
+        : null;
+  if (availabilityReason) {
+    return Response.json({
+      configured,
+      connected: false,
+      connection: null,
+      availabilityReason,
+    }, { headers: { "Cache-Control": "no-store" } });
+  }
   const connection = await db.googleWorkspaceConnection.findUnique({
     where: { userId: access.userId },
     select: {
@@ -40,6 +60,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     {
       configured: isGoogleSheetsOAuthConfigured(),
       connected: connection?.status === "ACTIVE",
+      availabilityReason: null,
       connection: connection ? {
         email: connection.email,
         scopes: connection.scopes,

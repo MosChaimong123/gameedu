@@ -16,10 +16,12 @@ describe("classroom settings redesign contracts", () => {
     expect(source).not.toContain("ClassroomDuplicateButton");
   });
 
-  it("routes settings to a full page with react-hook-form", () => {
-    const source = readFileSync(resolve(process.cwd(), "src/components/classroom/classroom-settings-page.tsx"), "utf8");
-    expect(source).toContain("useForm<ClassroomSettingsValues>");
-    expect(source).toContain("zodResolver(classroomSettingsSchema)");
-    expect(source).toContain("พื้นที่อันตราย");
+  it("edits basics in the room menu and redirects old settings links", () => {
+    const dialog = readFileSync(resolve(process.cwd(), "src/components/classroom/classroom-basics-dialog.tsx"), "utf8");
+    const toolbar = readFileSync(resolve(process.cwd(), "src/components/classroom/classroom-dashboard-toolbar.tsx"), "utf8");
+    const legacyRoute = readFileSync(resolve(process.cwd(), "src/app/dashboard/classrooms/[id]/settings/page.tsx"), "utf8");
+    expect(dialog).toContain("classroomSettingsSchema.safeParse");
+    expect(toolbar).toContain("<ClassroomBasicsDialog");
+    expect(legacyRoute).toContain("redirect(");
   });
 });

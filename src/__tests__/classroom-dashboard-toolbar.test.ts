@@ -35,6 +35,10 @@ vi.mock("@/components/classroom/student-logins-dialog", () => ({
   StudentLoginsDialog: () => null,
 }));
 
+vi.mock("@/components/classroom/classroom-basics-dialog", () => ({
+  ClassroomBasicsDialog: () => null,
+}));
+
 const baseClassroom: ClassroomDashboardViewModel = {
   id: "class-1",
   teacherId: "teacher-1",

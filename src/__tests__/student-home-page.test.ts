@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mockAuth = vi.fn();
 const mockStudentFindMany = vi.fn();
 const mockUserFindMany = vi.fn();
+const mockJoinRequestFindMany = vi.fn();
 const mockRedirect = vi.fn(() => {
   throw new Error("NEXT_REDIRECT");
 });
@@ -18,6 +19,9 @@ vi.mock("@/lib/db", () => ({
     },
     user: {
       findMany: mockUserFindMany,
+    },
+    classroomJoinRequest: {
+      findMany: mockJoinRequestFindMany,
     },
   },
 }));
@@ -63,6 +67,7 @@ describe("student home page", () => {
     });
     mockStudentFindMany.mockResolvedValue([]);
     mockUserFindMany.mockResolvedValue([]);
+    mockJoinRequestFindMany.mockResolvedValue([]);
   });
 
   it("queries only the fields needed for student home cards", async () => {
@@ -112,6 +117,11 @@ describe("student home page", () => {
         },
       },
       orderBy: { updatedAt: "desc" },
+    });
+    expect(mockJoinRequestFindMany).toHaveBeenCalledWith({
+      where: { userId: "student-user-1", status: "PENDING" },
+      select: { id: true, classroom: { select: { name: true } }, student: { select: { name: true } } },
+      orderBy: { createdAt: "desc" },
     });
   });
 

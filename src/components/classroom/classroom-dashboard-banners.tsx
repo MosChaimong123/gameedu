@@ -10,6 +10,7 @@ import type { SavedGroupSummary } from "./toolkit/group-maker";
 type AttendanceBannerProps = {
     theme: string;
     hasChanges: boolean;
+    hasSavedRecord: boolean;
     loading: boolean;
     onCancel: () => void;
     onSave: () => void;
@@ -21,6 +22,7 @@ type AttendanceBannerProps = {
 export function ClassroomAttendanceBanner({
     theme,
     hasChanges,
+    hasSavedRecord,
     loading,
     onCancel,
     onSave,
@@ -28,7 +30,7 @@ export function ClassroomAttendanceBanner({
     loadingDate,
     onDateChange,
 }: AttendanceBannerProps) {
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
 
     return (
         <div
@@ -69,8 +71,8 @@ export function ClassroomAttendanceBanner({
                     onDateChange(date.toISOString().slice(0, 10));
                 }}><ChevronRight className="h-4 w-4" /></Button>
                 <Button type="button" variant="ghost" size="sm" className="border border-white/15 bg-white/10 text-white hover:bg-white/20" disabled={loadingDate} onClick={() => onDateChange(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()))}>{t("classroomAttendanceTodayAction")}</Button>
-                <div className="hidden rounded-full border border-white/15 bg-black/10 px-3 py-1 text-xs font-bold text-white/95 md:block">
-                    {hasChanges ? t("unsavedChanges") : t("ready")}
+                <div role="status" className="rounded-full border border-white/15 bg-black/10 px-3 py-1 text-xs font-bold text-white/95">
+                    {!hasSavedRecord ? (language === "th" ? "ยังไม่บันทึก" : "Not saved yet") : hasChanges ? t("unsavedChanges") : t("ready")}
                 </div>
                 <Button
                     variant="ghost"

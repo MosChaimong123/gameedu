@@ -1,126 +1,94 @@
 "use client";
 
 import { useState } from "react";
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from "@/components/ui/dialog";
+import { useRouter } from "next/navigation";
+import { Loader2, Plus } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Loader2 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
-import { joinClassroom } from "@/app/student/student-actions";
-import {
-    LEGACY_STUDENT_LOGIN_CODE_LENGTH,
-    MAX_STUDENT_LOGIN_CODE_LENGTH,
-    STUDENT_LOGIN_CODE_LENGTH,
-} from "@/lib/student-login-code";
-import { getLocalizedAppErrorMessage } from "@/lib/ui-error-messages";
+import { lookupClassroomJoinCode, requestClassroomJoin } from "@/app/student/classroom-join-actions";
+import { normalizeClassroomJoinCode } from "@/lib/classroom-join-code-format";
 import { useLanguage } from "@/components/providers/language-provider";
-import type { AppErrorCode } from "@/lib/api-error";
 
-const JOIN_CLASS_ERROR_KEYS: Partial<Record<AppErrorCode, string>> = {
-    AUTH_REQUIRED: "joinClassErrAuthRequired",
-    INVALID_LOGIN_CODE: "joinClassErrInvalidCode",
-};
+type RosterChoice = { id: string; name: string; order: number };
 
 export function JoinClassDialog() {
-    const { t } = useLanguage();
-    const [code, setCode] = useState("");
-    const [open, setOpen] = useState(false);
-    const [isLoading, setIsLoading] = useState(false);
+    const { language } = useLanguage();
+    const th = language === "th";
     const { toast } = useToast();
+    const router = useRouter();
+    const [open, setOpen] = useState(false);
+    const [code, setCode] = useState("");
+    const [className, setClassName] = useState("");
+    const [students, setStudents] = useState<RosterChoice[]>([]);
+    const [studentId, setStudentId] = useState("");
+    const [busy, setBusy] = useState(false);
 
-    const handleJoin = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!code.trim() || code.length < 5) return;
-
-        setIsLoading(true);
+    const findClassroom = async () => {
+        setBusy(true);
         try {
-            const result = await joinClassroom(code);
+            const result = await lookupClassroomJoinCode(code);
             if ("error" in result) {
-                toast({
-                    title: t("joinClassToastFailTitle"),
-                    description: getLocalizedAppErrorMessage(
-                        result.error.code,
-                        result.error.message,
-                        t,
-                        JOIN_CLASS_ERROR_KEYS
-                    ),
-                    variant: "destructive",
-                });
-            } else {
-                toast({
-                    title: t("joinClassToastSuccessTitle"),
-                    description: t("joinClassToastSuccessDesc", { className: result.className }),
-                });
-                setOpen(false);
-                setCode("");
+                toast({ title: result.error, variant: "destructive" });
+                return;
             }
-        } catch {
-            toast({
-                title: t("joinClassToastGenericTitle"),
-                description: t("joinClassToastGenericDesc"),
-                variant: "destructive",
-            });
+            setClassName(result.className);
+            setStudents(result.students);
         } finally {
-            setIsLoading(false);
+            setBusy(false);
+        }
+    };
+
+    const requestJoin = async () => {
+        if (!studentId) return;
+        setBusy(true);
+        try {
+            const result = await requestClassroomJoin(code, studentId);
+            if ("error" in result) {
+                toast({ title: result.error, variant: "destructive" });
+                return;
+            }
+            toast({ title: th ? "ส่งคำขอแล้ว" : "Request sent", description: th ? "รอครูตรวจและอนุมัติรายชื่อ" : "Your teacher will review your identity." });
+            setOpen(false);
+            setCode("");
+            setClassName("");
+            setStudents([]);
+            setStudentId("");
+            router.refresh();
+        } finally {
+            setBusy(false);
         }
     };
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button className="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 font-bold text-white shadow-md transition-all hover:bg-indigo-700">
-                    <Plus className="h-4 w-4" />
-                    {t("joinClassTrigger")}
-                </Button>
+                <Button className="min-h-11 gap-2 rounded-xl bg-indigo-600 font-bold text-white hover:bg-indigo-700"><Plus className="h-4 w-4" />{th ? "เข้าร่วมห้อง" : "Join classroom"}</Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-md rounded-3xl">
-                <form onSubmit={handleJoin}>
-                    <DialogHeader>
-                        <DialogTitle className="text-2xl font-black text-slate-800">{t("joinClassTitle")}</DialogTitle>
-                        <DialogDescription className="text-slate-500">
-                            {t("joinClassDescription", {
-                                legacyLen: LEGACY_STUDENT_LOGIN_CODE_LENGTH,
-                                newLen: STUDENT_LOGIN_CODE_LENGTH,
-                            })}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="py-6">
-                        <Input
-                            type="text"
-                            placeholder={t("joinClassPlaceholder")}
-                            value={code}
-                            onChange={(e) => setCode(e.target.value.toUpperCase())}
-                            className="h-12 py-8 text-center font-mono text-xl uppercase tracking-[0.2em] sm:text-2xl"
-                            maxLength={MAX_STUDENT_LOGIN_CODE_LENGTH}
-                            required
-                            disabled={isLoading}
-                        />
-                    </div>
-                    <DialogFooter>
-                        <Button
-                            type="submit"
-                            className="h-12 w-full rounded-2xl bg-indigo-600 text-lg font-black shadow-lg transition-all hover:bg-indigo-700 active:scale-95"
-                            disabled={isLoading || code.length < 5}
-                        >
-                            {isLoading ? (
-                                <>
-                                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                                    {t("joinClassSubmitLoading")}
-                                </>
-                            ) : (
-                                t("joinClassSubmit")
-                            )}
-                        </Button>
-                    </DialogFooter>
-                </form>
+            <DialogContent className="w-[min(94vw,28rem)] rounded-2xl">
+                <DialogHeader>
+                    <DialogTitle>{th ? "เข้าร่วมห้องเรียน" : "Join a classroom"}</DialogTitle>
+                    <DialogDescription>{th ? "ใช้รหัสห้องที่ครูให้ แล้วเลือกรายชื่อของตนเองเพื่อขออนุมัติ" : "Enter your teacher’s room code and select your name for approval."}</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 py-2">
+                    <label className="block text-sm font-semibold">{th ? "รหัสห้อง" : "Room code"}
+                        <Input name="classroom-code" value={code} onChange={(event) => { setCode(normalizeClassroomJoinCode(event.target.value).slice(0, 8)); setClassName(""); setStudentId(""); }} maxLength={8} autoComplete="off" spellCheck={false} className="mt-2 h-11 font-mono tracking-widest" />
+                    </label>
+                    {!className ? <Button type="button" variant="outline" className="min-h-11 w-full" disabled={busy || code.length !== 8} onClick={() => void findClassroom()}>{busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}{th ? "ค้นหาห้อง" : "Find classroom"}</Button> : (
+                        <div className="space-y-3 rounded-xl border border-indigo-100 bg-indigo-50 p-4">
+                            <p className="font-bold text-indigo-900">{className}</p>
+                            <label className="block text-sm font-semibold">{th ? "เลือกรายชื่อของฉัน" : "Select my name"}
+                                <select name="student-id" value={studentId} onChange={(event) => setStudentId(event.target.value)} className="mt-2 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm">
+                                    <option value="">{th ? "เลือกรายชื่อ" : "Choose a name"}</option>
+                                    {students.map((student) => <option key={student.id} value={student.id}>{String(student.order + 1).padStart(2, "0")} · {student.name}</option>)}
+                                </select>
+                            </label>
+                            <p className="text-xs text-slate-600">{th ? "ครูต้องยืนยันก่อนจึงจะเข้าถึงงานและคะแนนได้" : "Your teacher must approve before you can access work or scores."}</p>
+                        </div>
+                    )}
+                </div>
+                {className ? <DialogFooter><Button type="button" className="min-h-11 w-full" disabled={busy || !studentId} onClick={() => void requestJoin()}>{busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}{th ? "ส่งคำขอเข้าห้อง" : "Request to join"}</Button></DialogFooter> : null}
             </DialogContent>
         </Dialog>
     );

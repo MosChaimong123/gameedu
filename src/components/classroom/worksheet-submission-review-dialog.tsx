@@ -356,7 +356,8 @@ export function WorksheetSubmissionReviewDialog({
         </Button>
       </DialogTrigger>
         <DialogContent
-          className="flex max-h-[90vh] w-[96vw] max-w-5xl flex-col gap-0 overflow-hidden p-0"
+          size="wide"
+          className="flex flex-col gap-0 overflow-hidden p-0"
           aria-describedby="worksheet-review-summary"
         >
         <DialogHeader className="border-b border-slate-200 bg-slate-50 px-6 py-5">

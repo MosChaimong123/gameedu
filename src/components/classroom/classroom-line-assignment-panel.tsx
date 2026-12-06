@@ -1557,7 +1557,7 @@ export function ClassroomLineAssignmentPanel({
                             }
                         }}
                     >
-                        <DialogContent className="max-h-[85vh] w-[calc(100vw-1.5rem)] max-w-2xl overflow-y-auto rounded-[28px] border border-slate-200 p-0 shadow-2xl">
+                        <DialogContent size="standard" className="overflow-y-auto rounded-[28px] border border-slate-200 p-0 shadow-2xl">
                             <DialogHeader className="border-b border-slate-100 px-6 pb-4 pt-6 text-left">
                                 <DialogTitle className="text-xl font-black">ผูก LINE กับห้องเรียนนี้</DialogTitle>
                                 <DialogDescription className="text-sm text-slate-600">
@@ -1682,7 +1682,7 @@ export function ClassroomLineAssignmentPanel({
                             }
                         }}
                     >
-                        <DialogContent className="h-[90vh] w-[min(94vw,760px)] max-w-none overflow-hidden rounded-[28px] border border-slate-200 p-0 shadow-2xl">
+                        <DialogContent size="standard" className="h-[min(calc(100dvh-32px),52rem)] overflow-hidden rounded-[28px] border border-slate-200 p-0 shadow-2xl">
                             <DialogHeader className="border-b border-slate-100 px-6 pb-4 pt-6 text-left">
                                 <DialogTitle className="text-xl font-black">เตือนงานอัตโนมัติ</DialogTitle>
                                 <DialogDescription className="text-sm text-slate-600">

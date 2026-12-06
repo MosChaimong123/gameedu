@@ -1,11 +1,12 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { History, Search } from "lucide-react";
+import { History, MoreHorizontal, Search, Unlink, UsersRound } from "lucide-react";
 import { useLanguage } from "@/components/providers/language-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashboard/classroom-dashboard.types";
 
@@ -19,7 +20,7 @@ interface ClassroomStudentRosterProps {
     selectedStudentIds: string[];
     onStudentClick: (student: Student) => void;
     onHistoryStudent: (studentId: string) => void;
-    onManageStudent?: (studentId: string) => void;
+    onManageRoster?: () => void;
     onUnlinkStudent?: (studentId: string) => void;
     toolbarActions?: ReactNode;
 }
@@ -31,7 +32,7 @@ export function ClassroomStudentRoster({
     selectedStudentIds,
     onStudentClick,
     onHistoryStudent,
-    onManageStudent,
+    onManageRoster,
     onUnlinkStudent,
     toolbarActions,
 }: ClassroomStudentRosterProps) {
@@ -102,6 +103,7 @@ export function ClassroomStudentRoster({
                         <option value="line-linked">LINE · {lineStatus(true)}</option>
                         <option value="line-unlinked">LINE · {lineStatus(false)}</option>
                     </select>
+                    {onManageRoster ? <Button type="button" variant="outline" className="min-h-11 rounded-xl" onClick={onManageRoster}><UsersRound className="mr-2 h-4 w-4" />{t("classroomManageRoster")}</Button> : null}
                     {toolbarActions}
                 </div>
             </div>
@@ -161,7 +163,7 @@ export function ClassroomStudentRoster({
                                     >
                                         <History className="mr-2 h-4 w-4" />
                                         {t("classroomStudentLookupHistory")}
-                                    </Button>{onManageStudent ? <Button type="button" variant="outline" className="min-h-11" onClick={() => onManageStudent(student.id)}>{t("classroomManageStudents")}</Button> : null}{student.userId && onUnlinkStudent ? <Button type="button" variant="outline" className="min-h-11" onClick={() => onUnlinkStudent(student.id)}>{language === "th" ? "ยกเลิกการผูก" : "Unlink"}</Button> : null}</div>
+                                    </Button>{student.userId && onUnlinkStudent ? <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="outline" size="icon" className="min-h-11 min-w-11 rounded-xl" aria-label={t("classroomStudentRowActions", { name: student.name })}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem className="min-h-11 text-red-600 focus:text-red-700" onSelect={() => onUnlinkStudent(student.id)}><Unlink className="h-4 w-4" />{t("classroomUnlinkStudentAccount")}</DropdownMenuItem></DropdownMenuContent></DropdownMenu> : null}</div>
                                 </article>
                             );
                         })}
@@ -219,8 +221,7 @@ export function ClassroomStudentRoster({
                                                     <History className="mr-1.5 h-4 w-4" />
                                                     {t("classroomStudentLookupHistory")}
                                                 </Button>
-                                                {onManageStudent ? <Button type="button" variant="ghost" size="sm" className="ml-1 min-h-11" onClick={(event) => { event.stopPropagation(); onManageStudent(student.id); }}>{t("classroomManageStudents")}</Button> : null}
-                                                {student.userId && onUnlinkStudent ? <Button type="button" variant="ghost" size="sm" className="ml-1 min-h-11" onClick={(event) => { event.stopPropagation(); onUnlinkStudent(student.id); }}>{language === "th" ? "ยกเลิกการผูก" : "Unlink"}</Button> : null}
+                                                {student.userId && onUnlinkStudent ? <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon" className="ml-1 min-h-11 min-w-11" aria-label={t("classroomStudentRowActions", { name: student.name })} onClick={(event) => event.stopPropagation()}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem className="min-h-11 text-red-600 focus:text-red-700" onSelect={() => onUnlinkStudent(student.id)}><Unlink className="h-4 w-4" />{t("classroomUnlinkStudentAccount")}</DropdownMenuItem></DropdownMenuContent></DropdownMenu> : null}
                                             </TableCell>
                                         </TableRow>
                                     );

@@ -124,7 +124,7 @@ export function PointMenu({
                 onOpenChange(next);
             }}
         >
-            <DialogContent className="flex h-[min(95vh,1080px)] w-[min(98vw,1920px)] max-w-[min(98vw,1920px)] flex-col overflow-hidden rounded-[4rem] border-0 bg-slate-50 p-0 shadow-[0_32px_128px_-16px_rgba(0,0,0,0.4)] sm:max-w-[min(98vw,1920px)]">
+            <DialogContent size="wide" className="flex h-[min(95vh,1080px)] flex-col overflow-hidden rounded-[2rem] border-0 bg-slate-50 p-0 shadow-[0_32px_128px_-16px_rgba(0,0,0,0.4)] sm:rounded-[2.5rem]">
                 {manageMode ? (
                     <SkillManagementPanel
                         classId={classId}

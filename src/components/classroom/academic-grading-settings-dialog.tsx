@@ -144,7 +144,7 @@ export function AcademicGradingSettingsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[92vh] w-[96vw] max-w-6xl flex-col gap-0 overflow-hidden p-0 sm:!max-w-6xl">
+      <DialogContent size="wide" className="flex flex-col gap-0 overflow-hidden p-0">
         <DialogHeader className="border-b border-slate-200 bg-slate-50 px-6 py-5">
           <DialogTitle className="flex items-center gap-2 text-xl font-black text-slate-900">
             <Settings2 className="h-5 w-5 text-indigo-600" />

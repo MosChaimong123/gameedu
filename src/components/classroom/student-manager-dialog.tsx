@@ -461,7 +461,7 @@ export function StudentManagerDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="flex max-h-[min(92dvh,40rem)] w-[min(96vw,56rem)] flex-col gap-0 overflow-hidden rounded-2xl border-2 border-amber-200/50 bg-[#faf8f5] p-0 shadow-2xl sm:max-h-[90vh] lg:max-w-[56rem]">
+            <DialogContent size="standard" className="flex flex-col gap-0 overflow-hidden rounded-2xl border-2 border-amber-200/50 bg-[#faf8f5] p-0 shadow-2xl">
                 <DialogHeader
                     className={`shrink-0 px-5 py-4 text-white shadow-sm sm:px-7 sm:py-5 ${getThemeHorizontalBgClass(theme)}`}
                     style={getThemeBgStyle(theme)}
@@ -670,7 +670,7 @@ export function StudentManagerDialog({
             </DialogContent>
 
             <AlertDialog open={!!deleteId} onOpenChange={(o) => !o && setDeleteId(null)}>
-                <AlertDialogContent>
+                <AlertDialogContent size="standard">
                     <AlertDialogHeader>
                         <AlertDialogTitle>{t("deleteStudentConfirmTitle")}</AlertDialogTitle>
                         <AlertDialogDescription>

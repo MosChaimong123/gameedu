@@ -471,7 +471,7 @@ export function ClassroomDashboard({
                     selectedStudentIds={selectedStudentIds}
                     onStudentClick={handleStudentClick}
                     onHistoryStudent={setHistoryStudentId}
-                    onManageStudent={(studentId) => { setManageStudentId(studentId); setShowStudentManager(true); }}
+                    onManageRoster={() => { setManageStudentId(null); setShowStudentManager(true); }}
                     onStudentsAdded={appendStudents as never}
                     onReviewed={async () => { replaceClassroomSnapshot(await fetchClassroomDashboard(classroom.id)); }}
                 />
@@ -529,7 +529,7 @@ export function ClassroomDashboard({
 
             {/* Confirmation Dialogs */}
             <Dialog open={showResetConfirm} onOpenChange={setShowResetConfirm}>
-                <DialogContent className="sm:max-w-[425px]">
+                <DialogContent size="standard">
                     <DialogHeader>
                         <DialogTitle>{t("resetPoints")}</DialogTitle>
                         <DialogDescription className="py-3 text-base text-slate-600">

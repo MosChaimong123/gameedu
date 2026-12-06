@@ -97,7 +97,7 @@ export function ClassroomGoogleSheetsActions({ classId }: { classId: string }) {
             </div>
 
             <Dialog open={reviewOpen} onOpenChange={setReviewOpen}>
-                <DialogContent className="flex max-h-[92vh] w-[96vw] max-w-6xl flex-col overflow-hidden p-0 sm:!max-w-6xl">
+                <DialogContent size="wide" className="flex flex-col overflow-hidden p-0">
                     <DialogHeader className="border-b border-slate-200 px-5 py-4 pr-12 text-left">
                         <DialogTitle className="flex items-center gap-2"><FileSpreadsheet className="h-5 w-5 text-emerald-600" />{t("googleSheetsImportPreviewTitle")}</DialogTitle>
                         <DialogDescription>{t("googleSheetsImportPreviewReadOnlyHint")}</DialogDescription>

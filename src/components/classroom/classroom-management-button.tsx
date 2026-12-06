@@ -54,7 +54,7 @@ export function ClassroomManagementButton({ classId, className, name }: Classroo
       </DropdownMenuContent>
     </DropdownMenu>
     <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-      <DialogContent><DialogHeader><DialogTitle>ลบห้องเรียน “{name}”</DialogTitle><DialogDescription>การลบจะลบนักเรียน งาน คะแนน และข้อมูลที่เกี่ยวข้องทั้งหมด พิมพ์ชื่อห้องเพื่อยืนยัน</DialogDescription></DialogHeader><Input value={confirmName} onChange={(event) => setConfirmName(event.target.value)} placeholder={name} /><DialogFooter><Button variant="outline" onClick={() => setDeleteOpen(false)}>ยกเลิก</Button><Button variant="destructive" disabled={loading || confirmName !== name} onClick={remove}>ยืนยันลบถาวร</Button></DialogFooter></DialogContent>
+      <DialogContent size="standard"><DialogHeader><DialogTitle>ลบห้องเรียน “{name}”</DialogTitle><DialogDescription>การลบจะลบนักเรียน งาน คะแนน และข้อมูลที่เกี่ยวข้องทั้งหมด พิมพ์ชื่อห้องเพื่อยืนยัน</DialogDescription></DialogHeader><Input value={confirmName} onChange={(event) => setConfirmName(event.target.value)} placeholder={name} /><DialogFooter><Button variant="outline" onClick={() => setDeleteOpen(false)}>ยกเลิก</Button><Button variant="destructive" disabled={loading || confirmName !== name} onClick={remove}>ยืนยันลบถาวร</Button></DialogFooter></DialogContent>
     </Dialog>
   </>;
 }

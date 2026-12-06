@@ -1565,7 +1565,7 @@ export function ClassroomLineAssignmentPanel({
                                 </DialogDescription>
                             </DialogHeader>
 
-                            <div className="space-y-4">
+                            <div className="space-y-4 p-4 sm:p-5">
                                 <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
                                     <p className="font-bold text-slate-900">ขั้นตอน</p>
                                     <ol className="mt-2 list-decimal space-y-1 pl-5">

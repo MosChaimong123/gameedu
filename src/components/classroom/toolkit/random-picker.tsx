@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Student } from "@prisma/client";
 import { Shuffle, Trophy, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useLanguage } from "@/components/providers/language-provider";
 import { getThemeBgStyle, getThemeHorizontalBgClass } from "@/lib/classroom-utils";
 
@@ -45,18 +46,18 @@ export function RandomPicker({ students, theme, onClose, onSelect }: RandomPicke
     const initial = currentStudent?.name.trim().charAt(0).toUpperCase() || "?";
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-3 backdrop-blur-sm sm:p-4">
-            <div className="relative flex w-full max-w-[1120px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl" role="dialog" aria-labelledby="random-picker-title">
-                <button type="button" onClick={onClose} className="absolute right-3 top-3 z-10 rounded-full bg-white p-2 text-slate-600 shadow-sm ring-1 ring-slate-200 hover:text-slate-900" aria-label={t("close")}>
+        <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+            <DialogContent size="wide" showCloseButton={false} className="flex max-h-[calc(100dvh-32px)] flex-col gap-0 overflow-hidden overscroll-contain rounded-2xl border-slate-200 p-0 shadow-2xl">
+                <button type="button" onClick={onClose} className="absolute right-3 top-3 z-10 rounded-full bg-white p-2 text-slate-600 shadow-sm ring-1 ring-slate-200 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500" aria-label={t("close")}>
                     <X className="h-5 w-5" />
                 </button>
 
                 <div className="border-b border-slate-100 px-5 pb-4 pt-6 text-center">
-                    <h2 id="random-picker-title" className="text-xl font-extrabold text-slate-900 sm:text-2xl">{t("randomPicker")}</h2>
-                    <p className="mt-1 text-sm text-slate-600">{t("divideStudentsSubtitle", { count: students.length })}</p>
+                    <DialogTitle id="random-picker-title" className="text-xl font-extrabold text-slate-900 sm:text-2xl">{t("randomPicker")}</DialogTitle>
+                    <DialogDescription className="mt-1 text-sm text-slate-600">{t("randomPickerSubtitle", { count: students.length })}</DialogDescription>
                 </div>
 
-                <div className="mx-auto flex min-h-64 w-full max-w-4xl flex-col items-center justify-center gap-4 px-5 py-8">
+                <div className="mx-auto flex min-h-64 w-full max-w-4xl flex-1 flex-col items-center justify-center gap-4 overflow-y-auto px-5 py-8">
                     {winner ? <Trophy className="h-9 w-9 text-amber-500" aria-hidden /> : null}
                     {currentStudent ? (
                         <>
@@ -79,7 +80,7 @@ export function RandomPicker({ students, theme, onClose, onSelect }: RandomPicke
                         {winner ? <Button size="lg" variant="outline" onClick={onClose} className="h-12 rounded-xl font-bold">{t("close")}</Button> : null}
                     </div>
                 </div>
-            </div>
-        </div>
+            </DialogContent>
+        </Dialog>
     );
 }

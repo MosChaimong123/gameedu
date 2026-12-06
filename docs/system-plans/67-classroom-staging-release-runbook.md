@@ -17,7 +17,8 @@
 |---|---|
 | เว็บ staging | `https://teach-play-edu-line-staging.onrender.com` |
 | โค้ดที่ live | `644ea50`; deploy ของ `f8a2717` ถูกยกเลิก |
-| ฐาน staging | `gamedu_staging` บน `cluster0.eczujub.mongodb.net` |
+| ฐาน staging | `gamedu_staging` บน cluster `Cluster0` ใน Atlas project `GameEdu Staging` (`cluster0.eczujub.mongodb.net`) |
+| จุดกู้คืน Atlas | **ยังไม่มี** — Project `GameEdu Staging` แสดง Backups `OFF`; หน้าสำรองมีเพียงตัวเลือก upgrade และไม่มี snapshot ให้ restore |
 | ฐาน production | `gameedu` บน `cluster0.dimivmf.mongodb.net` ซึ่งเป็นคนละ cluster |
 | จำนวนข้อมูล staging | User 2, Classroom 4, Student 4; ยังไม่มี collection รหัส/คำขอเข้าห้อง |
 | บัญชีสำหรับ flow ใหม่ | TEACHER 2, Google account 0, Student ที่ผูก user 0 |
@@ -72,6 +73,7 @@
 - ตรวจเพิ่มด้วย Node 20.20.2 จาก npm registry ใน checkout สะอาด: production build ผ่านครบ, focused Classroom/Student tests 7 ไฟล์ / 27 กรณีผ่าน. Full suite บน Node 20 ใน Windows นี้จบด้วย native access violation `0xC0000005` โดยไม่แสดง assertion ที่ล้ม แม้ลด worker เหลือ 1; จึงใช้ผล full suite 1,464 กรณีจาก Node 24 และไม่อ้างว่า full suite ผ่านบน Node 20
 - ยังไม่ได้ manual QA ด้วยบัญชีจริง, ฐาน staging หรืออุปกรณ์หลายขนาด; staging ยังเป็นโค้ดเก่าและไม่มี schema/บัญชี Google สำหรับ flow นี้
 - ตรวจ staging ซ้ำแบบอ่านอย่างเดียว: 70 collections, ข้อมูลราว 0.89 MB / 442 documents; Student 4 คนมีรหัสรายคนเดิมครบ, ไม่พบเลขที่หรือชื่อซ้ำในห้อง และไม่พบ Student ที่อ้างห้องซึ่งไม่มีอยู่; collection ใหม่ยังไม่ปรากฏ
+- ตรวจ Atlas หลังผู้ใช้เข้าสู่ระบบ: เลือก project `GameEdu Staging` และ cluster `Cluster0`; แสดง Tier `FREE`, Backups `OFF`, หน้า Backup ไม่มี snapshot และเสนอให้อัปเกรด จึงยังไม่มีจุดกู้คืนที่ยืนยันได้; ไม่ได้กด upgrade หรือเปลี่ยนการตั้งค่า
 - ตรวจ Google login จริง: endpoint ผู้ให้บริการตอบ 200 แต่ไม่มี Google; URL สาธารณะใน Render ตรงกับ staging แต่ยังไม่มีค่า Google OAuth ระดับ service
 - อัปเดตหลังผู้ใช้เพิ่ม OAuth: Render มี `GOOGLE_CLIENT_ID` และ `GOOGLE_CLIENT_SECRET`; deploy `f8a2717` เสร็จแล้ว, `/api/auth/providers` ตอบ 200 และมี `google`; `/login` ตอบ 200 และ HTML มีข้อความ Google. ยังไม่ได้ทำ OAuth callback ด้วยบัญชีจริง
 - ดาวน์โหลด MongoDB Database Tools 100.20.1 จากเว็บไซต์ทางการลง Temp และตรวจ `mongodump --version` ผ่าน; **ไม่ได้ทำสำเนาข้อมูล** การทำ archive ของฐาน staging ลงเครื่องถูกระบบอนุมัติอัตโนมัติปฏิเสธ เพราะไฟล์อาจมีข้อมูลผู้ใช้/นักเรียน จึงไม่ใช้วิธีอื่นอ้อมการปฏิเสธ ต้องให้เจ้าของ Atlas ยืนยัน snapshot/จุดกู้คืนที่ใช้ได้ หรืออนุมัติวิธีสำรองข้อมูลที่ระบุชัดก่อนเปลี่ยน schema

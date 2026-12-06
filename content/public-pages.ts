@@ -41,7 +41,7 @@ export const LEGAL_CONTACT_EMAIL = "support@teachplayedu.com";
 
 export const privacyContent = {
   en: {
-    updatedAt: "May 7, 2026",
+    updatedAt: "December 6, 2026",
     back: "Back to TeachPlayEdu",
     updated: "Last updated",
     title: "Privacy Policy",
@@ -63,6 +63,10 @@ export const privacyContent = {
       [
         "4. Sources of data",
         "We obtain information directly from you when you register, update your profile, create classrooms, invite students, host activities, or contact support. We may also receive limited technical data automatically when you use the Service and when integrated providers return confirmations (for example, payment success metadata from Stripe (including PromptPay where offered), or authentication tokens from Google when you use Google sign-in).",
+      ],
+      [
+        "Google Sheets and Google user data",
+        "When a teacher chooses to connect a Google account for a classroom gradebook, Google provides TeachPlayEdu with the teacher's Google account email and OAuth access credentials. The credentials are encrypted in our database and used only to call Google Sheets and Google Drive for the teacher-requested gradebook workflow. Teachers can create a new spreadsheet or select a spreadsheet they can access. TeachPlayEdu reads the selected spreadsheet when a teacher requests an import preview, and reads or writes classroom roster display names, assignment names, and scores only for the selected gradebook. Scores are not written until the teacher reviews and confirms an export; imported scores are not applied to the classroom until the teacher reviews and confirms the import. We do not use Google API data for advertising or AI model training, and do not sell it. Google API data is handled under Google's API Services User Data Policy and is shared only as needed to provide this feature, including with Google and our hosting/database providers. The connection credentials are removed from our database when the teacher disconnects; disconnecting also requests revocation of the Google grant. Content already written to the teacher's Google spreadsheet remains in that Google account until the teacher deletes it there. See the classroom connection panel before connecting for this notice and the available controls.",
       ],
       [
         "5. Purposes and legal bases",
@@ -109,7 +113,7 @@ export const privacyContent = {
       "Institutional customers (for example schools or districts) may need separate data processing agreements, DPIAs, or local approvals. This Policy is general-purpose for the public Service and is not a substitute for regulated-sector counsel.",
   },
   th: {
-    updatedAt: "7 พฤษภาคม 2026",
+    updatedAt: "6 ธันวาคม 2026",
     back: "กลับไป TeachPlayEdu",
     updated: "อัปเดตล่าสุด",
     title: "นโยบายความเป็นส่วนตัว",
@@ -131,6 +135,10 @@ export const privacyContent = {
       [
         "4. แหล่งที่ได้ข้อมูล",
         "เราได้รับข้อมูลจากคุณโดยตรงเมื่อสมัคร แก้โปรไฟล์ สร้างห้องเรียน เชิญนักเรียน จัดกิจกรรม หรือติดต่อสนับสนุน และอาจได้รับข้อมูลทางเทคนิคโดยอัตโนมัติเมื่อคุณใช้บริการ รวมถึงข้อมูลยืนยันจำกัดจากผู้ให้บริการรวม (เช่น ข้อมูลการชำระเงินจาก Stripe (รวม PromptPay เมื่อมีให้ใช้) หรือการยืนยันตัวตนจาก Google เมื่อใช้ล็อกอิน Google)",
+      ],
+      [
+        "ข้อมูล Google Sheets และข้อมูลจาก Google",
+        "เมื่อครูเลือกเชื่อมบัญชี Google เพื่อใช้สมุดคะแนนในห้องเรียน Google จะส่งอีเมลบัญชีครูและข้อมูลรับรอง OAuth ให้ TeachPlayEdu ข้อมูลรับรองจะถูกเข้ารหัสในฐานข้อมูล และใช้เรียก Google Sheets กับ Google Drive เฉพาะเพื่อทำงานสมุดคะแนนที่ครูร้องขอ ครูเลือกสร้างชีตใหม่หรือเลือกชีตที่ตนมีสิทธิ์เข้าถึงได้ TeachPlayEdu จะอ่านชีตที่เลือกเมื่อครูขอดูตัวอย่างการนำเข้าคะแนน และอ่านหรือเขียนชื่อที่แสดงของนักเรียนในห้อง รายชื่องาน และคะแนน เฉพาะในสมุดคะแนนที่เลือก ระบบจะยังไม่เขียนคะแนนจนกว่าครูตรวจตัวอย่างและยืนยันการส่ง และจะไม่นำคะแนนเข้าไปแก้ในห้องเรียนจนกว่าครูตรวจและยืนยันการนำเข้า เราไม่ใช้ข้อมูลจาก Google API เพื่อโฆษณาหรือฝึกโมเดล AI และไม่ขายข้อมูลดังกล่าว เราจัดการข้อมูลตามนโยบายข้อมูลผู้ใช้บริการ Google API และส่งต่อเท่าที่จำเป็นต่อการให้บริการนี้ รวมถึง Google และผู้ให้บริการโฮสติง/ฐานข้อมูล เมื่อตัดการเชื่อมต่อ ระบบจะลบข้อมูลรับรองออกจากฐานข้อมูลและส่งคำขอยกเลิกสิทธิ์ที่ให้ไว้กับ Google เนื้อหาที่เขียนไว้ในชีตแล้วจะยังอยู่ในบัญชี Google ของครูจนกว่าครูจะลบจากบัญชีนั้น โปรดอ่านประกาศและตัวเลือกที่แสดงในแผงเชื่อมต่อห้องเรียนก่อนเชื่อมต่อ",
       ],
       [
         "5. วัตถุประสงค์และฐานทางกฎหมาย",

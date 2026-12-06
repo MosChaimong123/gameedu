@@ -16,6 +16,7 @@ import { isTeacherOrAdmin } from "@/lib/role-guards";
 import { normalizeQuizTimeLimitMinutes } from "@/lib/quiz-attempt";
 import { syncTeachingMediaUsageForOwner } from "@/lib/actions/teaching-media-actions";
 import { getTeachingMediaUsageReferences, normalizeTeachingMediaReferences } from "@/lib/teaching-media-reference";
+import { parseClassroomAcademicConfig } from "@/lib/services/classroom-settings/academic-config";
 
 type AssignmentChecklist = {
     text?: string;
@@ -85,7 +86,7 @@ export async function POST(
             where: { id: resolvedParams.id },
             include: {
                 assignments: { select: { id: true } },
-                students: { select: { id: true, loginCode: true } }
+                students: { select: { id: true, loginCode: true } },
             }
         });
 
@@ -129,25 +130,59 @@ export async function POST(
             effectiveType === "quiz" ? normalizeQuizTimeLimitMinutes(body.timeLimitMinutes) : null;
         const mediaReferences = normalizeTeachingMediaReferences(body.mediaReferences);
 
-        const assignment = await db.assignment.create({
-            data: {
-                classId: classroom.id,
-                name,
-                description,
-                maxScore: resolvedMaxScore,
-                type: type || "score",
-                checklists: checklists || [],
-                passScore: passScore ?? null,
-                deadline: deadline ? new Date(deadline) : null,
-                quizSetId: quizSetId || null,
-                quizData,
-                mediaReferences,
-                order: classroom.assignments.length,
-                ...(effectiveType === "quiz" && quizReviewMode !== undefined
-                    ? { quizReviewMode }
-                    : {}),
-                ...(effectiveType === "quiz" ? { timeLimitMinutes } : {}),
+        const assignment = await db.$transaction(async (tx) => {
+            const currentClassroom = await tx.classroom.findFirst({
+                where: { id: classroom.id, teacherId: session.user.id },
+                select: { academicConfig: true },
+            });
+            if (!currentClassroom) {
+                throw new Error("CLASSROOM_NOT_FOUND_DURING_ASSIGNMENT_CREATE");
             }
+
+            const academicConfig = parseClassroomAcademicConfig(currentClassroom.academicConfig);
+            const defaultCategory = academicConfig.categories[0];
+            if (!defaultCategory) {
+                throw new Error("CLASSROOM_DEFAULT_GRADE_CATEGORY_MISSING");
+            }
+
+            const createdAssignment = await tx.assignment.create({
+                data: {
+                    classId: classroom.id,
+                    name,
+                    description,
+                    maxScore: resolvedMaxScore,
+                    type: type || "score",
+                    checklists: checklists || [],
+                    passScore: passScore ?? null,
+                    deadline: deadline ? new Date(deadline) : null,
+                    quizSetId: quizSetId || null,
+                    quizData,
+                    mediaReferences,
+                    order: classroom.assignments.length,
+                    ...(effectiveType === "quiz" && quizReviewMode !== undefined
+                        ? { quizReviewMode }
+                        : {}),
+                    ...(effectiveType === "quiz" ? { timeLimitMinutes } : {}),
+                }
+            });
+
+            await tx.classroom.update({
+                where: { id: classroom.id, teacherId: session.user.id },
+                data: {
+                    academicConfig: {
+                        ...academicConfig,
+                        assignmentMappings: {
+                            ...academicConfig.assignmentMappings,
+                            [createdAssignment.id]: {
+                                termId: academicConfig.activeTermId,
+                                categoryId: defaultCategory.id,
+                            },
+                        },
+                    },
+                },
+            });
+
+            return createdAssignment;
         });
 
         if (mediaReferences.length > 0) {

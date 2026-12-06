@@ -187,6 +187,12 @@ export function ClassroomOverview({ classroom, googleSheetsEnabled = false }: Cl
                     <DialogHeader className="shrink-0 border-b border-slate-200 bg-white px-6 py-5 pr-14 text-left">
                         <DialogTitle className="text-xl font-black text-slate-950">{t("googleSheetsConnectionTitle")}</DialogTitle>
                         <DialogDescription>{t("googleSheetsConnectionDescription")}</DialogDescription>
+                        <p className="max-w-3xl text-xs leading-5 text-slate-700">
+                            {t("googleSheetsPrivacyNotice")} {" "}
+                            <Link href="/privacy" className="font-semibold text-emerald-800 underline underline-offset-2 hover:text-emerald-950">
+                                {t("googleSheetsPrivacyLink")}
+                            </Link>
+                        </p>
                     </DialogHeader>
                     <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50 p-4 sm:p-6">
                         {googleSheetsEnabled ? (

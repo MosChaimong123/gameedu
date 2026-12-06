@@ -6,6 +6,10 @@ import { isClassroomJoinCode, normalizeClassroomJoinCode } from "@/lib/classroom
 import { consumeRateLimitWithStore, digestRateLimitIdentifier } from "@/lib/security/rate-limit";
 import { logAuditEvent } from "@/lib/security/audit-log";
 
+const unlinkedStudentFilter = {
+    OR: [{ userId: null }, { userId: { isSet: false } }],
+};
+
 async function studentUser() {
     const session = await auth();
     if (!session?.user?.id || session.user.role !== "STUDENT") return null;
@@ -38,7 +42,7 @@ export async function lookupClassroomJoinCode(value: string) {
     if ("error" in result) return { error: result.error };
     const classId = result.credential.classId;
     const students = await db.student.findMany({
-        where: { classId, userId: null },
+        where: { classId, ...unlinkedStudentFilter },
         select: { id: true, name: true, order: true },
         orderBy: [{ order: "asc" }, { name: "asc" }],
     });
@@ -54,7 +58,7 @@ export async function requestClassroomJoin(value: string, studentId: string) {
     const classId = result.credential.classId;
     const linked = await db.student.findFirst({ where: { classId, userId }, select: { id: true } });
     if (linked) return { error: "บัญชีนี้เข้าห้องแล้ว" };
-    const student = await db.student.findFirst({ where: { id: studentId, classId, userId: null }, select: { id: true } });
+    const student = await db.student.findFirst({ where: { id: studentId, classId, ...unlinkedStudentFilter }, select: { id: true } });
     if (!student) return { error: "รายชื่อนี้ไม่พร้อมให้ขอเข้าห้อง" };
     const existing = await db.classroomJoinRequest.findUnique({ where: { classId_userId: { classId, userId } } });
     if (existing?.status === "PENDING") return { error: "มีคำขอรอครูยืนยันอยู่แล้ว" };

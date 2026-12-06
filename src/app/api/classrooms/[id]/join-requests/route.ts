@@ -51,7 +51,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
                 const alreadyLinked = await tx.student.findFirst({ where: { classId: id, userId: entry.userId }, select: { id: true } });
                 if (alreadyLinked) return false;
                 const claim = await tx.student.updateMany({
-                    where: { id: entry.studentId, classId: id, userId: null },
+                    where: { id: entry.studentId, classId: id, OR: [{ userId: null }, { userId: { isSet: false } }] },
                     data: { userId: entry.userId },
                 });
                 if (claim.count !== 1) return false;

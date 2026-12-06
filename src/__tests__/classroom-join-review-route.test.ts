@@ -54,7 +54,7 @@ describe("teacher classroom join review", () => {
     it("links only a currently unlinked roster record", async () => {
         const { POST } = await import("@/app/api/classrooms/[id]/join-requests/route");
         expect((await POST(request(), context)).status).toBe(200);
-        expect(mockStudentUpdateMany).toHaveBeenCalledWith({ where: { id: studentId, classId, userId: null }, data: { userId: "learner-a" } });
+        expect(mockStudentUpdateMany).toHaveBeenCalledWith({ where: { id: studentId, classId, OR: [{ userId: null }, { userId: { isSet: false } }] }, data: { userId: "learner-a" } });
         expect(mockRequestUpdateMany).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ status: "APPROVED" }) }));
     });
 

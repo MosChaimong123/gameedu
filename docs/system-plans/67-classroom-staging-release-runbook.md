@@ -1,6 +1,6 @@
 # Classroom staging release: ขอบเขตและขั้นตอนตรวจรับ
 
-สถานะ 6 ธ.ค. 2569: **เตรียมชุดเปลี่ยนแปลงในเครื่องเท่านั้น** ยังไม่ push, deploy, เปลี่ยน schema หรือเขียนข้อมูล staging/production
+สถานะ 6 ธ.ค. 2569: **เตรียมชุดเปลี่ยนแปลงในเครื่องเท่านั้น** ยังไม่ push, deploy, เปลี่ยน schema หรือเขียนข้อมูล staging/production; การปล่อย staging รอ backup ที่ยืนยันได้และ Google OAuth ที่ใช้งานได้
 
 ## 1. ขอบเขตชุด Classroom
 
@@ -21,6 +21,7 @@
 | ฐาน production | `gameedu` บน `cluster0.dimivmf.mongodb.net` ซึ่งเป็นคนละ cluster |
 | จำนวนข้อมูล staging | User 2, Classroom 4, Student 4; ยังไม่มี collection รหัส/คำขอเข้าห้อง |
 | บัญชีสำหรับ flow ใหม่ | TEACHER 2, Google account 0, Student ที่ผูก user 0 |
+| Google login บน staging | `/api/auth/providers` ตอบ 200 แต่ไม่มี Google provider; Render service ไม่มี `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` หรือชื่อ `AUTH_GOOGLE_*` |
 
 จำนวนเป็นภาพ ณ วันที่ตรวจ ไม่ใช่การรับประกันว่าไม่เปลี่ยนก่อนปล่อยรุ่น ห้ามใช้ `.env` ในเครื่องเป็น staging: ค่าที่ตรวจพบชี้ไป `localhost/gamedu` และ MongoDB ในเครื่องไม่พร้อม
 
@@ -32,6 +33,7 @@
 - [ ] เปรียบเทียบ schema และ index ปัจจุบันของ staging กับสิ่งที่จะเพิ่มด้วยการอ่านข้อมูลเท่านั้น; `prisma db push` เป็นคำสั่งเขียนจริง จึงทำได้หลัง backup และยืนยันเป้าหมายเท่านั้น การ deploy ต้องเพิ่ม unique index `classId`, `code`, `(classId,userId)` ให้สำเร็จก่อนเปิด flow ใหม่
 - [ ] ตรวจข้อมูลซ้ำและสิทธิ์บัญชีใน staging แบบนับจำนวน/รายงานที่ไม่เปิดเผยข้อมูลส่วนตัว: class, student, user link, order/name ซ้ำ และบัญชีเดิมที่ใช้รหัสรายคน
 - [ ] เตรียมครูทดสอบเจ้าของห้องและบัญชี Google นักเรียนทดสอบอย่างน้อยสองบัญชี; ให้เจ้าของบัญชีเข้าสู่ระบบ OAuth ด้วยตนเอง ไม่บันทึกรหัสผ่านหรือ token ในเอกสาร
+- [ ] ตั้ง Google OAuth สำหรับ staging ด้วย client ที่อนุญาต callback `https://teach-play-edu-line-staging.onrender.com/api/auth/callback/google`; ตรวจ `/api/auth/providers` ว่าแสดง Google แล้วจึงให้บัญชีทดสอบเข้าสู่ระบบ ห้ามคัดลอก secret จาก production โดยไม่ตรวจสิทธิ์และขอบเขตการใช้งาน
 - [ ] กำหนดผู้รับผิดชอบ เวลาเปิดทดสอบ และวิธีย้อนแอปกลับ commit ก่อนหน้าโดยไม่ลบข้อมูลใหม่
 
 เอกสารอ้างอิงวิธีสำรอง: [Atlas backup](https://www.mongodb.com/docs/atlas/backup-restore-cluster/), [mongodump](https://www.mongodb.com/docs/database-tools/mongodump/). เครื่องปัจจุบันไม่มี `mongodump`/`mongorestore`; ยังไม่ได้สำรองหรือทดสอบกู้คืนจริง
@@ -45,7 +47,7 @@
 5. ทดสอบตามข้อ 5; จด commit, เวลา, ผล, ผู้ทดสอบ และข้อผิดพลาดโดยไม่บันทึกข้อมูลส่วนตัว
 6. หากต้องถอยแอป ให้กลับไป commit ก่อนหน้าที่ใช้งานได้และปิดทางเข้า flow ใหม่; เก็บ collection ใหม่ไว้ก่อนเพื่อไม่ทำข้อมูลสูญหาย การกู้ฐานใช้เฉพาะกรณีจำเป็นและต้องตรวจผลกระทบต่อข้อมูลที่สร้างระหว่างนั้น
 
-**คำสั่งนี้ยังไม่ได้อนุญาตให้ทำข้อ 3–6 ที่เขียนข้อมูล staging, push หรือ deploy**
+**ยังไม่ทำข้อ 3–6** เพราะ backup ที่กู้คืนได้ยังไม่ได้รับการยืนยัน และ Google login ของ staging ยังไม่พร้อม การ push branch นี้จะกระตุ้น auto-deploy จึงต้องรอให้สองเงื่อนไขนี้ผ่านก่อน
 
 ## 5. ตารางตรวจรับ
 
@@ -66,4 +68,7 @@
 - ตรวจชุดที่จัดใน Git index รอบนี้: 34 ไฟล์ ไม่มีไฟล์ Admin, `git diff --cached --check` ผ่าน, `npx prisma validate` ผ่าน, focused tests 7 ไฟล์ / 27 กรณีผ่าน
 - Suite ส่วนใหญ่ผ่าน: `npm test -- --exclude src/__tests__/admin-users-page.test.ts` ได้ 278 files / 1,448 tests ก่อนการแก้ edge cases ล่าสุด; test Admin ที่แยกออกไม่ผ่านจากงาน Admin ที่ค้างใน worktree เดียวกัน จึงไม่อ้างว่า full suite ผ่าน
 - ยังไม่ได้ manual QA ด้วยบัญชีจริง, ฐาน staging หรืออุปกรณ์หลายขนาด; staging ยังเป็นโค้ดเก่าและไม่มี schema/บัญชี Google สำหรับ flow นี้
+- ตรวจ staging ซ้ำแบบอ่านอย่างเดียว: 70 collections, ข้อมูลราว 0.89 MB / 442 documents; Student 4 คนมีรหัสรายคนเดิมครบ, ไม่พบเลขที่หรือชื่อซ้ำในห้อง และไม่พบ Student ที่อ้างห้องซึ่งไม่มีอยู่; collection ใหม่ยังไม่ปรากฏ
+- ตรวจ Google login จริง: endpoint ผู้ให้บริการตอบ 200 แต่ไม่มี Google; URL สาธารณะใน Render ตรงกับ staging แต่ยังไม่มีค่า Google OAuth ระดับ service
+- ดาวน์โหลด MongoDB Database Tools 100.20.1 จากเว็บไซต์ทางการลง Temp และตรวจ `mongodump --version` ผ่าน; **ไม่ได้ทำสำเนาข้อมูล** การทำ archive ของฐาน staging ลงเครื่องถูกระบบอนุมัติอัตโนมัติปฏิเสธ เพราะไฟล์อาจมีข้อมูลผู้ใช้/นักเรียน จึงไม่ใช้วิธีอื่นอ้อมการปฏิเสธ ต้องให้เจ้าของ Atlas ยืนยัน snapshot/จุดกู้คืนที่ใช้ได้ หรืออนุมัติวิธีสำรองข้อมูลที่ระบุชัดก่อนเปลี่ยน schema
 - ห้ามทำเครื่องหมายรายการ staging ที่ยังไม่เกิดขึ้นว่าเสร็จ

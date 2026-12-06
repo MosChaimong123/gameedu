@@ -37,6 +37,12 @@ export const classroomDashboardSelect = {
             order: true,
             classId: true,
             userId: true,
+            user: {
+                select: {
+                    name: true,
+                    email: true,
+                },
+            },
             loginCode: true,
             createdAt: true,
             updatedAt: true,
@@ -126,6 +132,7 @@ export type ClassroomDashboardStudentLineLinkViewModel = {
     linked: boolean;
     linkedAt: Date | null;
     lineUserId: string | null;
+    displayName: string | null;
 };
 
 export type ClassroomDashboardStudentViewModel =

@@ -106,7 +106,6 @@ describe("dashboard classroom page", () => {
       highlightAssignmentId: "507f1f77bcf86cd799439011",
       studentLookup: null,
       manageStudentId: null,
-      historyStudentId: null,
       rewardGamePin: null,
     });
   });
@@ -127,12 +126,11 @@ describe("dashboard classroom page", () => {
       highlightAssignmentId: null,
       studentLookup: "Alice Example",
       manageStudentId: null,
-      historyStudentId: null,
       rewardGamePin: null,
     });
   });
 
-  it("keeps exact manage/history student deep links when object ids are valid", async () => {
+  it("keeps the manage student deep link and ignores the retired history deep link", async () => {
     const { normalizeClassroomPageQuery } = await import(
       "@/app/dashboard/classrooms/[id]/classroom-page-query"
     );
@@ -149,7 +147,6 @@ describe("dashboard classroom page", () => {
       highlightAssignmentId: null,
       studentLookup: null,
       manageStudentId: "507f1f77bcf86cd799439011",
-      historyStudentId: "507f1f77bcf86cd799439012",
       rewardGamePin: null,
     });
   });
@@ -170,7 +167,6 @@ describe("dashboard classroom page", () => {
       highlightAssignmentId: null,
       studentLookup: null,
       manageStudentId: null,
-      historyStudentId: null,
       rewardGamePin: "GAME-PIN-1234567890-ABCDEFGHIJKL",
     });
   });
@@ -192,7 +188,6 @@ describe("dashboard classroom page", () => {
       highlightAssignmentId: null,
       studentLookup: null,
       manageStudentId: null,
-      historyStudentId: null,
       rewardGamePin: null,
     });
   });

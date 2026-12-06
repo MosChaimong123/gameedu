@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BookOpen, CheckSquare, ClipboardCheck, Plus } from "lucide-react";
+import { BookOpen, CheckSquare, ClipboardCheck, History, Plus } from "lucide-react";
 import { PointMenu } from "./point-menu";
 import { TimerWidget } from "./toolkit/timer-widget";
 import { RandomPicker } from "./toolkit/random-picker";
@@ -54,8 +54,6 @@ interface ClassroomDashboardProps {
     initialStudentLookup?: string | null;
     /** When set, open student manager and focus this student immediately. */
     initialManageStudentId?: string | null;
-    /** When set, open history modal for this student immediately. */
-    initialHistoryStudentId?: string | null;
     /** When set from reward audit deep-links, keep game pin context for remediation audit logs. */
     initialRewardGamePin?: string | null;
     workspace?: "default" | "work" | "attendance" | "behavior";
@@ -70,7 +68,6 @@ export function ClassroomDashboard({
     highlightAssignmentId = null,
     initialStudentLookup = null,
     initialManageStudentId = null,
-    initialHistoryStudentId = null,
     initialRewardGamePin = null,
     workspace = "default",
     assignmentTypeFilter = "all",
@@ -93,7 +90,6 @@ export function ClassroomDashboard({
         applyUpdatedStudentPoints,
         updateAssignments,
         updateStudents,
-        appendStudents,
         updateSkills,
     } = useClassroomDashboardState(initialClassroom);
     const {
@@ -188,9 +184,7 @@ export function ClassroomDashboard({
         } else if (workspace === "behavior") {
             setSelectedStudent(student);
             setMenuOpen(true);
-        } else {
-            setHistoryStudentId(student.id);
-        }
+        } else setSelectedStudent(student);
     };
 
     const handleSaveAttendance = async () => {
@@ -246,7 +240,6 @@ export function ClassroomDashboard({
         })
         : [];
     const studentLookupMatchedIds = new Set(studentLookupMatches.map((student) => student.id));
-    const singleStudentLookupMatch = studentLookupMatches.length === 1 ? studentLookupMatches[0] : null;
     const legacyAssignmentCount = classroom.assignments.filter((assignment) => {
         const type = dbAssignmentTypeToFormType(assignment.type);
         return type === "quiz" || type === "worksheet";
@@ -274,11 +267,6 @@ export function ClassroomDashboard({
         if (!initialManageStudentId) return;
         setShowStudentManager(true);
     }, [initialManageStudentId, setShowStudentManager]);
-
-    useEffect(() => {
-        if (!initialHistoryStudentId) return;
-        setHistoryStudentId(initialHistoryStudentId);
-    }, [initialHistoryStudentId, setHistoryStudentId]);
 
     useEffect(() => {
         setActiveHighlightAssignmentId(highlightAssignmentId);
@@ -318,7 +306,6 @@ export function ClassroomDashboard({
                     onOpenTimer={() => setShowTimer(true)}
                     onOpenRandomPicker={() => setShowRandomPicker(true)}
                     onOpenGroupMaker={() => setShowGroupMaker(true)}
-                    onStudentsAdded={appendStudents as never}
                     onOpenStudentManager={() => setShowStudentManager(true)}
                     onClassroomUpdated={async () => { replaceClassroomSnapshot(await fetchClassroomDashboard(classroom.id)); }}
                     showStudentActions={workspace !== "default"}
@@ -330,11 +317,22 @@ export function ClassroomDashboard({
                     <div>
                         <h2 className="text-lg font-black text-slate-950">{t("classroomBehaviorWorkspaceTitle")}</h2>
                         <p className="mt-1 text-sm text-slate-600">{t("classroomBehaviorWorkspaceDesc")}</p>
+                        <p className="mt-1 text-xs font-semibold text-indigo-700">
+                            {selectedStudent
+                                ? `${t("classroomStudentSelectedLabel")}: ${selectedStudent.name}`
+                                : t("classroomBehaviorHistorySelectStudentHint")}
+                        </p>
                     </div>
-                    <Button type="button" variant="outline" className="min-h-11" onClick={() => setIsSelectMultiple(true)}>
-                        <CheckSquare className="mr-2 h-4 w-4" />
-                        {t("selectMultipleStudents")}
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                        <Button type="button" variant="outline" className="min-h-11" disabled={!selectedStudent} onClick={() => selectedStudent && setHistoryStudentId(selectedStudent.id)}>
+                            <History className="mr-2 h-4 w-4" />
+                            {t("tooltipOpenBehaviorHistory")}
+                        </Button>
+                        <Button type="button" variant="outline" className="min-h-11" onClick={() => setIsSelectMultiple(true)}>
+                            <CheckSquare className="mr-2 h-4 w-4" />
+                            {t("selectMultipleStudents")}
+                        </Button>
+                    </div>
                 </div>
             )}
 
@@ -443,17 +441,6 @@ export function ClassroomDashboard({
                             >
                                 {t("classroomStudentLookupManage")}
                             </Button>
-                            {singleStudentLookupMatch ? (
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    className="border-sky-200 bg-white text-sky-800 hover:bg-sky-100"
-                                    onClick={() => setHistoryStudentId(singleStudentLookupMatch.id)}
-                                >
-                                    {t("classroomStudentLookupHistory")}
-                                </Button>
-                            ) : null}
                         </div>
                     </div>
                 </div>
@@ -470,10 +457,7 @@ export function ClassroomDashboard({
                     onlineStudentIds={onlineStudentIds}
                     isSelectMultiple={isSelectMultiple}
                     selectedStudentIds={selectedStudentIds}
-                    onStudentClick={handleStudentClick}
-                    onHistoryStudent={setHistoryStudentId}
                     onManageRoster={() => { setManageStudentId(null); setShowStudentManager(true); }}
-                    onStudentsAdded={appendStudents as never}
                     onReviewed={async () => { replaceClassroomSnapshot(await fetchClassroomDashboard(classroom.id)); }}
                 />
             ) : (
@@ -502,9 +486,8 @@ export function ClassroomDashboard({
                     isAttendanceMode={isAttendanceMode}
                     isSelectMultiple={isSelectMultiple}
                     selectedStudentIds={selectedStudentIds}
-                    onStudentClick={handleStudentClick as never}
+                    onStudentClick={workspace === "behavior" ? handleStudentClick as never : undefined}
                     onAttendanceChange={setStudentAttendance}
-                    onHistoryStudent={setHistoryStudentId}
                     highlightAssignmentId={activeHighlightAssignmentId}
                     viewMode={workspace === "attendance" || workspace === "behavior" ? workspace : "full"}
                     assignmentEmptyMessage={

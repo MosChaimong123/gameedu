@@ -15,7 +15,6 @@ interface ClassroomDashboardContentProps {
     selectedStudentIds: string[];
     highlightAssignmentId?: string | null;
     onStudentClick: (student: ClassroomDashboardViewModel["students"][number]) => void;
-    onHistoryStudent: (studentId: string) => void;
 }
 
 export function ClassroomDashboardContent({
@@ -27,7 +26,6 @@ export function ClassroomDashboardContent({
     selectedStudentIds,
     highlightAssignmentId,
     onStudentClick,
-    onHistoryStudent,
 }: ClassroomDashboardContentProps) {
     return (
         <div className="min-h-0 w-full flex-1 animate-in slide-in-from-bottom-2">
@@ -44,7 +42,6 @@ export function ClassroomDashboardContent({
                 isSelectMultiple={isSelectMultiple}
                 selectedStudentIds={selectedStudentIds}
                 onStudentClick={(student) => onStudentClick(student as never)}
-                onHistoryStudent={onHistoryStudent}
                 highlightAssignmentId={highlightAssignmentId}
             />
         </div>

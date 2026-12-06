@@ -15,7 +15,6 @@ import { StudentManagerDialog } from "./student-manager-dialog";
 import { TimerWidget } from "./toolkit/timer-widget";
 import { RandomPicker } from "./toolkit/random-picker";
 import { GroupMaker } from "./toolkit/group-maker";
-import { StudentHistoryModal } from "./student-history-modal";
 import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashboard/classroom-dashboard.types";
 import type { DashboardTranslateFn } from "./classroom-dashboard.types";
 
@@ -37,8 +36,6 @@ interface ClassroomDashboardOverlaysProps {
     setShowRandomPicker: (open: boolean) => void;
     showGroupMaker: boolean;
     setShowGroupMaker: (open: boolean) => void;
-    historyStudentId: string | null;
-    setHistoryStudentId: (studentId: string | null) => void;
     selectedStudentName: string;
     onSelectSkill: (skillId: string, weight: number) => void;
     onSkillsChanged: (skills: ClassroomDashboardViewModel["skills"]) => void;
@@ -66,8 +63,6 @@ export function ClassroomDashboardOverlays({
     setShowRandomPicker,
     showGroupMaker,
     setShowGroupMaker,
-    historyStudentId,
-    setHistoryStudentId,
     selectedStudentName,
     onSelectSkill,
     onSkillsChanged,
@@ -153,14 +148,6 @@ export function ClassroomDashboardOverlays({
                     onClose={() => setShowGroupMaker(false)}
                 />
             )}
-
-            <StudentHistoryModal
-                classId={classroom.id}
-                studentId={historyStudentId}
-                open={!!historyStudentId}
-                onOpenChange={(open) => !open && setHistoryStudentId(null)}
-                theme={classroom.theme || ""}
-            />
 
         </>
     );

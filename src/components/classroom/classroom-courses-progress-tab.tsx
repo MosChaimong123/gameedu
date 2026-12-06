@@ -661,11 +661,6 @@ export function ClassroomCoursesProgressTab({ classId, studentCount }: Classroom
                                                                 ) : (
                                                                     <span className="text-xs font-bold text-slate-400">ปกติ</span>
                                                                 )}
-                                                                <Link href={`/dashboard/classrooms/${classId}?tab=students&historyStudentId=${student.studentId}`}>
-                                                                    <Button size="sm" variant="outline" className="rounded-xl font-bold">
-                                                                        เปิดประวัติ
-                                                                    </Button>
-                                                                </Link>
                                                             </div>
                                                         </td>
                                                     </tr>
@@ -817,11 +812,6 @@ export function ClassroomCoursesProgressTab({ classId, studentCount }: Classroom
                                                                                         <Badge className={student.intervention === "NONE" ? "bg-slate-100 text-slate-700 hover:bg-slate-100" : "bg-amber-100 text-amber-700 hover:bg-amber-100"}>
                                                                                             {getInterventionLabel(student.intervention)}
                                                                                         </Badge>
-                                                                                        <Link href={`/dashboard/classrooms/${classId}?tab=students&historyStudentId=${student.studentId}`}>
-                                                                                            <Button size="sm" variant="outline" className="rounded-xl font-bold">
-                                                                                                เปิดประวัติ
-                                                                                            </Button>
-                                                                                        </Link>
                                                                                     </div>
                                                                                     {student.latestAttempt ? (
                                                                                         <p className="mt-1 text-xs font-bold text-slate-400">

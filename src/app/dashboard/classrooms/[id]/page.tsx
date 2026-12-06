@@ -27,7 +27,6 @@ interface ClassroomPageProps {
         highlightAssignmentId?: string;
         studentLookup?: string;
         manageStudentId?: string;
-        historyStudentId?: string;
         rewardGamePin?: string;
     }>;
 }
@@ -43,7 +42,6 @@ export default async function ClassroomPage(props: ClassroomPageProps) {
         highlightAssignmentId,
         studentLookup,
         manageStudentId,
-        historyStudentId,
         rewardGamePin,
     } = normalizeClassroomPageQuery(searchParams);
     const coursesEnabled = isCoursesUiEnabled();
@@ -68,7 +66,7 @@ export default async function ClassroomPage(props: ClassroomPageProps) {
         <div className="flex min-h-[calc(100dvh-6rem)] flex-col">
             <ClassroomPageBackLink className="mb-3 shrink-0 self-start" />
             <ClassroomPageTabs
-                key={`${params.id}-${requestedTab}-${workSection}-${attendanceSection}-${classFocus ?? ""}-${highlightAssignmentId ?? ""}-${studentLookup ?? ""}-${manageStudentId ?? ""}-${historyStudentId ?? ""}-${rewardGamePin ?? ""}`}
+                key={`${params.id}-${requestedTab}-${workSection}-${attendanceSection}-${classFocus ?? ""}-${highlightAssignmentId ?? ""}-${studentLookup ?? ""}-${manageStudentId ?? ""}-${rewardGamePin ?? ""}`}
                 defaultValue={requestedTab}
                 className="flex w-full flex-1 flex-col"
             >
@@ -79,6 +77,7 @@ export default async function ClassroomPage(props: ClassroomPageProps) {
                 <TabsContent value="overview" className="mt-0 flex-1 overflow-y-auto">
                     <ClassroomOverview
                         classroom={classroom}
+                        googleSheetsEnabled={isGoogleSheetsGradebookEnabledForClass(classroom.id)}
                     />
                 </TabsContent>
 
@@ -87,7 +86,6 @@ export default async function ClassroomPage(props: ClassroomPageProps) {
                         classroom={classroom}
                         initialStudentLookup={studentLookup}
                         initialManageStudentId={manageStudentId}
-                        initialHistoryStudentId={historyStudentId}
                         initialRewardGamePin={rewardGamePin}
                     />
                 </TabsContent>

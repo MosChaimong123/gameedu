@@ -6,6 +6,7 @@ import { isAppRole, type AppRole } from "@/lib/roles";
 import { getRequestLanguage } from "@/lib/request-language";
 import {
     buildAdminUsersWhere,
+    buildAdminUsersListHref,
     clampAdminUsersPage,
     parseAdminUsersSearchParams,
 } from "@/lib/admin-users-pagination";
@@ -23,22 +24,22 @@ export default async function UserManagementPage({ searchParams }: UserManagemen
     }
     const language = await getRequestLanguage();
 
-    const listParams = parseAdminUsersSearchParams(await searchParams);
-    const where = buildAdminUsersWhere(listParams.q, listParams.role, listParams.verification);
+    const rawSearchParams = await searchParams;
+    const listParams = parseAdminUsersSearchParams(rawSearchParams);
+    if (rawSearchParams.verification !== undefined) {
+        redirect(buildAdminUsersListHref("/admin/users", listParams));
+    }
+    const where = buildAdminUsersWhere(listParams.q, listParams.role);
     const total = await db.user.count({ where });
     const page = clampAdminUsersPage(listParams.page, total, listParams.pageSize);
     const skip = (page - 1) * listParams.pageSize;
 
-    const [roleCounts, verificationCounts, users] = await Promise.all([
+    const [roleCounts, users] = await Promise.all([
         Promise.all([
             db.user.count({ where: { role: "ADMIN" } }),
             db.user.count({ where: { role: "TEACHER" } }),
             db.user.count({ where: { role: "STUDENT" } }),
             db.user.count({ where: { role: "USER" } }),
-        ]),
-        Promise.all([
-            db.user.count({ where: { emailVerified: { not: null } } }),
-            db.user.count({ where: { emailVerified: null } }),
         ]),
         db.user.findMany({
             where,
@@ -54,14 +55,7 @@ export default async function UserManagementPage({ searchParams }: UserManagemen
                 plan: true,
                 planStatus: true,
                 planExpiry: true,
-                emailVerified: true,
                 password: true,
-                _count: {
-                    select: {
-                        classrooms: true,
-                        studentProfiles: true,
-                    },
-                },
             },
         }),
     ]);
@@ -84,14 +78,11 @@ export default async function UserManagementPage({ searchParams }: UserManagemen
                     pageSize={listParams.pageSize}
                     query={listParams.q}
                     roleFilter={listParams.role}
-                    verificationFilter={listParams.verification}
                     counts={{
                         admins: roleCounts[0],
                         teachers: roleCounts[1],
                         students: roleCounts[2],
                         users: roleCounts[3],
-                        verified: verificationCounts[0],
-                        unverified: verificationCounts[1],
                     }}
                 />
             </div>

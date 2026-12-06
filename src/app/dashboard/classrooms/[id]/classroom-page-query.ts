@@ -8,7 +8,6 @@ export type ClassroomPageQuery = {
     highlightAssignmentId: string | null;
     studentLookup: string | null;
     manageStudentId: string | null;
-    historyStudentId: string | null;
     rewardGamePin: string | null;
 };
 
@@ -20,7 +19,6 @@ export function normalizeClassroomPageQuery(searchParams?: {
     highlightAssignmentId?: string;
     studentLookup?: string;
     manageStudentId?: string;
-    historyStudentId?: string;
     rewardGamePin?: string;
 }): ClassroomPageQuery {
     const focusParam = searchParams?.focus;
@@ -32,8 +30,6 @@ export function normalizeClassroomPageQuery(searchParams?: {
     const studentLookup = rawStudentLookup ? rawStudentLookup.slice(0, 80) : null;
     const rawManageStudentId = searchParams?.manageStudentId?.trim();
     const manageStudentId = rawManageStudentId && OBJECT_ID_RE.test(rawManageStudentId) ? rawManageStudentId : null;
-    const rawHistoryStudentId = searchParams?.historyStudentId?.trim();
-    const historyStudentId = rawHistoryStudentId && OBJECT_ID_RE.test(rawHistoryStudentId) ? rawHistoryStudentId : null;
     const rawRewardGamePin = searchParams?.rewardGamePin?.trim();
     const rewardGamePin = rawRewardGamePin ? rawRewardGamePin.slice(0, 32) : null;
 
@@ -59,9 +55,9 @@ export function normalizeClassroomPageQuery(searchParams?: {
         workSection = tabParam;
     }
 
-    // Specific deep-link intent wins over a generic tab so links from reports,
-    // LINE and student history continue to open the relevant workspace.
-    if (studentLookup || manageStudentId || historyStudentId || rewardGamePin) {
+    // Specific deep-link intent wins over a generic tab so report and roster links
+    // continue to open the relevant workspace.
+    if (studentLookup || manageStudentId || rewardGamePin) {
         defaultTab = "students";
     }
     if (classFocus === "assignments" || highlightAssignmentId) {
@@ -77,7 +73,6 @@ export function normalizeClassroomPageQuery(searchParams?: {
         highlightAssignmentId,
         studentLookup,
         manageStudentId,
-        historyStudentId,
         rewardGamePin,
     };
 }

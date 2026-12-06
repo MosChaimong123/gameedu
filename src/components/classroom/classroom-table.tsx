@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/components/ui/use-toast";
 import { useLanguage } from "@/components/providers/language-provider";
-import { AlertCircle, AlertTriangle, Check, CheckCircle2, History, Loader2, RotateCcw } from "lucide-react";
+import { AlertCircle, AlertTriangle, Check, CheckCircle2, Loader2, RotateCcw } from "lucide-react";
 import {
     ATTENDANCE_STATUSES,
     attendanceBadgeClass,
@@ -102,7 +102,6 @@ interface ClassroomTableProps {
     selectedStudentIds?: string[];
     onStudentClick?: (student: StudentWithSubmissions) => void;
     onAttendanceChange?: (studentId: string, status: AttendanceStatus) => void;
-    onHistoryStudent?: (studentId: string) => void;
     /** Scroll to and briefly highlight this assignment (desktop column or mobile card block). */
     highlightAssignmentId?: string | null;
     viewMode?: "full" | "attendance" | "behavior";
@@ -118,7 +117,6 @@ export function ClassroomTable({
     selectedStudentIds = [],
     onStudentClick,
     onAttendanceChange,
-    onHistoryStudent,
     highlightAssignmentId = null,
     viewMode = "full",
     assignmentEmptyMessage,
@@ -729,9 +727,9 @@ export function ClassroomTable({
                             )}
                         >
                             <div
-                                role="button"
-                                tabIndex={0}
-                                aria-pressed={isSelectMultiple ? selectedStudentIds.includes(student.id) : undefined}
+                                role={onStudentClick ? "button" : undefined}
+                                tabIndex={onStudentClick ? 0 : undefined}
+                                aria-pressed={onStudentClick && isSelectMultiple ? selectedStudentIds.includes(student.id) : undefined}
                                 onClick={() => onStudentClick?.(student)}
                                 onKeyDown={(event) => {
                                     if (event.key === "Enter" || event.key === " ") {
@@ -739,7 +737,7 @@ export function ClassroomTable({
                                         onStudentClick?.(student);
                                     }
                                 }}
-                                className="flex cursor-pointer items-start gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                className={cn("flex items-start gap-3 rounded-xl", onStudentClick && "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500")}
                             >
                                 <div className="flex min-w-0 flex-1 items-center gap-2">
                                     <div className={cn(
@@ -768,22 +766,6 @@ export function ClassroomTable({
                                             </span>
                                         )}
                                     </div>
-                                    {onHistoryStudent ? (
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon"
-                                            className="h-11 w-11 shrink-0 rounded-full text-slate-500"
-                                            title={t("classroomStudentLookupHistory")}
-                                            aria-label={t("classroomStudentLookupHistory")}
-                                            onClick={(event) => {
-                                                event.stopPropagation();
-                                                onHistoryStudent(student.id);
-                                            }}
-                                        >
-                                            <History className="h-4 w-4" />
-                                        </Button>
-                                    ) : null}
                                 </div>
                             </div>
 
@@ -1125,14 +1107,14 @@ export function ClassroomTable({
                                 className="group hover:bg-slate-50/50 data-[state=selected]:bg-indigo-50/70"
                             >
                                 <TableCell 
-                                    className={cn(
+                                        className={cn(
                                         "sticky left-0 z-20 w-[220px] min-w-[220px] border-r bg-white transition-colors shadow-[8px_0_12px_-12px_rgba(15,23,42,0.45)] group-hover:bg-slate-50",
-                                        "cursor-pointer hover:bg-indigo-50 active:bg-indigo-100",
+                                        onStudentClick && "cursor-pointer hover:bg-indigo-50 active:bg-indigo-100",
                                         selectedStudentIds.includes(student.id) && "bg-indigo-50"
                                     )}
-                                    role="button"
-                                    tabIndex={0}
-                                    aria-pressed={isSelectMultiple ? selectedStudentIds.includes(student.id) : undefined}
+                                    role={onStudentClick ? "button" : undefined}
+                                    tabIndex={onStudentClick ? 0 : undefined}
+                                    aria-pressed={onStudentClick && isSelectMultiple ? selectedStudentIds.includes(student.id) : undefined}
                                     onClick={() => onStudentClick?.(student)}
                                     onKeyDown={(event) => {
                                         if (event.key === "Enter" || event.key === " ") {
@@ -1173,22 +1155,6 @@ export function ClassroomTable({
                                                 <span className="text-[10px] text-slate-400 italic truncate font-medium">({student.nickname})</span>
                                             )}
                                         </div>
-                                        {onHistoryStudent ? (
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon"
-                                                className="ml-auto h-9 w-9 shrink-0 rounded-full text-slate-400 hover:text-indigo-700"
-                                                title={t("classroomStudentLookupHistory")}
-                                                aria-label={t("classroomStudentLookupHistory")}
-                                                onClick={(event) => {
-                                                    event.stopPropagation();
-                                                    onHistoryStudent(student.id);
-                                                }}
-                                            >
-                                                <History className="h-4 w-4" />
-                                            </Button>
-                                        ) : null}
                                     </div>
                                 </TableCell>
                                 {viewMode !== "attendance" && <TableCell className="text-center font-bold text-emerald-600 border-r bg-emerald-50/30">

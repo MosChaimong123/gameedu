@@ -13,28 +13,29 @@ describe("admin-users-pagination", () => {
       page: 1,
       pageSize: ADMIN_USERS_PAGE_SIZE_DEFAULT,
       role: "ALL",
-      verification: "ALL",
     });
   });
 
-  it("parses query, page, page size, and filters", () => {
-    expect(parseAdminUsersSearchParams({ q: " anna ", page: "3", pageSize: "50", role: "teacher", verification: "verified" })).toEqual({
+  it("parses query, page, page size, and role", () => {
+    expect(parseAdminUsersSearchParams({ q: " anna ", page: "3", pageSize: "50", role: "teacher", verification: "VERIFIED" })).toEqual({
       q: "anna",
       page: 3,
       pageSize: 50,
       role: "TEACHER",
-      verification: "VERIFIED",
     });
   });
 
   it("falls back for invalid page size and page", () => {
-    expect(parseAdminUsersSearchParams({ page: "-1", pageSize: "999", role: "oops", verification: "nope" })).toEqual({
+    expect(parseAdminUsersSearchParams({ page: "-1", pageSize: "999", role: "oops" })).toEqual({
       q: "",
       page: 1,
       pageSize: ADMIN_USERS_PAGE_SIZE_DEFAULT,
       role: "ALL",
-      verification: "ALL",
     });
+  });
+
+  it("limits a URL search term to the bulk-selection contract", () => {
+    expect(parseAdminUsersSearchParams({ q: "x".repeat(201) }).q).toHaveLength(200);
   });
 
   it("clamps page to total pages", () => {
@@ -49,10 +50,9 @@ describe("admin-users-pagination", () => {
         page: 2,
         pageSize: 50,
         role: "TEACHER",
-        verification: "VERIFIED",
       })
     ).toBe(
-      "/admin/users?q=test&page=2&pageSize=50&role=TEACHER&verification=VERIFIED"
+      "/admin/users?q=test&page=2&pageSize=50&role=TEACHER"
     );
     expect(buildAdminUsersListHref("/admin/users", {})).toBe("/admin/users");
   });

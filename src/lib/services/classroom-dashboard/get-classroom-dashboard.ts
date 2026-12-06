@@ -41,8 +41,16 @@ export async function getClassroomDashboard(
         },
     });
 
+    const legacyLineBindings = await deps.db.lineStudentBinding.findMany({
+        where: { classroomId },
+        select: { studentId: true, lineDisplayName: true },
+    });
+
     const linkByStudentId = new Map(
         links.map((link) => [link.studentId, link] as const)
+    );
+    const lineNameByStudentId = new Map(
+        legacyLineBindings.map((binding) => [binding.studentId, binding.lineDisplayName] as const)
     );
 
     return {
@@ -54,6 +62,7 @@ export async function getClassroomDashboard(
                     linked: linkByStudentId.has(student.id),
                     linkedAt: linkByStudentId.get(student.id)?.createdAt ?? null,
                     lineUserId: linkByStudentId.get(student.id)?.lineUserId ?? null,
+                    displayName: lineNameByStudentId.get(student.id)?.trim() || null,
                 },
             })
         ),

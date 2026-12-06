@@ -1,0 +1,69 @@
+# Classroom staging release: ขอบเขตและขั้นตอนตรวจรับ
+
+สถานะ 6 ธ.ค. 2569: **เตรียมชุดเปลี่ยนแปลงในเครื่องเท่านั้น** ยังไม่ push, deploy, เปลี่ยน schema หรือเขียนข้อมูล staging/production
+
+## 1. ขอบเขตชุด Classroom
+
+- หน้าและองค์ประกอบของห้องเรียน: เมนูจัดการห้อง, รายชื่อนักเรียน, คำขอเข้าห้อง, LINE ระดับห้อง, เช็กชื่อ, ตารางงาน/คะแนน และรูปแบบวันที่
+- ทางเข้าเรียนของนักเรียน: รหัสร่วม 8 ตัว, เลือกรายชื่อที่ครูสร้างไว้, ส่งคำขอ, ครูอนุมัติ/ปฏิเสธ, ยกเลิกคำขอหรือยกเลิกการผูกบัญชี
+- Prisma เพิ่ม `ClassroomJoinCode` และ `ClassroomJoinRequest` พร้อม unique/index; ไม่ลบ model หรือ field เดิม
+- คงรหัสเข้าเรียนรายคนและข้อมูลนักเรียนเดิมระหว่างเปลี่ยนผ่าน
+- รวมเฉพาะไฟล์ `prisma/schema.prisma`, `docs/system-plans/66-*`, `src/__tests__/classroom-*`, `src/__tests__/student-home-page.test.ts`, `src/app/api/classrooms/[id]/{join-code,join-requests,students/[studentId]/link}`, `src/app/dashboard/classrooms/[id]/{settings,line}`, `src/app/student/{classroom-join-actions.ts,home}`, `src/components/{classroom,student/join-class-dialog.tsx}`, `src/lib/classroom-join-code*.ts` ที่เปลี่ยนสำหรับงานนี้
+- **ไม่รวม** `src/app/admin/users/*`, `src/lib/admin-users-pagination.ts`, tests ของ Admin และ `docs/system-plans/65-admin-accounts-simplify-plan.md`
+
+## 2. สภาพ staging ที่ยืนยันแบบอ่านอย่างเดียว
+
+| รายการ | ที่ตรวจพบ |
+|---|---|
+| เว็บ staging | `https://teach-play-edu-line-staging.onrender.com` |
+| โค้ดที่ live | `644ea50`; deploy ของ `f8a2717` ถูกยกเลิก |
+| ฐาน staging | `gamedu_staging` บน `cluster0.eczujub.mongodb.net` |
+| ฐาน production | `gameedu` บน `cluster0.dimivmf.mongodb.net` ซึ่งเป็นคนละ cluster |
+| จำนวนข้อมูล staging | User 2, Classroom 4, Student 4; ยังไม่มี collection รหัส/คำขอเข้าห้อง |
+| บัญชีสำหรับ flow ใหม่ | TEACHER 2, Google account 0, Student ที่ผูก user 0 |
+
+จำนวนเป็นภาพ ณ วันที่ตรวจ ไม่ใช่การรับประกันว่าไม่เปลี่ยนก่อนปล่อยรุ่น ห้ามใช้ `.env` ในเครื่องเป็น staging: ค่าที่ตรวจพบชี้ไป `localhost/gamedu` และ MongoDB ในเครื่องไม่พร้อม
+
+## 3. เงื่อนไขก่อนเปลี่ยน staging
+
+- [ ] ยืนยัน staging URL, branch, service ID, ชื่อฐาน และ cluster อีกครั้งก่อนทุกคำสั่งเขียน; หยุดทันทีหากเป้าหมายเป็น production หรือค่าไม่ตรงตาราง
+- [ ] ยืนยันชนิด cluster และสถานะ snapshot ของ Atlas; บันทึกเวลาและจุดกู้คืนที่ใช้ได้จริง
+- [ ] ถ้าไม่มี snapshot ที่กู้คืนได้ ใช้ MongoDB Database Tools ในเครื่องที่ควบคุมสิทธิ์เพื่อสำรอง **เฉพาะ** `gamedu_staging` เป็น archive ที่เข้ารหัส/จำกัดการเข้าถึง และทดลอง restore ไปฐานแยกก่อนเปลี่ยน schema; ไม่เก็บไฟล์ข้อมูลนักเรียนใน repo
+- [ ] เปรียบเทียบ schema และ index ปัจจุบันของ staging กับสิ่งที่จะเพิ่มด้วยการอ่านข้อมูลเท่านั้น; `prisma db push` เป็นคำสั่งเขียนจริง จึงทำได้หลัง backup และยืนยันเป้าหมายเท่านั้น การ deploy ต้องเพิ่ม unique index `classId`, `code`, `(classId,userId)` ให้สำเร็จก่อนเปิด flow ใหม่
+- [ ] ตรวจข้อมูลซ้ำและสิทธิ์บัญชีใน staging แบบนับจำนวน/รายงานที่ไม่เปิดเผยข้อมูลส่วนตัว: class, student, user link, order/name ซ้ำ และบัญชีเดิมที่ใช้รหัสรายคน
+- [ ] เตรียมครูทดสอบเจ้าของห้องและบัญชี Google นักเรียนทดสอบอย่างน้อยสองบัญชี; ให้เจ้าของบัญชีเข้าสู่ระบบ OAuth ด้วยตนเอง ไม่บันทึกรหัสผ่านหรือ token ในเอกสาร
+- [ ] กำหนดผู้รับผิดชอบ เวลาเปิดทดสอบ และวิธีย้อนแอปกลับ commit ก่อนหน้าโดยไม่ลบข้อมูลใหม่
+
+เอกสารอ้างอิงวิธีสำรอง: [Atlas backup](https://www.mongodb.com/docs/atlas/backup-restore-cluster/), [mongodump](https://www.mongodb.com/docs/database-tools/mongodump/). เครื่องปัจจุบันไม่มี `mongodump`/`mongorestore`; ยังไม่ได้สำรองหรือทดสอบกู้คืนจริง
+
+## 4. ขั้นตอนปล่อย staging เมื่อได้รับคำสั่งแยกต่างหาก
+
+1. ตรวจว่าชุด Git มีเฉพาะไฟล์ Classroom ในข้อ 1, รัน focused checks และ build บน commit เดียวกับที่จะปล่อย
+2. ทำ preflight และ backup ตามข้อ 3; ตรวจว่าจุดกู้คืนใช้ได้
+3. เพิ่ม schema/index เฉพาะ staging หลังยืนยันเป้าหมาย แล้วตรวจ collection/index ที่เกิดขึ้น; ห้ามใช้คำสั่งลบ/รีเซ็ตฐาน
+4. Deploy แอปชุด Classroom ไป staging แล้วตรวจ readiness, logs, route และหน้าเว็บจริง
+5. ทดสอบตามข้อ 5; จด commit, เวลา, ผล, ผู้ทดสอบ และข้อผิดพลาดโดยไม่บันทึกข้อมูลส่วนตัว
+6. หากต้องถอยแอป ให้กลับไป commit ก่อนหน้าที่ใช้งานได้และปิดทางเข้า flow ใหม่; เก็บ collection ใหม่ไว้ก่อนเพื่อไม่ทำข้อมูลสูญหาย การกู้ฐานใช้เฉพาะกรณีจำเป็นและต้องตรวจผลกระทบต่อข้อมูลที่สร้างระหว่างนั้น
+
+**คำสั่งนี้ยังไม่ได้อนุญาตให้ทำข้อ 3–6 ที่เขียนข้อมูล staging, push หรือ deploy**
+
+## 5. ตารางตรวจรับ
+
+- [ ] ครูเจ้าของห้องสร้าง/ดู/หมุน/ปิดรหัส; ครูคนอื่นและนักเรียนเรียก API นี้ไม่ได้
+- [ ] นักเรียน Google กรอกรหัสผิด/ถูก, รหัสปิดหรือหมุนแล้ว; ไม่มีข้อมูลห้องอื่นรั่วผ่านคำตอบ
+- [ ] นักเรียนเลือกชื่อที่ครูเตรียมไว้ ส่งคำขอซ้ำ/พร้อมกัน; ก่อนอนุมัติยังเข้าเรียนไม่ได้
+- [ ] ครูอนุมัติ/ปฏิเสธ; ทดสอบชื่อซ้ำ, บัญชีที่ผูกแล้ว, คนสองคนเลือกชื่อเดียวกัน, การยกเลิกและการขอใหม่
+- [ ] นักเรียนที่อนุมัติแล้วกลับเข้าห้องโดยไม่กรอกรหัสซ้ำ; รหัสรายคนเดิมยังใช้งานได้
+- [ ] รายชื่อแสดงสถานะ Google และ LINE แยกกัน; LINE ระดับห้องทำงานตามสิทธิ์และไม่เปิด secret บนจอ
+- [ ] เช็กชื่อวันใหม่แสดง 6 ตัวเลือก ค่าเริ่มต้นมาเรียนแต่ยังไม่บันทึก; วันเก่าโหลดค่าจริง บันทึกหลายคนแล้วดูรายวัน/CSV ได้
+- [ ] วันที่ไทย/อังกฤษและช่วงข้ามปีถูกต้อง; ตารางงาน/คะแนนไม่มีคอลัมน์ว่างท้าย และเปิดประวัติรายคนได้
+- [ ] ตรวจหน้าจอมือถือ แท็บเล็ต คอม, ปุ่มอย่างน้อย 44px ตามแผน, คีย์บอร์ด, focus และข้อความแจ้งผิดพลาด
+- [ ] ตรวจ deep link settings เดิมว่ากลับหน้าห้องได้ และตรวจเมนูจัดการห้อง/LINE โดยไม่เปิด dialog ซ้อน
+
+## 6. ผลตรวจในเครื่องและข้อจำกัด
+
+- ผ่านก่อนจัดชุด: `npm run check:auth`, `npm run check:identity-security`, `npm run check:classroom-core` (124 tests), `npm run check:student-dashboard` (22 tests), focused join tests 21 กรณี, TypeScript, targeted lint, `git diff --check` และ `npm run build` (รอบ build ที่ได้สิทธิ์เขียน `.next`)
+- ตรวจชุดที่จัดใน Git index รอบนี้: 34 ไฟล์ ไม่มีไฟล์ Admin, `git diff --cached --check` ผ่าน, `npx prisma validate` ผ่าน, focused tests 7 ไฟล์ / 27 กรณีผ่าน
+- Suite ส่วนใหญ่ผ่าน: `npm test -- --exclude src/__tests__/admin-users-page.test.ts` ได้ 278 files / 1,448 tests ก่อนการแก้ edge cases ล่าสุด; test Admin ที่แยกออกไม่ผ่านจากงาน Admin ที่ค้างใน worktree เดียวกัน จึงไม่อ้างว่า full suite ผ่าน
+- ยังไม่ได้ manual QA ด้วยบัญชีจริง, ฐาน staging หรืออุปกรณ์หลายขนาด; staging ยังเป็นโค้ดเก่าและไม่มี schema/บัญชี Google สำหรับ flow นี้
+- ห้ามทำเครื่องหมายรายการ staging ที่ยังไม่เกิดขึ้นว่าเสร็จ

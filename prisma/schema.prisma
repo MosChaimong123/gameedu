@@ -31,6 +31,7 @@ model User {
   authChallenges AuthChallenge[]
   classrooms    Classroom[]
   studentProfiles Student[]
+  classroomJoinRequests ClassroomJoinRequest[]
   gameHistories GameHistory[]
   
   username      String?   @unique
@@ -462,6 +463,8 @@ model Classroom {
   teacherId   String       @db.ObjectId
   teacher     User         @relation(fields: [teacherId], references: [id])
   students    Student[]
+  joinCode    ClassroomJoinCode?
+  joinRequests ClassroomJoinRequest[]
   skills      Skill[]
   assignments Assignment[]
   studentGroups StudentGroup[]
@@ -520,6 +523,7 @@ model Student {
   classroom   Classroom              @relation(fields: [classId], references: [id], onDelete: Cascade)
   userId      String?                @db.ObjectId // Optional link to a Gmail/credentials User account
   user        User?                  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  joinRequests ClassroomJoinRequest[]
   loginCode   String                 @unique @default(cuid()) // Unique code for student portal login
   loginCodeVersion Int               @default(1)
   loginCodeRotatedAt DateTime?
@@ -575,6 +579,33 @@ model Student {
   lessonCertificates LessonCertificate[]
   createdAt     DateTime               @default(now())
   updatedAt     DateTime               @updatedAt
+}
+
+model ClassroomJoinCode {
+  id         String    @id @default(auto()) @map("_id") @db.ObjectId
+  classId    String    @unique @db.ObjectId
+  code       String    @unique
+  disabledAt DateTime?
+  rotatedAt  DateTime  @default(now())
+  classroom  Classroom @relation(fields: [classId], references: [id], onDelete: Cascade)
+}
+
+model ClassroomJoinRequest {
+  id         String    @id @default(auto()) @map("_id") @db.ObjectId
+  classId    String    @db.ObjectId
+  userId     String    @db.ObjectId
+  studentId  String    @db.ObjectId
+  status     String    @default("PENDING")
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  reviewedAt DateTime?
+  classroom  Classroom @relation(fields: [classId], references: [id], onDelete: Cascade)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  student    Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([classId, userId])
+  @@index([classId, status, createdAt])
+  @@index([studentId, status])
 }
 
 model StudentAccessSession {

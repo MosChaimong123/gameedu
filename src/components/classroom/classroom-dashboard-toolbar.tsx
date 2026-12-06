@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import Link from "next/link";
 import {
     CheckSquare,
@@ -23,11 +23,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { AddStudentDialog } from "./add-student-dialog";
 import { StudentLoginsDialog } from "./student-logins-dialog";
+import { ClassroomBasicsDialog } from "./classroom-basics-dialog";
 import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashboard/classroom-dashboard.types";
 import { getThemeAccentColor } from "@/lib/classroom-utils";
 import { buildClassroomRoomIdentity } from "@/lib/classroom-room-identity";
 
 interface ClassroomDashboardToolbarProps {
+    showStudentActions?: boolean;
     t: (key: string, params?: Record<string, string | number>) => string;
     classroom: ClassroomDashboardViewModel;
     onlineStudentIds: Set<string>;
@@ -41,10 +43,11 @@ interface ClassroomDashboardToolbarProps {
     onStudentsAdded: (students: ClassroomDashboardViewModel["students"]) => void;
     onOpenStudentManager: () => void;
     onToggleSelectMultiple: () => void;
-    onOpenLineManager: () => void;
+    onClassroomUpdated: () => Promise<void>;
 }
 
 export function ClassroomDashboardToolbar({
+    showStudentActions = true,
     t,
     classroom,
     onlineStudentIds,
@@ -58,8 +61,9 @@ export function ClassroomDashboardToolbar({
     onStudentsAdded,
     onOpenStudentManager,
     onToggleSelectMultiple,
-    onOpenLineManager,
+    onClassroomUpdated,
 }: ClassroomDashboardToolbarProps) {
+    const [basicsOpen, setBasicsOpen] = useState(false);
     const totalStudents = classroom.students.length;
     const onlineCount = classroom.students.filter((student) => onlineStudentIds.has(student.id)).length;
     const offlineCount = Math.max(totalStudents - onlineCount, 0);
@@ -155,12 +159,11 @@ export function ClassroomDashboardToolbar({
                             <DropdownMenuContent align="end" className="w-60 rounded-2xl p-2">
                                 <DropdownMenuLabel>{t("classroomManageMenu")}</DropdownMenuLabel>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuItem className="min-h-11 rounded-xl" onSelect={onOpenLineManager}>
-                                    <MessageCircleMore />
-                                    {t("classroomManageLine")}
-                                </DropdownMenuItem>
                                 <DropdownMenuItem className="min-h-11 rounded-xl" asChild>
-                                    <Link href={`/dashboard/classrooms/${classroom.id}/settings`}><Settings />{t("openSettings")}</Link>
+                                    <Link href={`/dashboard/classrooms/${classroom.id}/line`}><MessageCircleMore />{t("classroomManageLine")}</Link>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem className="min-h-11 rounded-xl" onSelect={() => setBasicsOpen(true)}>
+                                    <Settings />{t("openSettings")}
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
@@ -185,7 +188,7 @@ export function ClassroomDashboardToolbar({
 
             {/* Toolbar sections */}
             <div className={`w-full flex-wrap bg-white ${mobileToolbarOpen ? "flex" : "max-lg:hidden"}`}>
-                <div className="flex flex-grow flex-col justify-center border-r border-b border-[#f2f2f2] px-5 py-4 sm:flex-grow-0">
+                {showStudentActions && <div className="flex flex-grow flex-col justify-center border-r border-b border-[#f2f2f2] px-5 py-4 sm:flex-grow-0">
                     <p className="mb-2.5 text-xs font-normal uppercase tracking-[0.28px] text-[#93939f]">
                         {t("toolbarSectionStudents")}
                     </p>
@@ -214,7 +217,7 @@ export function ClassroomDashboardToolbar({
                             theme={classroom.theme || ""}
                         />
                     </div>
-                </div>
+                </div>}
 
                 <div className="flex flex-grow flex-col justify-center border-b border-[#f2f2f2] px-5 py-4 sm:flex-grow-0">
                     <p className="mb-2.5 text-xs font-normal uppercase tracking-[0.28px] text-[#93939f]">
@@ -238,6 +241,7 @@ export function ClassroomDashboardToolbar({
                     </div>
                 </div>
             </div>
+            <ClassroomBasicsDialog classroom={classroom} open={basicsOpen} onOpenChange={setBasicsOpen} onSaved={onClassroomUpdated} />
         </div>
     );
 }

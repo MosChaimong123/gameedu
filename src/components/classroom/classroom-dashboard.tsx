@@ -35,14 +35,13 @@ import { useClassroomDashboardUiState } from "./use-classroom-dashboard-ui-state
 import { useClassroomPointsFlow } from "./use-classroom-points-flow";
 import { useClassroomPresence } from "./use-classroom-presence";
 import { useClassroomSelectionFlow } from "./use-classroom-selection-flow";
-import { ClassroomLineAssignmentPanel } from "./classroom-line-assignment-panel";
 import type { AssignmentWithChecklist } from "./classroom-table";
 import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashboard/classroom-dashboard.types";
 import { CLASSROOM_NAVIGATION_REQUEST_EVENT } from "./classroom-navigation-guard";
 import { dbAssignmentTypeToFormType } from "@/lib/assignment-type";
 import { isAssignmentDeadlinePast } from "@/lib/datetime-local";
 import { ClassroomGoogleSheetsActions } from "./classroom-google-sheets-actions";
-import { ClassroomStudentRoster } from "./classroom-student-roster";
+import { ClassroomStudentsWorkspace } from "./classroom-students-workspace";
 
 interface ClassroomDashboardProps {
     classroom: ClassroomDashboardViewModel;
@@ -80,7 +79,7 @@ export function ClassroomDashboard({
 }: ClassroomDashboardProps) {
     const { t } = useLanguage();
     const [selectedStudent, setSelectedStudent] = useState<ClassroomDashboardViewModel["students"][number] | null>(null);
-    const [lineManagerOpen, setLineManagerOpen] = useState(false);
+    const [manageStudentId, setManageStudentId] = useState<string | null>(null);
     const [activeHighlightAssignmentId, setActiveHighlightAssignmentId] = useState<string | null>(
         highlightAssignmentId
     );
@@ -119,8 +118,9 @@ export function ClassroomDashboard({
     const {
         isAttendanceMode,
         hasChanges,
+        hasSavedRecord,
         enterAttendanceMode,
-        cycleStudentAttendance,
+        setStudentAttendance,
         exitAttendanceMode,
         discardAttendanceChanges,
         restartAttendanceMode,
@@ -179,7 +179,7 @@ export function ClassroomDashboard({
 
     const handleStudentClick = (student: ClassroomDashboardViewModel["students"][number]) => {
         if (isAttendanceMode) {
-            cycleStudentAttendance(student.id);
+            return;
         } else if (isSelectMultiple) {
             toggleStudentSelection(student.id);
         } else if (workspace === "default") {
@@ -319,7 +319,8 @@ export function ClassroomDashboard({
                     onStudentsAdded={appendStudents as never}
                     onOpenStudentManager={() => setShowStudentManager(true)}
                     onToggleSelectMultiple={() => setIsSelectMultiple((value) => !value)}
-                    onOpenLineManager={() => setLineManagerOpen(true)}
+                    onClassroomUpdated={async () => { replaceClassroomSnapshot(await fetchClassroomDashboard(classroom.id)); }}
+                    showStudentActions={workspace !== "default"}
                 />
             )}
 
@@ -382,6 +383,7 @@ export function ClassroomDashboard({
                 <ClassroomAttendanceBanner
                     theme={classroom.theme || ""}
                     hasChanges={hasChanges}
+                    hasSavedRecord={hasSavedRecord}
                     loading={loading}
                     onCancel={workspace === "attendance" ? discardAttendanceChanges : exitAttendanceMode}
                     onSave={handleSaveAttendance}
@@ -456,29 +458,9 @@ export function ClassroomDashboard({
                 </div>
             ) : null}
 
-            <Dialog open={lineManagerOpen} onOpenChange={setLineManagerOpen}>
-                <DialogContent className="flex h-[100dvh] !w-screen !max-w-none flex-col overflow-hidden rounded-none border-0 border-slate-200 p-0 shadow-2xl sm:h-[min(92dvh,900px)] sm:!w-[min(96vw,1500px)] sm:!max-w-[min(96vw,1500px)] sm:rounded-[28px] sm:border">
-                    <DialogHeader className="shrink-0 border-b border-slate-100 px-4 pb-3 pt-4 pr-12 text-left sm:px-6 sm:pb-4 sm:pt-5">
-                        <DialogTitle className="text-xl font-black text-slate-950">จัดการ LINE และงานมอบหมาย</DialogTitle>
-                        <DialogDescription className="text-sm text-slate-600">
-                            ส่งประกาศ ทวงงาน และตรวจสถานะการเชื่อม LINE ของห้องนี้
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50/70 p-2 sm:p-4 lg:p-5">
-                        <ClassroomLineAssignmentPanel
-                            classroom={classroom}
-                            className="mx-auto w-full max-w-none"
-                            onRefreshBindingStatus={async () => {
-                                const refreshed = await fetchClassroomDashboard(classroom.id);
-                                replaceClassroomSnapshot(refreshed);
-                            }}
-                        />
-                    </div>
-                </DialogContent>
-            </Dialog>
-
             {workspace === "default" && !isAttendanceMode ? (
-                <ClassroomStudentRoster
+                <ClassroomStudentsWorkspace
+                    classroom={classroom}
                     students={classroom.students.filter(
                         (student) =>
                             (!isSelectMultiple || groupFilter === "all" || visibleStudentIds.includes(student.id)) &&
@@ -489,6 +471,9 @@ export function ClassroomDashboard({
                     selectedStudentIds={selectedStudentIds}
                     onStudentClick={handleStudentClick}
                     onHistoryStudent={setHistoryStudentId}
+                    onManageStudent={(studentId) => { setManageStudentId(studentId); setShowStudentManager(true); }}
+                    onStudentsAdded={appendStudents as never}
+                    onReviewed={async () => { replaceClassroomSnapshot(await fetchClassroomDashboard(classroom.id)); }}
                 />
             ) : (
             <div className="min-h-0 w-full flex-1 animate-in slide-in-from-bottom-2">
@@ -517,6 +502,7 @@ export function ClassroomDashboard({
                     isSelectMultiple={isSelectMultiple}
                     selectedStudentIds={selectedStudentIds}
                     onStudentClick={handleStudentClick as never}
+                    onAttendanceChange={setStudentAttendance}
                     onHistoryStudent={setHistoryStudentId}
                     highlightAssignmentId={activeHighlightAssignmentId}
                     viewMode={workspace === "attendance" || workspace === "behavior" ? workspace : "full"}
@@ -574,11 +560,11 @@ export function ClassroomDashboard({
                 classId={classroom.id}
                 theme={classroom.theme || ''}
                 open={showStudentManager}
-                onOpenChange={setShowStudentManager}
+                onOpenChange={(open) => { setShowStudentManager(open); if (!open) setManageStudentId(null); }}
                 onChanged={(students) => updateStudents(students as never)}
                 students={classroom.students as never}
                 initialSearchTerm={initialStudentLookup}
-                initialStudentId={initialManageStudentId}
+                initialStudentId={manageStudentId || initialManageStudentId}
                 auditContext={
                     initialStudentLookup || initialManageStudentId || initialRewardGamePin
                         ? {

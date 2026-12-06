@@ -44,6 +44,18 @@ function csvCell(value: string | number) {
     return `"${String(value).replace(/"/g, '""')}"`;
 }
 
+function formatAttendanceDate(value: string, language: string) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+    const date = new Date(`${value}T00:00:00.000Z`);
+    if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) return value;
+    return new Intl.DateTimeFormat(language === "th" ? "th-TH-u-nu-latn" : "en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+    }).format(date);
+}
+
 export function AttendanceHistoryTab({ classId, onOpenDate }: AttendanceHistoryTabProps) {
     const { t, language } = useLanguage();
     const { toast } = useToast();
@@ -176,8 +188,8 @@ export function AttendanceHistoryTab({ classId, onOpenDate }: AttendanceHistoryT
                         <CardDescription>{t("attendanceTermSummaryDesc")}</CardDescription>
                     </div>
                     <div className="grid w-full gap-2 sm:grid-cols-2 lg:w-auto lg:min-w-[520px]">
-                        <label className="text-xs font-bold text-slate-600">{t("attendanceTermFromLabel")}<input type="date" value={termFrom} max={termTo} onChange={(event) => setTermFrom(event.target.value)} className="mt-1 flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm" /></label>
-                        <label className="text-xs font-bold text-slate-600">{t("attendanceTermToLabel")}<input type="date" value={termTo} min={termFrom} onChange={(event) => setTermTo(event.target.value)} className="mt-1 flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm" /></label>
+                        <label className="text-xs font-bold text-slate-600">{t("attendanceTermFromLabel")}<span className="mt-1 block text-base font-black text-slate-900">{formatAttendanceDate(termFrom, language)}</span><input type="date" value={termFrom} max={termTo} onChange={(event) => setTermFrom(event.target.value)} className="mt-1 flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm" /></label>
+                        <label className="text-xs font-bold text-slate-600">{t("attendanceTermToLabel")}<span className="mt-1 block text-base font-black text-slate-900">{formatAttendanceDate(termTo, language)}</span><input type="date" value={termTo} min={termFrom} onChange={(event) => setTermTo(event.target.value)} className="mt-1 flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm" /></label>
                         <Button type="button" variant="outline" className="gap-2 sm:col-span-2 sm:justify-self-end" disabled={!termSummary?.recordCount} onClick={exportAttendanceCsv}><Download className="h-4 w-4" />{t("attendanceExportCsv")}</Button>
                     </div>
                 </CardHeader>
@@ -211,7 +223,7 @@ export function AttendanceHistoryTab({ classId, onOpenDate }: AttendanceHistoryT
                                         <label className="text-xs font-bold text-slate-600">{t("attendanceDetailFilterLabel")}<select value={detailStatus} onChange={(event) => setDetailStatus(event.target.value)} className="mt-1 flex h-10 min-w-48 rounded-md border border-slate-200 bg-white px-3 text-sm"><option value="ALL">{t("attendanceDetailAllStatuses")}</option>{ATTENDANCE_STATUSES.map((status) => <option key={status} value={status}>{t(attendanceLabelKey(status))}</option>)}</select></label>
                                     </div>
                                     {selectedEntries.length ? (
-                                        <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200 bg-white"><table className="w-full min-w-[620px] text-sm"><thead className="bg-slate-50 text-xs font-black text-slate-600"><tr><th className="px-4 py-3 text-left">{t("classroomAttendanceDateLabel")}</th><th className="px-4 py-3 text-left">{t("status")}</th><th className="px-4 py-3 text-left">{t("attendanceNoteLabel")}</th><th className="px-4 py-3 text-right">{t("attendanceDetailAction")}</th></tr></thead><tbody className="divide-y divide-slate-100">{selectedEntries.map((entry) => <tr key={`${entry.date}-${entry.status}`}><td className="px-4 py-3 font-bold text-slate-800">{entry.date}</td><td className="px-4 py-3"><span className={`rounded-full border px-2.5 py-1 text-xs font-bold ${attendanceHistorySelectClass(entry.status)}`}>{t(attendanceLabelKey(entry.status))}</span></td><td className="max-w-sm px-4 py-3 text-slate-600">{entry.note || "—"}</td><td className="px-4 py-3 text-right">{onOpenDate ? <Button type="button" size="sm" variant="ghost" onClick={() => onOpenDate(entry.date)}>{t("attendanceDetailOpenDay")}</Button> : null}</td></tr>)}</tbody></table></div>
+                                        <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200 bg-white"><table className="w-full min-w-[620px] text-sm"><thead className="bg-slate-50 text-xs font-black text-slate-600"><tr><th className="px-4 py-3 text-left">{t("classroomAttendanceDateLabel")}</th><th className="px-4 py-3 text-left">{t("status")}</th><th className="px-4 py-3 text-left">{t("attendanceNoteLabel")}</th><th className="px-4 py-3 text-right">{t("attendanceDetailAction")}</th></tr></thead><tbody className="divide-y divide-slate-100">{selectedEntries.map((entry) => <tr key={`${entry.date}-${entry.status}`}><td className="px-4 py-3 font-bold text-slate-800">{formatAttendanceDate(entry.date, language)}</td><td className="px-4 py-3"><span className={`rounded-full border px-2.5 py-1 text-xs font-bold ${attendanceHistorySelectClass(entry.status)}`}>{t(attendanceLabelKey(entry.status))}</span></td><td className="max-w-sm px-4 py-3 text-slate-600">{entry.note || "—"}</td><td className="px-4 py-3 text-right">{onOpenDate ? <Button type="button" size="sm" variant="ghost" onClick={() => onOpenDate(entry.date)}>{t("attendanceDetailOpenDay")}</Button> : null}</td></tr>)}</tbody></table></div>
                                     ) : <p className="mt-4 rounded-xl bg-white p-4 text-sm text-slate-500">{t("attendanceDetailEmpty")}</p>}
                                 </section>
                             ) : null}

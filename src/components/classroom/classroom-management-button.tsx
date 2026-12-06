@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Copy, MoreVertical, Settings, Trash2 } from "lucide-react";
+import { Copy, MoreVertical, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -25,7 +25,7 @@ export function ClassroomManagementButton({ classId, className, name }: Classroo
       if (!response.ok) throw new Error();
       const result = await response.json();
       toast({ title: "สำเนาห้องเรียนแล้ว" });
-      router.push(`/dashboard/classrooms/${result.classroom.id}/settings`);
+      router.push(`/dashboard/classrooms/${result.classroom.id}`);
       router.refresh();
     } catch { toast({ title: "สำเนาห้องเรียนไม่สำเร็จ", variant: "destructive" }); }
     finally { setLoading(false); }
@@ -48,7 +48,6 @@ export function ClassroomManagementButton({ classId, className, name }: Classroo
     <DropdownMenu>
       <DropdownMenuTrigger asChild><Button type="button" size="icon" variant="ghost" className={`h-9 w-9 rounded-full bg-white/90 shadow-sm hover:bg-white ${className || ""}`} aria-label="จัดการห้องเรียน"><MoreVertical className="h-4 w-4" /></Button></DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
-        <DropdownMenuItem onSelect={() => router.push(`/dashboard/classrooms/${classId}/settings`)}><Settings />ตั้งค่าห้องเรียน</DropdownMenuItem>
         <DropdownMenuItem disabled={loading} onSelect={duplicate}><Copy />ทำสำเนาห้องเรียน</DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem className="text-red-600 focus:text-red-600" onSelect={() => setDeleteOpen(true)}><Trash2 />ลบห้องเรียน</DropdownMenuItem>

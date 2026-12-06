@@ -1,6 +1,8 @@
 "use client";
 
+import { useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { BookOpen, ClipboardList, LogOut, PanelsTopLeft, PlayCircle, Star, Trophy } from "lucide-react";
 import { signOut } from "next-auth/react";
@@ -14,6 +16,7 @@ import { useLanguage } from "@/components/providers/language-provider";
 import { assignmentFormTypeLabel } from "@/lib/assignment-form-type-label";
 import { LanguageToggle } from "@/components/language-toggle";
 import { formatPointHistoryReason } from "@/lib/point-history-reason";
+import { cancelClassroomJoinRequest } from "@/app/student/classroom-join-actions";
 
 export type StudentHomeSerializableAssignment = {
     id: string;
@@ -43,12 +46,16 @@ export function StudentHomeContent({
     userName,
     userImage,
     studentRecords,
+    pendingRequests,
 }: {
     userName: string | null;
     userImage: string | null;
     studentRecords: StudentHomeSerializableRecord[];
+    pendingRequests: { id: string; className: string; studentName: string }[];
 }) {
     const { t, language } = useLanguage();
+    const router = useRouter();
+    const [cancelling, startCancel] = useTransition();
     const dateLocale = language === "th" ? "th-TH" : "en-US";
 
     return (
@@ -91,6 +98,10 @@ export function StudentHomeContent({
             </div>
 
             <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+                {pendingRequests.map((entry) => <div key={entry.id} role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                    <span><strong>{language === "th" ? "รอครูอนุมัติ" : "Waiting for teacher approval"}</strong> · {entry.className} · {entry.studentName}</span>
+                    <button type="button" disabled={cancelling} className="min-h-11 rounded-lg border border-amber-400 px-3 font-semibold hover:bg-amber-100 disabled:opacity-50" onClick={() => startCancel(async () => { const result = await cancelClassroomJoinRequest(entry.id); if (result.success) router.refresh(); })}>{language === "th" ? "ยกเลิกคำขอ" : "Cancel request"}</button>
+                </div>)}
                 {studentRecords.length === 0 ? (
                     <div className="rounded-3xl border border-slate-100 bg-white p-12 text-center shadow-md">
                         <Star className="mx-auto mb-4 h-16 w-16 text-slate-200" />

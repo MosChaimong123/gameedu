@@ -9,6 +9,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { useLanguage } from "@/components/providers/language-provider";
 import { AlertCircle, AlertTriangle, Check, CheckCircle2, History, Loader2, RotateCcw } from "lucide-react";
 import {
+    ATTENDANCE_STATUSES,
     attendanceBadgeClass,
     attendanceLabelKey,
     attendanceNameStrikeClass,
@@ -17,6 +18,7 @@ import {
     attendanceTableBorderClass,
     attendanceTableDimClass,
     normalizeAttendanceStatus,
+    type AttendanceStatus,
 } from "@/lib/attendance-status";
 import { cn } from "@/lib/utils";
 import {
@@ -99,6 +101,7 @@ interface ClassroomTableProps {
     isSelectMultiple?: boolean;
     selectedStudentIds?: string[];
     onStudentClick?: (student: StudentWithSubmissions) => void;
+    onAttendanceChange?: (studentId: string, status: AttendanceStatus) => void;
     onHistoryStudent?: (studentId: string) => void;
     /** Scroll to and briefly highlight this assignment (desktop column or mobile card block). */
     highlightAssignmentId?: string | null;
@@ -114,12 +117,32 @@ export function ClassroomTable({
     isSelectMultiple = false,
     selectedStudentIds = [],
     onStudentClick,
+    onAttendanceChange,
     onHistoryStudent,
     highlightAssignmentId = null,
     viewMode = "full",
     assignmentEmptyMessage,
 }: ClassroomTableProps) {
     const { t, language } = useLanguage();
+    const attendanceChoices = (student: StudentWithSubmissions, mobile: boolean) => (
+        <div role="radiogroup" aria-label={`${student.name} — ${t("status")}`} className={mobile ? "grid grid-cols-3 gap-2" : "flex min-w-[660px] justify-center gap-1.5"}>
+            {ATTENDANCE_STATUSES.map((status) => (
+                <label key={status} className="min-w-0 cursor-pointer">
+                    <input
+                        type="radio"
+                        name={`attendance-${student.id}-${mobile ? "mobile" : "desktop"}`}
+                        value={status}
+                        checked={normalizeAttendanceStatus(student.attendance) === status}
+                        onChange={() => onAttendanceChange?.(student.id, status)}
+                        className="peer sr-only"
+                    />
+                    <span className="flex min-h-11 items-center justify-center rounded-lg border border-slate-200 bg-white px-2 text-center text-xs font-bold text-slate-700 transition-colors peer-checked:border-sky-600 peer-checked:bg-sky-100 peer-checked:text-sky-900 peer-focus-visible:ring-2 peer-focus-visible:ring-sky-500 peer-focus-visible:ring-offset-2">
+                        {t(attendanceLabelKey(status))}
+                    </span>
+                </label>
+            ))}
+        </div>
+    );
 
     useEffect(() => {
         if (!highlightAssignmentId) return;
@@ -773,15 +796,7 @@ export function ClassroomTable({
                                     <p className="text-[10px] font-bold uppercase tracking-wide text-blue-700">{t("academicPointsColumnLabel")}</p>
                                     <p className="text-xl font-black text-blue-600">{formatScore(calculateTotalAcademicPoints(student.id))}</p>
                                 </div>}
-                                {viewMode === "attendance" && (
-                                    <button
-                                        type="button"
-                                        className={cn("min-h-11 rounded-lg px-3 py-2 text-center text-sm font-black text-white", attendanceBadgeClass(normalizeAttendanceStatus(student.attendance)))}
-                                        onClick={() => onStudentClick?.(student)}
-                                    >
-                                        {t(attendanceLabelKey(normalizeAttendanceStatus(student.attendance)))}
-                                    </button>
-                                )}
+                                {viewMode === "attendance" && attendanceChoices(student, true)}
                             </div>
 
                             {viewMode === "full" && assignments.length > 0 && (
@@ -1100,7 +1115,6 @@ export function ClassroomTable({
                                 </TableHead>
                                 );
                             })}
-                            <TableHead className="sticky top-0 z-30 min-w-[50px] bg-slate-50"></TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -1181,15 +1195,7 @@ export function ClassroomTable({
                                     {student.behaviorPoints}
                                 </TableCell>}
                                 {viewMode === "attendance" && (
-                                    <TableCell className="border-r bg-sky-50/30 text-center">
-                                        <button
-                                            type="button"
-                                            className={cn("min-h-10 min-w-28 rounded-full px-3 py-2 text-xs font-black text-white", attendanceBadgeClass(normalizeAttendanceStatus(student.attendance)))}
-                                            onClick={() => onStudentClick?.(student)}
-                                        >
-                                            {t(attendanceLabelKey(normalizeAttendanceStatus(student.attendance)))}
-                                        </button>
-                                    </TableCell>
+                                    <TableCell className="border-r bg-sky-50/30 text-center">{attendanceChoices(student, false)}</TableCell>
                                 )}
                                 {viewMode === "full" && <TableCell className="text-center font-bold text-blue-600 border-r bg-blue-50/30">
                                     {formatScore(calculateTotalAcademicPoints(student.id))}
@@ -1386,19 +1392,18 @@ export function ClassroomTable({
                                         )}
                                     </TableCell>
                                 ))}
-                                <TableCell></TableCell>
                             </TableRow>
                         ))}
                         {students.length === 0 && (
                             <TableRow>
-                                <TableCell colSpan={assignments.length + 5} className="text-center p-12 text-slate-500">
+                                <TableCell colSpan={viewMode === "full" ? assignments.length + 3 : 2} className="text-center p-12 text-slate-500">
                                     {t("noStudentsYet")}
                                 </TableCell>
                             </TableRow>
                         )}
-                        {students.length > 0 && assignments.length === 0 && (
+                        {viewMode === "full" && students.length > 0 && assignments.length === 0 && (
                             <TableRow>
-                                <TableCell colSpan={5} className="text-center py-8 text-slate-500 italic bg-yellow-50/30">
+                                <TableCell colSpan={3} className="text-center py-8 text-slate-500 italic bg-yellow-50/30">
                                     {t("noAssignmentsYet")}
                                 </TableCell>
                             </TableRow>

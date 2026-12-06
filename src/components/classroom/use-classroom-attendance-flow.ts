@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { cycleAttendanceStatus, normalizeAttendanceStatus } from "@/lib/attendance-status";
+import { normalizeAttendanceStatus, type AttendanceStatus } from "@/lib/attendance-status";
 import { saveClassroomAttendance } from "@/lib/classroom-dashboard-actions";
 import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashboard/classroom-dashboard.types";
 import type { DashboardToastFn, DashboardTranslateFn } from "./classroom-dashboard.types";
@@ -55,6 +55,7 @@ export function useClassroomAttendanceFlow({
     const [isAttendanceMode, setIsAttendanceMode] = useState(initialActive);
     const [selectedDate, setSelectedDate] = useState(initialDate || bangkokToday());
     const [loadingDate, setLoadingDate] = useState(false);
+    const [hasSavedRecord, setHasSavedRecord] = useState(true);
     const initialDateLoaded = useRef(false);
 
     const enterAttendanceMode = useCallback(() => {
@@ -62,7 +63,7 @@ export function useClassroomAttendanceFlow({
         setIsAttendanceMode(true);
     }, [students]);
 
-    const cycleStudentAttendance = (studentId: string) => {
+    const setStudentAttendance = (studentId: string, status: AttendanceStatus) => {
         if (!attendanceSnapshot) {
             setAttendanceSnapshot(students);
         }
@@ -73,7 +74,7 @@ export function useClassroomAttendanceFlow({
                 if (student.id !== studentId) return student;
                 return {
                     ...student,
-                    attendance: cycleAttendanceStatus(student.attendance),
+                    attendance: status,
                 };
             }),
         }));
@@ -132,6 +133,7 @@ export function useClassroomAttendanceFlow({
             }));
             setClassroom((current) => ({ ...current, students: nextStudents }));
             setAttendanceSnapshot(nextStudents);
+            setHasSavedRecord(body.records.length > 0);
             setSelectedDate(date);
             setIsAttendanceMode(true);
             return true;
@@ -148,10 +150,10 @@ export function useClassroomAttendanceFlow({
     }, [classroomId, hasChanges, setClassroom, students, t, toast]);
 
     useEffect(() => {
-        if (!initialActive || !initialDate || initialDateLoaded.current) return;
+        if (!initialActive || initialDateLoaded.current) return;
         initialDateLoaded.current = true;
-        void changeAttendanceDate(initialDate);
-    }, [changeAttendanceDate, initialActive, initialDate]);
+        void changeAttendanceDate(initialDate || selectedDate);
+    }, [changeAttendanceDate, initialActive, initialDate, selectedDate]);
 
     const saveAttendance = async () => {
         const updates = students.map((student) => ({
@@ -170,6 +172,7 @@ export function useClassroomAttendanceFlow({
                 description: t("toastAttendanceSaveSuccessDesc"),
             });
             setAttendanceSnapshot(students);
+            setHasSavedRecord(true);
             return true;
         } catch (error) {
             toast({
@@ -189,11 +192,12 @@ export function useClassroomAttendanceFlow({
         isAttendanceMode,
         setIsAttendanceMode,
         hasChanges,
+        hasSavedRecord,
         selectedDate,
         loadingDate,
         changeAttendanceDate,
         enterAttendanceMode,
-        cycleStudentAttendance,
+        setStudentAttendance,
         restoreAttendanceSnapshot,
         exitAttendanceMode,
         discardAttendanceChanges,

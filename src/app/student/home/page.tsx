@@ -59,6 +59,11 @@ export default async function StudentHomePage() {
         },
         orderBy: { updatedAt: "desc" },
     });
+    const pendingRequests = await db.classroomJoinRequest.findMany({
+        where: { userId, status: "PENDING" },
+        select: { id: true, classroom: { select: { name: true } }, student: { select: { name: true } } },
+        orderBy: { createdAt: "desc" },
+    });
 
     const teacherIds = [...new Set(rows.map((r) => r.classroom.teacherId))];
     const teachers =
@@ -99,6 +104,7 @@ export default async function StudentHomePage() {
                 userName={session.user.name ?? null}
                 userImage={session.user.image ?? null}
                 studentRecords={studentRecords}
+                pendingRequests={pendingRequests.map((entry) => ({ id: entry.id, className: entry.classroom.name, studentName: entry.student.name }))}
             />
         </>
     );

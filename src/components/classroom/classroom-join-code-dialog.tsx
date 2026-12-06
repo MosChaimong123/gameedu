@@ -45,7 +45,7 @@ export function ClassroomJoinCodeDialog({ classId }: { classId: string }) {
 
     return <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild><Button type="button" variant="outline" className="min-h-11 gap-2 rounded-xl"><KeyRound className="h-4 w-4" />{th ? "รหัสห้อง" : "Room code"}</Button></DialogTrigger>
-        <DialogContent size="standard" className="rounded-2xl">
+        <DialogContent size="wide" className="rounded-2xl">
             <DialogHeader><DialogTitle>{th ? "รหัสเข้าร่วมห้อง" : "Classroom join code"}</DialogTitle><DialogDescription>{th ? "นักเรียนทุกคนใช้รหัสเดียวกันเพื่อขอเข้าห้อง ครูต้องอนุมัติรายชื่อก่อนใช้งาน" : "Students share this code to request access. A teacher must approve each identity."}</DialogDescription></DialogHeader>
             {state ? <div className="space-y-4">
                 {state.code ? <div className="rounded-xl border border-indigo-100 bg-indigo-50 p-4 text-center"><p className="text-xs font-bold text-slate-600">{state.disabled ? (th ? "ปิดใช้งาน" : "Disabled") : (th ? "พร้อมใช้งาน" : "Active")}</p><p className="mt-2 select-all font-mono text-3xl font-black tracking-widest text-indigo-900">{state.code}</p></div> : <p className="text-sm text-slate-600">{th ? "ยังไม่มีรหัสห้อง" : "No room code yet"}</p>}

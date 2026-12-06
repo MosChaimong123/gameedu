@@ -68,7 +68,7 @@ export function ClassroomBasicsDialog({ classroom, open, onOpenChange, onSaved }
     const customTheme = values.theme.startsWith("custom:");
     const [startColor, endColor] = customTheme ? values.theme.slice(7).split(",") : ["#2563eb", "#ec4899"];
     return <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent size="standard" className="overflow-y-auto rounded-2xl">
+        <DialogContent size="wide" className="overflow-y-auto rounded-2xl">
             <DialogHeader><DialogTitle>{th ? "แก้ข้อมูลห้อง" : "Edit classroom"}</DialogTitle><DialogDescription>{th ? "ชื่อ ชั้น วิชา และสีของห้อง" : "Name, grade, subject and theme"}</DialogDescription></DialogHeader>
             <div className="grid gap-4 sm:grid-cols-2">
                 <label className="text-sm font-semibold sm:col-span-2">{th ? "ชื่อห้อง" : "Classroom name"}<Input className="mt-1 h-11" value={values.name} onChange={(event) => update("name", event.target.value)} maxLength={120} /></label>

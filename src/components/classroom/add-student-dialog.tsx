@@ -123,7 +123,7 @@ export function AddStudentDialog({ classId, theme, onStudentAdded }: AddStudentD
                 </Button>
             </DialogTrigger>
 
-            <DialogContent size="standard" className="flex flex-col gap-0 overflow-hidden rounded-2xl border-2 border-amber-200/60 bg-[#faf8f5] p-0 shadow-2xl">
+            <DialogContent size="wide" className="flex flex-col gap-0 overflow-hidden rounded-2xl border-2 border-amber-200/60 bg-[#faf8f5] p-0 shadow-2xl">
                 {/* Header */}
                 <div 
                     className={`shrink-0 px-6 py-5 text-white ${getThemeHorizontalBgClass(theme)}`}

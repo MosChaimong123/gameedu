@@ -1557,7 +1557,7 @@ export function ClassroomLineAssignmentPanel({
                             }
                         }}
                     >
-                        <DialogContent size="standard" className="overflow-y-auto rounded-[28px] border border-slate-200 p-0 shadow-2xl">
+                        <DialogContent size="wide" className="overflow-y-auto rounded-[28px] border border-slate-200 p-0 shadow-2xl">
                             <DialogHeader className="border-b border-slate-100 px-6 pb-4 pt-6 text-left">
                                 <DialogTitle className="text-xl font-black">ผูก LINE กับห้องเรียนนี้</DialogTitle>
                                 <DialogDescription className="text-sm text-slate-600">
@@ -1682,7 +1682,7 @@ export function ClassroomLineAssignmentPanel({
                             }
                         }}
                     >
-                        <DialogContent size="standard" className="h-[min(calc(100dvh-32px),52rem)] overflow-hidden rounded-[28px] border border-slate-200 p-0 shadow-2xl">
+                        <DialogContent size="wide" className="h-[min(calc(100dvh-32px),52rem)] overflow-hidden rounded-[28px] border border-slate-200 p-0 shadow-2xl">
                             <DialogHeader className="border-b border-slate-100 px-6 pb-4 pt-6 text-left">
                                 <DialogTitle className="text-xl font-black">เตือนงานอัตโนมัติ</DialogTitle>
                                 <DialogDescription className="text-sm text-slate-600">
@@ -1696,7 +1696,7 @@ export function ClassroomLineAssignmentPanel({
                                 </div>
                             ) : reminderSetting ? (
                                 <div className="h-[calc(90vh-92px)] overflow-y-auto px-6 py-6">
-                                    <div className="mx-auto max-w-[640px] space-y-7">
+                                    <div className="mx-auto w-full max-w-5xl space-y-7">
                                         {/* ── STEP 1 — เปิด/ปิด ───────────────────────────── */}
                                         <section className="space-y-3">
                                             <StepHeader
@@ -1890,7 +1890,7 @@ export function ClassroomLineAssignmentPanel({
                                     </div>
 
                                     <div className="sticky bottom-0 z-10 -mx-6 mt-6 border-t border-slate-200 bg-white/95 px-6 py-4 backdrop-blur">
-                                        <div className="mx-auto flex max-w-[640px] flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                                        <div className="mx-auto flex w-full max-w-5xl flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                                             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                                                 <Button
                                                     type="button"

@@ -66,7 +66,8 @@
 
 - ผ่านก่อนจัดชุด: `npm run check:auth`, `npm run check:identity-security`, `npm run check:classroom-core` (124 tests), `npm run check:student-dashboard` (22 tests), focused join tests 21 กรณี, TypeScript, targeted lint, `git diff --check` และ `npm run build` (รอบ build ที่ได้สิทธิ์เขียน `.next`)
 - ตรวจชุดที่จัดใน Git index รอบนี้: 34 ไฟล์ ไม่มีไฟล์ Admin, `git diff --cached --check` ผ่าน, `npx prisma validate` ผ่าน, focused tests 7 ไฟล์ / 27 กรณีผ่าน
-- Suite ส่วนใหญ่ผ่าน: `npm test -- --exclude src/__tests__/admin-users-page.test.ts` ได้ 278 files / 1,448 tests ก่อนการแก้ edge cases ล่าสุด; test Admin ที่แยกออกไม่ผ่านจากงาน Admin ที่ค้างใน worktree เดียวกัน จึงไม่อ้างว่า full suite ผ่าน
+- ยืนยัน commit `5c9d22f` ใน checkout สะอาดที่แยกจาก Admin: `npx --yes npm@10 ci --prefer-offline --no-audit --no-fund` ผ่าน, `npm test -- --maxWorkers=2` ผ่าน 281 files / 1,464 tests (ข้าม 3 tests), และ `npm run build` ผ่านครบ webpack, TypeScript, 107 static pages และ build traces; checkout ยังสะอาดหลังตรวจ
+- ข้อจำกัดเครื่องทดสอบ: Node ในเครื่องเป็น v24.12.0 ขณะที่โครงการระบุ Node 20.x; `npm ci` ด้วย npm 11 หยุดเพราะ lockfile ขาด dependency ย่อยของ `pg` 5 ตัว แต่ npm 10.9.11 ติดตั้งจาก lockfile เดิมได้ การรัน full tests แบบไม่จำกัด workers หยุดโดยไม่มีรายงาน จึงยืนยันผลด้วย `--maxWorkers=2`; ยังไม่ได้รันบน Node 20 จริง
 - ยังไม่ได้ manual QA ด้วยบัญชีจริง, ฐาน staging หรืออุปกรณ์หลายขนาด; staging ยังเป็นโค้ดเก่าและไม่มี schema/บัญชี Google สำหรับ flow นี้
 - ตรวจ staging ซ้ำแบบอ่านอย่างเดียว: 70 collections, ข้อมูลราว 0.89 MB / 442 documents; Student 4 คนมีรหัสรายคนเดิมครบ, ไม่พบเลขที่หรือชื่อซ้ำในห้อง และไม่พบ Student ที่อ้างห้องซึ่งไม่มีอยู่; collection ใหม่ยังไม่ปรากฏ
 - ตรวจ Google login จริง: endpoint ผู้ให้บริการตอบ 200 แต่ไม่มี Google; URL สาธารณะใน Render ตรงกับ staging แต่ยังไม่มีค่า Google OAuth ระดับ service

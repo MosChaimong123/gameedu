@@ -197,6 +197,7 @@
 - [x] แยกขอบเขตไฟล์ Classroom จากงาน Admin ที่ค้างอยู่ และจัดทำ [Classroom staging release runbook](67-classroom-staging-release-runbook.md) พร้อมตารางตรวจรับ
 - [x] บันทึกสถานะ staging ที่ตรวจแบบอ่านอย่างเดียว, เงื่อนไขสำรอง/กู้คืน, schema preflight และข้อมูลบัญชีทดสอบที่ยังขาด
 - [x] ตรวจ read-only preflight ของข้อมูลนักเรียนเดิม และตรวจ endpoint Google login ของ staging; พบว่ายังไม่มี Google provider
+- [x] แยก checkout สะอาดของ commit Classroom แล้วรัน full tests 1,464 กรณีและ production build ผ่าน โดยไม่มีไฟล์ Admin ปน
 - [ ] ยืนยัน backup ที่กู้คืนได้และผล schema preflight บน staging ก่อนคำสั่งเขียนข้อมูล
 - [ ] ตั้ง Google OAuth ของ staging และให้บัญชี Google นักเรียนทดสอบเข้าสู่ระบบก่อน manual QA
 - [ ] ทดสอบด้วยบัญชีครูและ Google นักเรียนจริงหลังได้รับคำสั่ง deploy staging แยกต่างหาก

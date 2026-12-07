@@ -95,6 +95,20 @@ describe("student LINE self-linking", () => {
         });
     });
 
+    it("keeps the same code during status polling when consumedAt is absent", async () => {
+        mockStudentFindFirst.mockResolvedValue({
+            id: "student-1", name: "Somchai", loginCode: "S12345", userId: "user-1",
+            classroom: { id: "classroom-1", name: "M1/1" },
+        });
+        mockAccountLinkFindUnique.mockResolvedValue(null);
+        mockLinkCodeFindFirst.mockResolvedValue({ code: "483921", expiresAt: new Date("2026-06-03T13:10:00.000Z") });
+
+        const { getStudentLineLinkSnapshot } = await import("@/lib/line-bot/student-linking");
+        const result = await getStudentLineLinkSnapshot({ userId: "user-1", loginCode: "S12345", now: new Date("2026-06-03T13:01:00.000Z"), rotateExpiredCode: false });
+        expect(result.ok && !result.snapshot.linked && result.snapshot.code).toBe("483921");
+        expect(mockLinkCodeCreate).not.toHaveBeenCalled();
+    });
+
     it("returns linked status when LINE is already connected", async () => {
         mockStudentFindFirst.mockResolvedValue({
             id: "student-1",

@@ -196,7 +196,7 @@ export async function consumeStudentLineLinkCode(input: {
             const claimed = await tx.lineStudentLinkCode.updateMany({
                 where: {
                     id: codeRow.id,
-                    consumedAt: null,
+                    OR: [{ consumedAt: null }, { consumedAt: { isSet: false } }],
                     expiresAt: { gt: now },
                 },
                 data: { consumedAt: now, lineUserId: input.lineUserId },
@@ -298,33 +298,25 @@ async function getOrCreateActiveStudentLineLinkCode(input: {
     now: Date;
     rotateExpiredCode: boolean;
 }) {
-    const active = await db.lineStudentLinkCode.findFirst({
+    const latest = await db.lineStudentLinkCode.findFirst({
         where: {
             userId: input.userId,
             classroomId: input.classroomId,
-            consumedAt: null,
-            expiresAt: { gt: input.now },
         },
         orderBy: { createdAt: "desc" },
         select: {
             code: true,
             expiresAt: true,
+            consumedAt: true,
         },
     });
 
-    if (active) {
-        return active;
+    if (latest && !latest.consumedAt && latest.expiresAt.getTime() > input.now.getTime()) {
+        return latest;
     }
 
-    if (!input.rotateExpiredCode) {
-        const latest = await db.lineStudentLinkCode.findFirst({
-            where: { userId: input.userId, classroomId: input.classroomId },
-            orderBy: { createdAt: "desc" },
-            select: { code: true, expiresAt: true, consumedAt: true },
-        });
-        if (latest?.consumedAt || (latest && latest.expiresAt.getTime() <= input.now.getTime())) {
-            return { ...latest, code: "", expiresAt: latest.expiresAt };
-        }
+    if (latest && !input.rotateExpiredCode) {
+        return { code: "", expiresAt: latest.expiresAt };
     }
 
     return createUniqueStudentLineLinkCode(input);

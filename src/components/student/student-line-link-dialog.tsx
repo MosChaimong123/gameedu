@@ -261,17 +261,18 @@ export function StudentLineLinkDialog({
                                         </a>
                                     </Button>
                                 ) : null}
+                                {snapshot.codeUnavailable ? (
+                                    <Button variant="outline" onClick={() => void fetchSnapshot(true)} disabled={isLoading} className="rounded-2xl">
+                                        <RefreshCw className="h-4 w-4" />ขอรหัสใหม่
+                                    </Button>
+                                ) : (
+                                    <Button variant="outline" onClick={() => void handleCopy(snapshot.code, "studentLineLinkCopyCodeSuccess")} className="rounded-2xl">
+                                        <Copy className="h-4 w-4" />{t("studentLineLinkCopyCode")}
+                                    </Button>
+                                )}
                                 <Button
                                     variant="outline"
-                                    onClick={() => void handleCopy(snapshot.commandText, "studentLineLinkCopyCodeSuccess")}
-                                    className="rounded-2xl"
-                                >
-                                    <Copy className="h-4 w-4" />
-                                    {snapshot.codeUnavailable ? "ขอรหัสใหม่" : t("studentLineLinkCopyCode")}
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    onClick={() => void fetchSnapshot(true)}
+                                    onClick={() => void fetchSnapshot(false)}
                                     className="rounded-2xl"
                                     disabled={isLoading}
                                 >

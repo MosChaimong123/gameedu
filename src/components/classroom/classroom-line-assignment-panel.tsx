@@ -985,6 +985,7 @@ export function ClassroomLineAssignmentPanel({
     const [bindingDialogOpen, setBindingDialogOpen] = useState(openConnectionDialogOnMount);
     const [bindingCommand, setBindingCommand] = useState<LineBindingCommandPayload | null>(null);
     const [teacherLinkCommand, setTeacherLinkCommand] = useState<LineTeacherLinkCommandPayload | null>(null);
+    const [teacherLinkCommandLoading, setTeacherLinkCommandLoading] = useState(false);
     const [teacherLineLinked, setTeacherLineLinked] = useState<boolean | null>(null);
     const [teacherLinkRevoking, setTeacherLinkRevoking] = useState(false);
     const [bindingLoading, setBindingLoading] = useState(false);
@@ -1189,12 +1190,17 @@ export function ClassroomLineAssignmentPanel({
     }
 
     async function loadTeacherLinkCommand() {
+        setTeacherLinkCommandLoading(true);
+        setBindingError(null);
         try {
             const response = await fetch(`/api/classrooms/${classroom.id}/line-teacher-link-command`);
             if (!response.ok) throw new Error("โหลดคำสั่งยืนยัน LINE สำหรับครูไม่สำเร็จ");
             setTeacherLinkCommand((await response.json()) as LineTeacherLinkCommandPayload);
         } catch (error) {
+            setTeacherLinkCommand(null);
             setBindingError(error instanceof Error ? error.message : "โหลดคำสั่งยืนยัน LINE สำหรับครูไม่สำเร็จ");
+        } finally {
+            setTeacherLinkCommandLoading(false);
         }
     }
 
@@ -1676,7 +1682,11 @@ export function ClassroomLineAssignmentPanel({
                                                 <Clipboard className="mr-1.5 h-3.5 w-3.5" />
                                                 คัดลอกคำสั่งยืนยัน
                                             </Button>
+                                            <Button type="button" variant="outline" size="sm" className="h-9 w-full sm:w-auto" onClick={() => void loadTeacherLinkCommand()} disabled={teacherLinkCommandLoading}>
+                                                {teacherLinkCommandLoading ? "กำลังโหลดคำสั่ง..." : "ขอคำสั่งล่าสุด"}
+                                            </Button>
                                         </div>
+                                        <p className="text-xs text-indigo-800">หากบอทแจ้งว่ารหัสหมดอายุหรือใช้แล้ว ให้กด “ขอคำสั่งล่าสุด” แล้วส่งคำสั่งใหม่เพียงครั้งเดียว</p>
                                         <div className="overflow-x-auto rounded-xl border border-indigo-200 bg-white px-3 py-3 font-mono text-sm text-slate-800 break-all whitespace-pre-wrap">
                                             {teacherLinkCommand.command}
                                         </div>

@@ -573,12 +573,37 @@ export function formatLineTeacherAccountLinkedMessage(input: { teacherName: stri
     ].join("\n");
 }
 
-export function formatLineTeacherAccountLinkFailedMessage(): string {
-    return [
-        "ยืนยัน LINE สำหรับครูไม่สำเร็จ",
-        "คำสั่งอาจหมดอายุ ถูกใช้แล้ว หรือ LINE นี้เชื่อมกับบัญชีอื่นอยู่",
-        "กลับไปที่หน้า GameEdu ของห้องเรียน แล้วสร้างคำสั่งยืนยันใหม่อีกครั้ง",
-    ].join("\n");
+export function formatLineTeacherAccountLinkFailedMessage(
+    reason: "NOT_FOUND" | "EXPIRED" | "CONFLICT" | "FORBIDDEN" | "MODEL_UNAVAILABLE" | "RATE_LIMITED" = "EXPIRED",
+): string {
+    const detail = {
+        NOT_FOUND: [
+            "หารหัสนี้ไม่พบ อาจคัดลอกไม่ครบหรือเป็นรหัสเก่า",
+            "กลับไปที่ GameEdu แล้วกดขอคำสั่งล่าสุด จากนั้นคัดลอกทั้งคำสั่งใหม่ส่งในแชตส่วนตัวกับบอท",
+        ],
+        EXPIRED: [
+            "รหัสหมดอายุหรือถูกใช้ไปแล้ว คำสั่งยืนยันใช้ได้ครั้งเดียว",
+            "กลับไปที่ GameEdu แล้วกดขอคำสั่งล่าสุด คัดลอกคำสั่งใหม่และส่งในแชตส่วนตัวกับบอท",
+        ],
+        CONFLICT: [
+            "LINE นี้ผูกกับบัญชี TeachPlayEdu อื่นอยู่แล้ว",
+            "ถ้าเป็นบัญชีเดิมของคุณ ให้เข้า GameEdu ด้วยบัญชีนั้นแล้วยกเลิกการยืนยัน LINE ก่อน แล้วจึงสร้างคำสั่งใหม่",
+        ],
+        FORBIDDEN: [
+            "บัญชีนี้ไม่มีสิทธิ์ยืนยัน LINE ให้ห้องดังกล่าวแล้ว",
+            "ตรวจว่าคุณเข้าสู่ระบบบัญชีครูเจ้าของห้อง หรือให้ผู้ดูแลตรวจสอบสิทธิ์ห้องเรียน",
+        ],
+        MODEL_UNAVAILABLE: [
+            "ระบบยืนยัน LINE ยังไม่พร้อมใช้งาน",
+            "ไม่ต้องส่งรหัสซ้ำ กรุณาแจ้งผู้ดูแลระบบให้ตรวจการตั้งค่า LINE",
+        ],
+        RATE_LIMITED: [
+            "ส่งคำสั่งยืนยันหลายครั้งเกินกำหนดชั่วคราว",
+            "รอสักครู่ แล้วค่อยขอคำสั่งล่าสุดจาก GameEdu และส่งเพียงครั้งเดียว",
+        ],
+    }[reason];
+
+    return ["ยืนยัน LINE สำหรับครูไม่สำเร็จ", ...detail].join("\n");
 }
 
 export function formatLineTeacherAuthorizationRequiredMessage(): string {

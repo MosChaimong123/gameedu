@@ -304,7 +304,7 @@ export async function processDirectTextCommand(input: {
                     targetId: input.lineUserId,
                     metadata: { reason: protection.reason },
                 });
-                return { handled: true, replyText: formatLineTeacherAccountLinkFailedMessage() };
+                return { handled: true, replyText: formatLineTeacherAccountLinkFailedMessage("RATE_LIMITED") };
             }
             const result = await consumeTeacherLineLinkCode({
                 lineUserId: input.lineUserId,
@@ -320,7 +320,7 @@ export async function processDirectTextCommand(input: {
                     targetId: input.lineUserId,
                     metadata: { reason: result.reason },
                 });
-                return { handled: true, replyText: formatLineTeacherAccountLinkFailedMessage() };
+                return { handled: true, replyText: formatLineTeacherAccountLinkFailedMessage(result.reason) };
             }
             logAuditEvent({
                 action: "line.teacher.account_link",

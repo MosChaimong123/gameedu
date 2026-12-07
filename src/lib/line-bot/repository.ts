@@ -24,7 +24,7 @@ import {
 export async function upsertLineBotGroup(lineGroupId: string, name?: string | null): Promise<LineBotGroup> {
     return db.lineBotGroup.upsert({
         where: { lineGroupId },
-        create: { lineGroupId, name: name ?? undefined },
+        create: { lineGroupId, name: name ?? undefined, classroomId: null },
         update: {
             isActive: true,
             ...(name ? { name } : {}),
@@ -107,7 +107,10 @@ export async function bindLineGroupToClassroom(input: {
     }
 
     const claimed = await db.lineBotGroup.updateMany({
-        where: { id: group.id, classroomId: null },
+        where: {
+            id: group.id,
+            OR: [{ classroomId: null }, { classroomId: { isSet: false } }],
+        },
         data: { classroomId: classroom.id, isActive: true },
     });
     if (claimed.count > 0) return { ok: true, classroomName: classroom.name };

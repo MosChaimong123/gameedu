@@ -87,7 +87,10 @@ describe("LINE group classroom binding", () => {
             classroomName: "Room B",
         });
         expect(mockLineGroupUpdateMany).toHaveBeenCalledWith({
-            where: { id: "group-record-1", classroomId: null },
+            where: {
+                id: "group-record-1",
+                OR: [{ classroomId: null }, { classroomId: { isSet: false } }],
+            },
             data: { classroomId: "class-b", isActive: true },
         });
     });

@@ -223,6 +223,27 @@ export async function isLineTeacherAuthorizedForGroup(input: {
     return user.role === "ADMIN" || classroom.teacherId === link.userId;
 }
 
+export async function isLineTeacherAuthorizedForClassroom(input: {
+    lineUserId: string;
+    classroomId: string;
+}): Promise<boolean> {
+    const linkModel = getOptionalDbModel<TeacherAccountLinkModel>("lineTeacherAccountLink");
+    if (!linkModel) return false;
+
+    const link = await linkModel.findUnique({
+        where: { lineUserId: input.lineUserId },
+        select: { userId: true, lineUserId: true },
+    });
+    if (!link) return false;
+
+    const [user, classroom] = await Promise.all([
+        db.user.findUnique({ where: { id: link.userId }, select: { role: true } }),
+        db.classroom.findUnique({ where: { id: input.classroomId }, select: { teacherId: true } }),
+    ]);
+    if (!user || !classroom || !isTeacherOrAdmin(user.role)) return false;
+    return classroom.teacherId === link.userId;
+}
+
 export function buildTeacherLineLinkCommand(code: string): string {
     return `ยืนยันครู ${code}`;
 }

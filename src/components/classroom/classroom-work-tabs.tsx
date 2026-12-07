@@ -29,21 +29,17 @@ export function ClassroomWorkTabs({
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const initialSection = defaultSection === "courses" && !coursesEnabled ? "lessons" : defaultSection;
-    const rawAssignmentType = searchParams.get("assignmentType");
-    const assignmentType = rawAssignmentType === "score" || rawAssignmentType === "checklist" || rawAssignmentType === "legacy"
-        ? rawAssignmentType
-        : "all";
     const rawAssignmentStatus = searchParams.get("assignmentStatus");
     const assignmentStatus = rawAssignmentStatus === "open" || rawAssignmentStatus === "overdue" || rawAssignmentStatus === "no_due" || rawAssignmentStatus === "hidden"
         ? rawAssignmentStatus
         : "all";
 
-    const updateAssignmentFilter = (key: "assignmentType" | "assignmentStatus", value: string) => {
+    const updateAssignmentFilter = (value: string) => {
         const next = new URLSearchParams(searchParams.toString());
         next.set("tab", "work");
         next.set("work", "assignments");
-        if (value === "all") next.delete(key);
-        else next.set(key, value);
+        if (value === "all") next.delete("assignmentStatus");
+        else next.set("assignmentStatus", value);
         router.replace(`${pathname}?${next.toString()}`, { scroll: false });
     };
 
@@ -71,26 +67,13 @@ export function ClassroomWorkTabs({
                     initialClassFocus="assignments"
                     highlightAssignmentId={highlightAssignmentId}
                     workspace="work"
-                    assignmentTypeFilter={assignmentType}
                     assignmentStatusFilter={assignmentStatus}
                     googleSheetsEnabled={googleSheetsEnabled}
                     workFilters={
                         <div className="flex flex-wrap items-end gap-3">
-                            <div className="min-w-[140px] flex-1 space-y-1.5 sm:max-w-56">
-                                <label htmlFor="classroom-work-type-filter" className="text-xs font-bold text-slate-600">{t("classroomWorkTypeFilter")}</label>
-                                <Select value={assignmentType} onValueChange={(value) => updateAssignmentFilter("assignmentType", value)}>
-                                    <SelectTrigger id="classroom-work-type-filter" className="min-h-11"><SelectValue /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">{t("classroomWorkFilterAll")}</SelectItem>
-                                        <SelectItem value="score">{t("classroomWorkFilterScore")}</SelectItem>
-                                        <SelectItem value="checklist">{t("classroomWorkFilterChecklist")}</SelectItem>
-                                        <SelectItem value="legacy">{t("classroomWorkFilterLegacy")}</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="min-w-[140px] flex-1 space-y-1.5 sm:max-w-56">
+                            <div className="min-w-[180px] flex-1 space-y-1.5 sm:max-w-56">
                                 <label htmlFor="classroom-work-status-filter" className="text-xs font-bold text-slate-600">{t("classroomWorkStatusFilter")}</label>
-                                <Select value={assignmentStatus} onValueChange={(value) => updateAssignmentFilter("assignmentStatus", value)}>
+                                <Select value={assignmentStatus} onValueChange={updateAssignmentFilter}>
                                     <SelectTrigger id="classroom-work-status-filter" className="min-h-11"><SelectValue /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="all">{t("classroomWorkFilterAll")}</SelectItem>

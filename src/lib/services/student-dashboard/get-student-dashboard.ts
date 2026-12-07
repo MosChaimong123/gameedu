@@ -10,11 +10,13 @@ import type {
     SubmissionRecord,
 } from "./student-dashboard.types";
 import { getStudentLoginCodeVariants } from "@/lib/student-login-code";
+import { parseStudentTextSubmissionContent } from "@/lib/line-bot/submission-content";
 
 type StudentSubmission = {
     assignmentId: string;
     score: number;
     submittedAt: Date | string;
+    content?: string | null;
 };
 
 type ClassroomAssignment = {
@@ -113,6 +115,7 @@ export async function getStudentDashboard(
                     submittedAt: true,
                     attemptStartedAt: true,
                     quizCompletedAt: true,
+                    content: true,
                 },
             },
         },
@@ -176,7 +179,10 @@ export async function getStudentDashboard(
         student: studentRecord,
         classroom: classroomRecord,
         history: historyRecords,
-        submissions: submissions as SubmissionRecord[],
+        submissions: submissions.map((submission) => ({
+            ...submission,
+            teacherFeedback: parseStudentTextSubmissionContent(submission.content)?.teacherReview?.feedback ?? null,
+        })) as SubmissionRecord[],
         academicTotal,
         totalPositive,
         totalNegative,

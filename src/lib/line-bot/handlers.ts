@@ -4,6 +4,8 @@ import {
     formatClassroomBindingFailedMessage,
     formatClassroomBindingRequiredMessage,
     formatClassroomBindingSuccessMessage,
+    formatClassroomGroupAlreadyBoundMessage,
+    formatLineClassroomOwnerAuthorizationRequiredMessage,
     formatClassroomWorkReminder,
     formatClassroomWorkSummary,
     formatClassroomReminderHelpMessage,
@@ -28,6 +30,8 @@ import {
     formatLineStudentBindingSuccessMessage,
     formatLineTextSubmissionFailedMessage,
     formatLineTextSubmissionSuccessMessage,
+    formatLineTeacherSetupHelpMessage,
+    formatLineStudentSetupHelpMessage,
     formatStudentSelfServiceWork,
     parseLineDebtCommand,
 } from "@/lib/line-bot/commands";
@@ -39,7 +43,10 @@ import {
 } from "@/lib/line-bot/config";
 import { decodeLineClassroomBindingToken } from "@/lib/line-bot/classroom-binding-token";
 import { consumeStudentLineLinkCode } from "@/lib/line-bot/student-linking";
-import { consumeTeacherLineLinkCode } from "@/lib/line-bot/teacher-linking";
+import {
+    consumeTeacherLineLinkCode,
+    isLineTeacherAuthorizedForClassroom,
+} from "@/lib/line-bot/teacher-linking";
 import {
     authorizeLineCapability,
     resolveLineActor,
@@ -84,7 +91,17 @@ export async function handleLineWebhookEvent(event: WebhookEvent): Promise<void>
     }
 
     if (event.type === "leave" && event.source.type === "group" && event.source.groupId) {
-        await deactivateLineBotGroup(event.source.groupId);
+        const result = await deactivateLineBotGroup(event.source.groupId);
+        if (result?.classroomId) {
+            logAuditEvent({
+                action: "line.classroom.unbind",
+                category: "line",
+                status: "success",
+                targetType: "LineGroup",
+                targetId: event.source.groupId,
+                metadata: { classroomId: result.classroomId, reason: "bot_left_group" },
+            });
+        }
         return;
     }
 
@@ -197,10 +214,9 @@ function logLineReplyFailure(error: unknown): void {
     });
 }
 
-const DIRECT_QUICK_ACTIONS = [
-    { label: "งานของฉัน", data: "cmd=my_work", displayText: "งานของฉัน" },
-    { label: "คะแนนของฉัน", data: "cmd=my_scores", displayText: "คะแนนของฉัน" },
-    { label: "งานที่ส่งแล้ว", data: "cmd=my_submissions", displayText: "ส่งอะไรแล้ว" },
+const ROLE_SETUP_QUICK_ACTIONS = [
+    { label: "ครู", data: "cmd=setup_teacher", displayText: "ครู" },
+    { label: "นักเรียน", data: "cmd=setup_student", displayText: "นักเรียน" },
 ];
 
 function directPostbackToCommand(data: string): string | null {
@@ -208,6 +224,8 @@ function directPostbackToCommand(data: string): string | null {
     if (value === "my_work") return "my work";
     if (value === "my_scores") return "my scores";
     if (value === "my_submissions") return "my submissions";
+    if (value === "setup_teacher") return "ครู";
+    if (value === "setup_student") return "นักเรียน";
     return null;
 }
 
@@ -217,10 +235,18 @@ export async function processDirectTextCommand(input: {
 }): Promise<LineHandlerResult> {
     const command = parseLineDebtCommand(input.text);
     if (!command) {
-        return { handled: true, replyText: formatLineDirectHelpMessage() };
+        return {
+            handled: true,
+            replyText: formatLineDirectHelpMessage(),
+            quickActions: ROLE_SETUP_QUICK_ACTIONS,
+        };
     }
 
     switch (command.type) {
+        case "teacher_setup_help":
+            return { handled: true, replyText: formatLineTeacherSetupHelpMessage() };
+        case "student_setup_help":
+            return { handled: true, replyText: formatLineStudentSetupHelpMessage() };
         case "student_link_account": {
             const protection = await beginLineLinkAttempt({ kind: "student", lineUserId: input.lineUserId, code: command.code });
             if (!protection.allowed) {
@@ -323,14 +349,18 @@ export async function processDirectTextCommand(input: {
                     )
                     : formatLineStudentBindingRequiredMessage(),
                 quickActions:
-                    result.ok && result.summaries[0]?.studentUrl
-                        ? [
-                              {
-                                  type: "uri",
-                                  label: "เปิด GameEdu",
-                                  uri: result.summaries[0].studentUrl,
-                              },
-                          ]
+                    result.ok
+                        ? result.summaries.flatMap((summary) =>
+                              summary.items.flatMap((item) =>
+                                  item.submissionUrl
+                                      ? [{
+                                            type: "uri" as const,
+                                            label: `ส่ง ${item.assignmentCode ?? "งาน"}`,
+                                            uri: item.submissionUrl,
+                                        }]
+                                      : []
+                              )
+                          ).slice(0, 13)
                         : undefined,
             };
         }
@@ -398,7 +428,7 @@ export async function processDirectTextCommand(input: {
             return {
                 handled: true,
                 replyText: formatLineDirectHelpMessage(),
-                quickActions: DIRECT_QUICK_ACTIONS,
+                quickActions: ROLE_SETUP_QUICK_ACTIONS,
             };
         case "ping":
             return { handled: true, replyText: "pong - LINE bot พร้อมใช้งาน" };
@@ -641,6 +671,24 @@ export async function processGroupTextCommand(input: {
                 return { handled: true, replyText: formatClassroomBindingFailedMessage() };
             }
 
+            const ownerAuthorized = input.createdByLineUserId
+                ? await isLineTeacherAuthorizedForClassroom({
+                      lineUserId: input.createdByLineUserId,
+                      classroomId: decoded.classroomId,
+                  })
+                : false;
+            if (!ownerAuthorized) {
+                logAuditEvent({
+                    action: "line.classroom.bind",
+                    category: "line",
+                    status: "rejected",
+                    targetType: "LineGroup",
+                    targetId: input.lineGroupId,
+                    metadata: { reason: "classroom_owner_verification_required", classroomId: decoded.classroomId },
+                });
+                return { handled: true, replyText: formatLineClassroomOwnerAuthorizationRequiredMessage() };
+            }
+
             const result = await bindLineGroupToClassroom({
                 lineGroupId: input.lineGroupId,
                 classroomId: decoded.classroomId,
@@ -649,12 +697,21 @@ export async function processGroupTextCommand(input: {
                 logAuditEvent({
                     action: "line.classroom.bind",
                     category: "line",
-                    status: "error",
+                    status: result.reason === "ALREADY_BOUND" ? "rejected" : "error",
                     targetType: "LineGroup",
                     targetId: input.lineGroupId,
-                    metadata: { reason: "classroom_not_found", classroomId: decoded.classroomId },
+                    metadata: {
+                        reason: result.reason === "ALREADY_BOUND" ? "already_bound_to_another_classroom" : "classroom_not_found",
+                        classroomId: decoded.classroomId,
+                    },
                 });
-                return { handled: true, replyText: formatClassroomBindingFailedMessage() };
+                return {
+                    handled: true,
+                    replyText:
+                        result.reason === "ALREADY_BOUND"
+                            ? formatClassroomGroupAlreadyBoundMessage(result.classroomName ?? "ห้องเรียนอื่น")
+                            : formatClassroomBindingFailedMessage(),
+                };
             }
 
             logAuditEvent({

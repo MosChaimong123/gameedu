@@ -4,7 +4,7 @@ import { resolveEmailDeliveryReadiness } from "@/lib/email/email-delivery-readin
 import { pingOperationalDb } from "@/lib/ops/mongo-admin";
 import { db } from "@/lib/db";
 import { isLineBotConfigured } from "@/lib/line-bot/config";
-import { isR2Configured } from "@/lib/storage/r2-env";
+import { isPrivateAssignmentStorageConfigured, isR2Configured } from "@/lib/storage/r2-env";
 
 type CheckStatus = "ok" | "configured" | "not_configured" | "invalid" | "error";
 
@@ -13,6 +13,8 @@ type ReadinessChecks = {
     prisma: CheckStatus;
     lineBot: "configured" | "not_configured";
     r2Storage: "configured" | "not_configured";
+    privateAssignmentStorage: "configured" | "not_configured";
+    assignmentFileCleanup: "configured" | "not_configured";
     stripe: "configured" | "not_configured";
     emailDelivery: "configured" | "not_configured" | "invalid";
 };
@@ -42,6 +44,8 @@ export async function GET() {
         prisma: "ok",
         lineBot: isLineBotConfigured() ? "configured" : "not_configured",
         r2Storage: isR2Configured() ? "configured" : "not_configured",
+        privateAssignmentStorage: isPrivateAssignmentStorageConfigured() ? "configured" : "not_configured",
+        assignmentFileCleanup: isPrivateAssignmentStorageConfigured() && Boolean(process.env.ASSIGNMENT_FILE_CLEANUP_SECRET?.trim()) ? "configured" : "not_configured",
         stripe: env.STRIPE_SECRET_KEY ? "configured" : "not_configured",
         emailDelivery: emailDelivery.status,
     };

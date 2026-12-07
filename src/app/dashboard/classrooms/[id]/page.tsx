@@ -8,6 +8,7 @@ import { TranslatedTabsTriggers } from "@/components/classroom/translated-tabs-t
 import { ClassBoard } from "@/components/board/ClassBoard";
 import { ClassroomOverview } from "@/components/classroom/classroom-overview";
 import { ClassroomWorkTabs } from "@/components/classroom/classroom-work-tabs";
+import { ClassroomLineManagerPage } from "@/components/classroom/classroom-line-manager-page";
 import { ClassroomPageBackLink } from "./classroom-page-back-link";
 import { getClassroomDashboardForTeacher } from "@/lib/services/classroom-dashboard/get-classroom-dashboard";
 import { normalizeClassroomPageQuery } from "./classroom-page-query";
@@ -98,6 +99,10 @@ export default async function ClassroomPage(props: ClassroomPageProps) {
                         highlightAssignmentId={highlightAssignmentId}
                         googleSheetsEnabled={isGoogleSheetsGradebookEnabledForClass(classroom.id)}
                     />
+                </TabsContent>
+
+                <TabsContent value="line-work" className="mt-0 flex-1 overflow-y-auto">
+                    <ClassroomLineManagerPage classroom={classroom} />
                 </TabsContent>
 
                 <TabsContent value="attendance" className="mt-0 flex-1 overflow-y-auto">

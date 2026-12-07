@@ -83,6 +83,7 @@ export const classroomDashboardSelect = {
             visible: true,
             type: true,
             checklists: true,
+            gradingRubric: true,
             quizData: true,
             mediaReferences: true,
             maxScore: true,

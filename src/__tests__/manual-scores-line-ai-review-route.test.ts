@@ -51,6 +51,7 @@ describe("POST /api/classrooms/[id]/assignments/[assignmentId]/manual-scores LIN
         mockStudentFindUnique.mockResolvedValue({ id: "student-1", classId: "class-1" });
         mockAssignmentSubmissionFindUnique.mockResolvedValue({
             id: "submission-1",
+            score: 5,
             content: JSON.stringify({
                 mode: "line_text",
                 text: "My answer",
@@ -62,6 +63,9 @@ describe("POST /api/classrooms/[id]/assignments/[assignmentId]/manual-scores LIN
                     confidence: "medium",
                     feedback: "Good first pass",
                 },
+                teacherReview: { score: 6, reviewedAt: "2026-11-30T00:00:00.000Z", feedback: "ก่อนแก้" },
+                submissionState: "needs_review",
+                revisions: [{ revision: 2, state: "needs_review", submittedAt: "2026-11-30T00:00:00.000Z", actorLineUserId: "U1", linkedStudentId: "student-1" }],
             }),
         });
         mockAssignmentSubmissionUpsert.mockImplementation(async (args) => ({
@@ -92,6 +96,9 @@ describe("POST /api/classrooms/[id]/assignments/[assignmentId]/manual-scores LIN
             score: 8,
             reviewedBy: "teacher-1",
         });
+        expect(content.teacherReview).toMatchObject({ score: 8, reviewedBy: "teacher-1" });
+        expect(content.revisions).toHaveLength(1);
+        expect(content.submissionState).toBe("needs_review");
         expect(mockLogAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
             action: "line.assignment_ai_grade.accepted",
             category: "line",
@@ -136,5 +143,59 @@ describe("POST /api/classrooms/[id]/assignments/[assignmentId]/manual-scores LIN
         expect(res.status).toBe(400);
         expect(mockAssignmentSubmissionUpsert).not.toHaveBeenCalled();
         expect(mockLogAuditEvent).not.toHaveBeenCalled();
+    });
+
+    it("saves teacher feedback and audits a direct review of a LINE submission", async () => {
+        const { POST } = await import("@/app/api/classrooms/[id]/assignments/[assignmentId]/manual-scores/route");
+        const res = await POST(jsonRequest({
+            studentId: "student-1",
+            score: 7.5,
+            feedback: "เพิ่มตัวอย่างประกอบ",
+        }), {
+            params: Promise.resolve({ id: "class-1", assignmentId: "assignment-1" }),
+        });
+        const content = JSON.parse(mockAssignmentSubmissionUpsert.mock.calls[0][0].update.content);
+
+        expect(res.status).toBe(200);
+        expect(content.teacherReview).toMatchObject({ score: 7.5, feedback: "เพิ่มตัวอย่างประกอบ", reviewedBy: "teacher-1" });
+        expect(mockLogAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
+            action: "line.assignment_teacher_reviewed",
+            targetId: "submission-1",
+        }));
+    });
+
+    it("rejects overlong review feedback", async () => {
+        const { POST } = await import("@/app/api/classrooms/[id]/assignments/[assignmentId]/manual-scores/route");
+        const res = await POST(jsonRequest({ studentId: "student-1", score: 5, feedback: "x".repeat(601) }), {
+            params: Promise.resolve({ id: "class-1", assignmentId: "assignment-1" }),
+        });
+
+        expect(res.status).toBe(400);
+        expect(mockAssignmentSubmissionUpsert).not.toHaveBeenCalled();
+    });
+
+    it("restores the prior teacher score when the teacher rejects an accepted AI grade", async () => {
+        mockAssignmentSubmissionFindUnique.mockResolvedValue({
+            id: "submission-1",
+            score: 8,
+            content: JSON.stringify({
+                mode: "line_text",
+                text: "My answer",
+                submittedVia: "line",
+                aiPreliminaryGrading: { status: "graded", suggestedScore: 8, maxScore: 10, confidence: "high", feedback: "Good" },
+                aiPreliminaryReview: { status: "accepted", score: 8, previousScore: 4, reviewedAt: "2026-12-01T00:00:00.000Z" },
+            }),
+        });
+        const { POST } = await import("@/app/api/classrooms/[id]/assignments/[assignmentId]/manual-scores/route");
+        const res = await POST(jsonRequest({ studentId: "student-1", score: 8, lineAiReviewAction: "rejected" }), {
+            params: Promise.resolve({ id: "class-1", assignmentId: "assignment-1" }),
+        });
+        const saved = mockAssignmentSubmissionUpsert.mock.calls[0][0].update;
+        const content = JSON.parse(saved.content);
+
+        expect(res.status).toBe(200);
+        expect(saved.score).toBe(4);
+        expect(content.aiPreliminaryReview).toMatchObject({ status: "rejected", score: null, previousScore: 4 });
+        expect(content.teacherReview.score).toBe(4);
     });
 });

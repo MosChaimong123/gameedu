@@ -106,7 +106,7 @@ describe("line student binding", () => {
                 classroomName: "M1/1",
                 studentName: "Somchai",
                 studentUrl: null,
-                items: [{ assignmentCode: "A1", assignmentName: "A1 · Homework 1", deadline: null }],
+                items: [{ assignmentId: "assignment-1", assignmentCode: "A1", assignmentName: "A1 · Homework 1", deadline: null, submissionUrl: null }],
             },
         });
     });

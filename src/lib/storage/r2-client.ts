@@ -1,10 +1,10 @@
 import { S3Client } from "@aws-sdk/client-s3";
-import { isR2Configured } from "@/lib/storage/r2-env";
+import { isR2CredentialsConfigured } from "@/lib/storage/r2-env";
 
 let cachedClient: S3Client | null = null;
 
 export function getR2Client(env: NodeJS.ProcessEnv = process.env): S3Client {
-    if (!isR2Configured(env)) {
+    if (!isR2CredentialsConfigured(env)) {
         throw new Error("R2 is not configured");
     }
 

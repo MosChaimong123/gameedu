@@ -5,6 +5,9 @@ import { normalizeQuizTimeLimitMinutes } from "@/lib/quiz-attempt"
 import { getTeachingMediaUsageReferences, normalizeTeachingMediaReferences } from "@/lib/teaching-media-reference"
 import { sumWorksheetMaxScore } from "@/lib/worksheet-assignment"
 import { validateWorksheetData } from "@/lib/worksheet-schema"
+import { parseGradingRubric } from "@/lib/grading-rubric"
+import { cleanupAssignmentSubmissionFiles } from "@/lib/storage/cleanup-assignment-files"
+import { logAuditEvent } from "@/lib/security/audit-log"
 
 type UpdateClassroomAssignmentArgs = {
     teacherId: string
@@ -25,6 +28,7 @@ export type UpdateClassroomAssignmentResult =
     | { ok: false; reason: "quiz_requires_question_set" }
     | { ok: false; reason: "invalid_worksheet" }
     | { ok: false; reason: "invalid_quiz_review_mode" }
+    | { ok: false; reason: "invalid_rubric" }
     | { ok: false; reason: "question_set_not_found" }
     | { ok: true; assignment: unknown }
 
@@ -76,6 +80,12 @@ export async function updateClassroomAssignment(
 
     if (typeof body.name === "string") data.name = body.name
     if (typeof body.maxScore === "number") data.maxScore = body.maxScore
+    if (body.gradingRubric !== undefined) {
+        const targetMax = typeof body.maxScore === "number" ? body.maxScore : (await db.assignment.findUnique({ where: { id: args.assignmentId }, select: { maxScore: true } }))?.maxScore ?? 0
+        const rubric = parseGradingRubric(body.gradingRubric, targetMax)
+        if (body.gradingRubric != null && !rubric) return { ok: false, reason: "invalid_rubric" }
+        data.gradingRubric = rubric ?? null
+    }
     if (body.passScore !== undefined) {
         data.passScore =
             body.passScore === null || body.passScore === ""
@@ -84,6 +94,7 @@ export async function updateClassroomAssignment(
     }
     if (typeof body.type === "string") data.type = body.type
     if (body.checklists !== undefined) data.checklists = body.checklists as AssignmentPatchData["checklists"]
+    if (body.gradingRubric !== undefined) data.gradingRubric = body.gradingRubric as AssignmentPatchData["gradingRubric"]
     if (typeof body.visible === "boolean") data.visible = body.visible
     if (typeof body.order === "number") data.order = body.order
     if (body.description !== undefined) {
@@ -183,7 +194,7 @@ export async function deleteClassroomAssignment(
 
     const assignment = await db.assignment.findUnique({
         where: { id: args.assignmentId },
-        select: { id: true, classId: true },
+        select: { id: true, classId: true, submissions: { select: { studentId: true, content: true } } },
     })
     if (!assignment || assignment.classId !== args.classroomId) {
         return { ok: false, reason: "assignment_not_found" }
@@ -191,6 +202,21 @@ export async function deleteClassroomAssignment(
 
     await db.assignment.delete({
         where: { id: args.assignmentId },
+    })
+    const cleanup = await cleanupAssignmentSubmissionFiles(assignment.submissions.map((submission) => ({
+        classId: assignment.classId,
+        assignmentId: assignment.id,
+        studentId: submission.studentId,
+        content: submission.content,
+    })))
+    if (cleanup.failed > 0) logAuditEvent({
+        actorUserId: args.teacherId,
+        action: "assignment_submission_file.cleanup_failed",
+        category: "classroom",
+        status: "error",
+        targetType: "assignment",
+        targetId: assignment.id,
+        metadata: { classroomId: assignment.classId, failedFiles: cleanup.failed },
     })
 
     return { ok: true }

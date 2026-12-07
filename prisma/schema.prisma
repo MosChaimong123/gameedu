@@ -763,6 +763,7 @@ model Assignment {
   visible     Boolean  @default(true)
   type        String   @default("standard") // "standard", "checklist", "quiz"
   checklists  Json?    // Array of { id, text, points }
+  gradingRubric Json?  // Versioned teacher-defined criteria for AI-assisted grading
   quizData    Json?    // { questions: [] }
   mediaReferences Json?
   maxScore    Int      @default(100)
@@ -792,6 +793,7 @@ model AssignmentSubmission {
   studentId    String     @db.ObjectId
   score        Float      @default(0)
   content      String?    // Optional text/link submission
+  gradingRubricSnapshot Json? // Rubric copied when the submission is created/updated
   cheatingLogs Json?      // Log of browser tab switches etc
   /// Quiz: set when student opens first question; null for legacy / non-quiz rows
   attemptStartedAt DateTime?
@@ -804,6 +806,32 @@ model AssignmentSubmission {
   updatedAt    DateTime   @updatedAt
 
   @@unique([studentId, assignmentId])
+}
+
+/// Private student uploads are tracked independently from submissions so abandoned
+/// uploads and failed object deletions can be retried without retaining student data.
+model AssignmentSubmissionFile {
+  id                   String   @id @default(auto()) @map("_id") @db.ObjectId
+  fileId               String   @unique
+  storageKey           String
+  classId              String?  @db.ObjectId
+  assignmentId         String?  @db.ObjectId
+  studentId            String?  @db.ObjectId
+  submissionId         String?  @db.ObjectId
+  fileName             String
+  contentType          String
+  size                 Int
+  status               String   @default("uploading") // uploading | staged | attached | delete_pending | deleted
+  uploadedAt           DateTime @default(now())
+  expiresAt            DateTime
+  cleanupAttempts      Int      @default(0)
+  lastCleanupAt        DateTime?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([status, expiresAt])
+  @@index([submissionId])
+  @@index([studentId, assignmentId, status])
 }
 
 model StudentGroup {
@@ -1231,6 +1259,9 @@ model ClassroomLineReminderSetting {
   dueToday           Boolean  @default(true)
   overdue1d          Boolean  @default(true)
   weeklySummary      Boolean  @default(false)
+  quietHoursEnabled  Boolean? @default(false)
+  quietHoursStart    String?  @default("21:00")
+  quietHoursEnd      String?  @default("07:00")
   timezone           String   @default("Asia/Bangkok")
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt

@@ -40,9 +40,9 @@ import {
 } from "@/components/classroom/worksheet-submission-review-dialog";
 import { QuizAllowRetakeButton } from "@/components/classroom/quiz-allow-retake-button";
 import { parseWorksheetSubmissionContent } from "@/lib/worksheet-review";
-import { parseLineTextSubmissionContent } from "@/lib/line-bot/submission-content";
+import { parseLineTextSubmissionContent, parseStudentTextSubmissionContent } from "@/lib/line-bot/submission-content";
 import { isQuizSubmissionCompleted } from "@/lib/quiz-attempt";
-import { LineSubmissionReviewHint } from "@/components/classroom/line-submission-review-hint";
+import { LineSubmissionReviewHint, type LineSubmissionReviewAction } from "@/components/classroom/line-submission-review-hint";
 
 type ChecklistItem = string | { text?: string; points?: number };
 
@@ -301,8 +301,14 @@ export function ClassroomTable({
         const originalSubmission = getLiveSubmission(studentId, assignmentId) ?? undefined;
         const originalScore = originalSubmission?.score || 0;
         const lineSubmission = parseLineTextSubmissionContent(originalSubmission?.content);
+        const lastAiReview = lineSubmission?.aiPreliminaryReview;
+        const aiReferenceScore = lastAiReview?.score ?? (lineSubmission?.aiPreliminaryGrading.status === "graded"
+            ? lineSubmission.aiPreliminaryGrading.suggestedScore
+            : null);
         const shouldMarkLineAiEdited =
-            lineSubmission?.aiPreliminaryGrading.status === "graded" && !lineSubmission.aiPreliminaryReview;
+            lineSubmission?.aiPreliminaryGrading.status === "graded" &&
+            lastAiReview?.status !== "rejected" &&
+            currentScore !== aiReferenceScore;
         
         if (currentScore === originalScore) {
             setScoreSaveStates((prev) => ({ ...prev, [saveKey]: "saved" }));
@@ -333,6 +339,10 @@ export function ClassroomTable({
                 );
             }
             const data = (await res.json()) as { submissionId: string; score: number; content?: string | null };
+            setScores((prev) => ({
+                ...prev,
+                [studentId]: { ...(prev[studentId] ?? {}), [assignmentId]: data.score },
+            }));
             setSubmissionMap((prev) => ({
                 ...prev,
                 [studentId]: {
@@ -379,10 +389,13 @@ export function ClassroomTable({
     const handleApplyLineAiScore = async (
         studentId: string,
         assignmentId: string,
-        suggestedScore: number,
-        maxScore: number
-    ) => {
-        const boundedScore = Math.max(0, Math.min(maxScore, suggestedScore));
+        nextScore: number,
+        maxScore: number,
+        action: LineSubmissionReviewAction,
+        feedback: string,
+        criteria?: Array<{ title: string; score: number; maxScore: number }>
+    ): Promise<boolean> => {
+        const boundedScore = Math.max(0, Math.min(maxScore, nextScore));
         const originalSubmission = getLiveSubmission(studentId, assignmentId) ?? undefined;
         const key = `${studentId}-${assignmentId}`;
         setSavingLineAiReview(key);
@@ -401,7 +414,9 @@ export function ClassroomTable({
                 body: JSON.stringify({
                     studentId,
                     score: boundedScore,
-                    lineAiReviewAction: "accepted",
+                    ...(action !== "teacher_review" ? { lineAiReviewAction: action } : {}),
+                    feedback,
+                    ...(criteria ? { aiReviewCriteria: criteria } : {}),
                 }),
             });
 
@@ -417,6 +432,10 @@ export function ClassroomTable({
             }
 
             const data = (await res.json()) as { submissionId: string; score: number; content?: string | null };
+            setScores((prev) => ({
+                ...prev,
+                [studentId]: { ...(prev[studentId] ?? {}), [assignmentId]: data.score },
+            }));
             setSubmissionMap((prev) => ({
                 ...prev,
                 [studentId]: {
@@ -442,6 +461,7 @@ export function ClassroomTable({
                     },
                 },
             }));
+            return true;
         } catch (error) {
             toast({
                 title: t("toastAcademicScoreSaveFailedTitle"),
@@ -455,6 +475,7 @@ export function ClassroomTable({
                     [assignmentId]: originalSubmission?.score ?? 0,
                 },
             }));
+            return false;
         } finally {
             setSavingLineAiReview(null);
         }
@@ -831,13 +852,9 @@ export function ClassroomTable({
                                             ) : null}
                                             {formType === "score" && (
                                                 (() => {
-                                                    const lineSubmission = parseLineTextSubmissionContent(
+                                                    const lineSubmission = parseStudentTextSubmissionContent(
                                                         getLiveSubmission(student.id, a.id)?.content
                                                     );
-                                                    const aiGrade =
-                                                        lineSubmission?.aiPreliminaryGrading.status === "graded"
-                                                            ? lineSubmission.aiPreliminaryGrading
-                                                            : null;
                                                      const saveKey = `${student.id}-${a.id}`;
                                                      const saveStatus = scoreSaveStates[saveKey];
                                                     return (
@@ -879,16 +896,13 @@ export function ClassroomTable({
                                                             {lineSubmission ? (
                                                                 <LineSubmissionReviewHint
                                                                     content={lineSubmission}
+                                                                    submissionId={getLiveSubmission(student.id, a.id)?.id}
+                                                                    currentScore={scores[student.id]?.[a.id] ?? 0}
+                                                                    maxScore={a.maxScore}
+                                                                    rubric={a.gradingRubric as { version?: number; criteria?: Array<{ title: string; description: string; points: number }> } | null}
                                                                     applying={savingLineAiReview === `${student.id}-${a.id}`}
-                                                                    onApplySuggestedScore={
-                                                                        aiGrade
-                                                                            ? () => handleApplyLineAiScore(
-                                                                                student.id,
-                                                                                a.id,
-                                                                                aiGrade.suggestedScore,
-                                                                                a.maxScore
-                                                                            )
-                                                                            : undefined
+                                                                    onReviewAction={(action, score, feedback) =>
+                                                                        handleApplyLineAiScore(student.id, a.id, score, a.maxScore, action, feedback)
                                                                     }
                                                                 />
                                                             ) : null}
@@ -1183,13 +1197,9 @@ export function ClassroomTable({
                                     <TableCell key={a.id} className="text-center p-1 border-r">
                                         {dbAssignmentTypeToFormType(a.type) === "score" && (
                                             (() => {
-                                                const lineSubmission = parseLineTextSubmissionContent(
+                                                const lineSubmission = parseStudentTextSubmissionContent(
                                                     getLiveSubmission(student.id, a.id)?.content
                                                 );
-                                                const aiGrade =
-                                                    lineSubmission?.aiPreliminaryGrading.status === "graded"
-                                                        ? lineSubmission.aiPreliminaryGrading
-                                                        : null;
                                                 return (
                                                     <div className="flex flex-col items-center gap-1">
                                                         <Input
@@ -1209,17 +1219,14 @@ export function ClassroomTable({
                                                         {lineSubmission ? (
                                                             <LineSubmissionReviewHint
                                                                 content={lineSubmission}
+                                                                submissionId={getLiveSubmission(student.id, a.id)?.id}
+                                                                currentScore={scores[student.id]?.[a.id] ?? 0}
+                                                                maxScore={a.maxScore}
+                                                                rubric={a.gradingRubric as { version?: number; criteria?: Array<{ title: string; description: string; points: number }> } | null}
                                                                 compact
                                                                 applying={savingLineAiReview === `${student.id}-${a.id}`}
-                                                                onApplySuggestedScore={
-                                                                    aiGrade
-                                                                        ? () => handleApplyLineAiScore(
-                                                                            student.id,
-                                                                            a.id,
-                                                                            aiGrade.suggestedScore,
-                                                                            a.maxScore
-                                                                        )
-                                                                        : undefined
+                                                                onReviewAction={(action, score, feedback) =>
+                                                                    handleApplyLineAiScore(student.id, a.id, score, a.maxScore, action, feedback)
                                                                 }
                                                             />
                                                         ) : null}

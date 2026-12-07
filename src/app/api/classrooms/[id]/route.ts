@@ -15,6 +15,8 @@ import {
 } from "@/lib/services/classroom-settings/update-classroom-basics";
 import { getClassroomDashboardForTeacher } from "@/lib/services/classroom-dashboard/get-classroom-dashboard";
 import { isTeacherOrAdmin } from "@/lib/role-guards";
+import { cleanupAssignmentSubmissionFiles } from "@/lib/storage/cleanup-assignment-files";
+import { logAuditEvent } from "@/lib/security/audit-log";
 
 export async function GET(
     req: Request,
@@ -63,12 +65,34 @@ export async function DELETE(
     }
 
     try {
+        const beforeDelete = await db.classroom.findFirst({
+            where: { id, teacherId: session.user.id as string },
+            select: { id: true, assignments: { select: { id: true, submissions: { select: { studentId: true, content: true } } } } },
+        });
         const classroom = await db.classroom.delete({
             where: {
                 id,
                 teacherId: session.user.id as string,
             },
         });
+
+        if (beforeDelete) {
+            const cleanup = await cleanupAssignmentSubmissionFiles(beforeDelete.assignments.flatMap((assignment) => assignment.submissions.map((submission) => ({
+                classId: beforeDelete.id,
+                assignmentId: assignment.id,
+                studentId: submission.studentId,
+                content: submission.content,
+            }))));
+            if (cleanup.failed > 0) logAuditEvent({
+                actorUserId: session.user.id,
+                action: "assignment_submission_file.cleanup_failed",
+                category: "classroom",
+                status: "error",
+                targetType: "classroom",
+                targetId: beforeDelete.id,
+                metadata: { failedFiles: cleanup.failed },
+            });
+        }
 
         return NextResponse.json(classroom);
     } catch (error) {

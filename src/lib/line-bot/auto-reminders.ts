@@ -1,10 +1,10 @@
 import { db } from "@/lib/db";
 import { pushLineFlex } from "@/lib/line-bot/client";
 import { canUseLineFeature, type LinePlanTeacher } from "@/lib/line-bot/plan-access";
-import { createMissingStudentNameResolver } from "@/lib/line-bot/missing-student-names";
 import { buildReminderFlexBubble, type ReminderFlexTone, type ChecklistItemSummary } from "@/lib/line-bot/reminder-flex";
 import {
     isLineReminderTypeEnabled,
+    isWithinClassroomLineQuietHours,
     normalizeClassroomLineReminderSetting,
     type ClassroomLineReminderSettingSnapshot,
     type LineReminderType,
@@ -38,6 +38,9 @@ type ReminderSettingModel = {
             dueToday: true;
             overdue1d: true;
             weeklySummary: true;
+            quietHoursEnabled: true;
+            quietHoursStart: true;
+            quietHoursEnd: true;
         };
     }): Promise<ClassroomLineReminderSettingSnapshot[]>;
 };
@@ -142,6 +145,9 @@ export async function runLineAutoReminders(
                       dueToday: true,
                       overdue1d: true,
                       weeklySummary: true,
+                      quietHoursEnabled: true,
+                      quietHoursStart: true,
+                      quietHoursEnd: true,
                   },
               })
             : [];
@@ -157,21 +163,6 @@ export async function runLineAutoReminders(
     let skippedDuplicateCount = 0;
     let failedCount = 0;
     const items: LineDispatchItemResult[] = [];
-
-    // Reuse one name resolver per group+classroom so bindings are loaded once.
-    const resolverCache = new Map<string, Awaited<ReturnType<typeof createMissingStudentNameResolver>>>();
-    async function getResolverFor(candidate: ReminderCandidate) {
-        const key = `${candidate.lineGroupId}:${candidate.classroomId}`;
-        let resolver = resolverCache.get(key);
-        if (!resolver) {
-            resolver = await createMissingStudentNameResolver({
-                lineGroupId: candidate.lineGroupId,
-                classroomId: candidate.classroomId,
-            });
-            resolverCache.set(key, resolver);
-        }
-        return resolver;
-    }
 
     for (const candidate of candidates) {
         const baseItem = {
@@ -195,9 +186,6 @@ export async function runLineAutoReminders(
             },
             now,
             send: async () => {
-            const resolveMissingNames = await getResolverFor(candidate);
-            const missingStudents = await resolveMissingNames(candidate.missingStudentList);
-
             let checklistItems: ChecklistItemSummary[] | undefined;
             if (candidate.checklistRawItems && candidate.checklistRawItems.length > 0) {
                 checklistItems = await Promise.all(
@@ -205,19 +193,20 @@ export async function runLineAutoReminders(
                         text: item.text,
                         submittedCount: item.totalStudents - item.missingStudentList.length,
                         totalStudents: item.totalStudents,
-                        missingStudents: await resolveMissingNames(item.missingStudentList),
                     }))
                 );
             }
 
+            const appUrl = getAppUrl();
             const bubble = buildReminderFlexBubble({
                 tone: TONE_BY_TYPE[candidate.reminderType],
                 classroomName: candidate.classroomName,
                 assignmentName: candidate.assignmentName,
                 deadline: candidate.deadline,
                 missingSubmissions: candidate.missingSubmissions,
-                missingStudents,
-                footerUrl: getAppUrl(),
+                footerUrl: appUrl
+                    ? `${appUrl}/student/access/assignments/${encodeURIComponent(candidate.assignmentId)}`
+                    : undefined,
                 checklistItems,
             });
             await pushLineFlex(
@@ -308,6 +297,7 @@ function buildCandidatesForGroup(
 
     const reminderSetting = normalizeClassroomLineReminderSetting(group.classroom.id, setting);
     if (!reminderSetting.enabled) return [];
+    if (isWithinClassroomLineQuietHours(now, reminderSetting)) return [];
     const academicConfig = parseClassroomAcademicConfig(group.classroom.academicConfig);
     const trackedAssignmentIds = new Set(
         group.classroom.academicConfig === undefined

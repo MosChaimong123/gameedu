@@ -10,6 +10,7 @@
 
 import {
     isLineReminderTypeEnabled,
+    isWithinClassroomLineQuietHours,
     type ClassroomLineReminderSettingSnapshot,
     type LineReminderType,
 } from "@/lib/line-bot/reminder-settings";
@@ -66,6 +67,9 @@ export function buildDryRunCandidates(
     }
     if (!setting.enabled) {
         return { wouldSend: [], alreadySent: [], blockedReason: "auto_reminder_disabled" };
+    }
+    if (isWithinClassroomLineQuietHours(now, setting)) {
+        return { wouldSend: [], alreadySent: [], blockedReason: "quiet_hours" };
     }
 
     const wouldSend: DryRunCandidate[] = [];

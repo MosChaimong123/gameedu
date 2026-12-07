@@ -2,6 +2,7 @@
 
 import { useLanguage } from "@/components/providers/language-provider"
 import { TabsTrigger } from "@/components/ui/tabs"
+import { MessageCircleMore } from "lucide-react"
 
 export function TranslatedTabsTriggers() {
     const { t } = useLanguage()
@@ -17,6 +18,10 @@ export function TranslatedTabsTriggers() {
             </TabsTrigger>
             <TabsTrigger className={triggerClassName} value="work" suppressHydrationWarning>
                 {t("classroomNavWork")}
+            </TabsTrigger>
+            <TabsTrigger className={triggerClassName} value="line-work" suppressHydrationWarning>
+                <MessageCircleMore className="mr-1.5 h-4 w-4 text-emerald-600" />
+                {t("classroomNavLineWork")}
             </TabsTrigger>
             <TabsTrigger className={triggerClassName} value="attendance" suppressHydrationWarning>
                 {t("classroomNavAttendanceBehavior")}

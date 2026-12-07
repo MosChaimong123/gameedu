@@ -50,6 +50,9 @@ export async function PATCH(
         if (!result.ok && result.reason === "invalid_quiz_review_mode") {
             return createAppErrorResponse("INVALID_PAYLOAD", "Invalid quizReviewMode", 400);
         }
+        if (!result.ok && result.reason === "invalid_rubric") {
+            return createAppErrorResponse("INVALID_PAYLOAD", "Rubric criteria must be valid and sum to the assignment max score", 400);
+        }
         if (!result.ok && result.reason === "question_set_not_found") {
             return createAppErrorResponse("NOT_FOUND", NOT_FOUND_MESSAGE, 404);
         }

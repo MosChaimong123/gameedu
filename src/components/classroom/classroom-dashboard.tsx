@@ -58,7 +58,6 @@ interface ClassroomDashboardProps {
     /** When set from reward audit deep-links, keep game pin context for remediation audit logs. */
     initialRewardGamePin?: string | null;
     workspace?: "default" | "work" | "attendance" | "behavior";
-    assignmentTypeFilter?: "all" | "score" | "checklist" | "legacy";
     assignmentStatusFilter?: "all" | "open" | "overdue" | "no_due" | "hidden";
     initialAttendanceDate?: string;
     googleSheetsEnabled?: boolean;
@@ -72,7 +71,6 @@ export function ClassroomDashboard({
     initialManageStudentId = null,
     initialRewardGamePin = null,
     workspace = "default",
-    assignmentTypeFilter = "all",
     assignmentStatusFilter = "all",
     initialAttendanceDate,
     googleSheetsEnabled = false,
@@ -248,13 +246,6 @@ export function ClassroomDashboard({
         return type === "quiz" || type === "worksheet";
     }).length;
     const visibleAssignments = classroom.assignments.filter((assignment) => {
-        const type = dbAssignmentTypeToFormType(assignment.type);
-        const typeMatches =
-            assignmentTypeFilter === "all" ||
-            type === assignmentTypeFilter ||
-            (assignmentTypeFilter === "legacy" && (type === "quiz" || type === "worksheet"));
-        if (!typeMatches) return false;
-
         if (assignmentStatusFilter === "hidden") return !assignment.visible;
         if (assignmentStatusFilter === "overdue") {
             return assignment.visible && Boolean(assignment.deadline) && isAssignmentDeadlinePast(assignment.deadline);

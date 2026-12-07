@@ -12,6 +12,7 @@ import {
     MAX_STUDENT_LOGIN_CODE_LENGTH,
     STUDENT_LOGIN_CODE_LENGTH,
 } from "@/lib/student-login-code";
+import { getSafeStudentNextPath } from "@/lib/auth/student-next-path";
 
 export function StudentLoginForm({ isLoggedIn }: { isLoggedIn: boolean }) {
     const [code, setCode] = useState("");
@@ -38,7 +39,7 @@ export function StudentLoginForm({ isLoggedIn }: { isLoggedIn: boolean }) {
             router.replace("/student?error=invalid_code");
             return;
         }
-        router.replace("/student/access");
+        router.replace(getSafeStudentNextPath(searchParams.get("next")));
     };
 
     return (

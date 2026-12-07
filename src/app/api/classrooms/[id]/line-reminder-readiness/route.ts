@@ -48,6 +48,9 @@ type ReminderSettingModel = {
             dueToday: true;
             overdue1d: true;
             weeklySummary: true;
+            quietHoursEnabled: true;
+            quietHoursStart: true;
+            quietHoursEnd: true;
         };
     }): Promise<ClassroomLineReminderSettingSnapshot | null>;
 };
@@ -143,6 +146,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
                   dueToday: true,
                   overdue1d: true,
                   weeklySummary: true,
+                  quietHoursEnabled: true,
+                  quietHoursStart: true,
+                  quietHoursEnd: true,
               },
           })
         : null;

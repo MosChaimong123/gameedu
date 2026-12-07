@@ -11,7 +11,6 @@ import type { messagingApi } from "@line/bot-sdk";
 import { db } from "@/lib/db";
 import { pushLineFlex } from "@/lib/line-bot/client";
 import { canUseLineFeature } from "@/lib/line-bot/plan-access";
-import { createMissingStudentNameResolver } from "@/lib/line-bot/missing-student-names";
 import { buildReminderFlexBubble, type ReminderFlexTone } from "@/lib/line-bot/reminder-flex";
 import { isTeacherOrAdmin } from "@/lib/role-guards";
 import {
@@ -186,14 +185,9 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
             const deliveryClaims: Array<{ id: string; attemptCount: number }> = [];
 
             try {
-                const resolveMissingNames = await createMissingStudentNameResolver({
-                    lineGroupId: group.lineGroupId,
-                    classroomId: classroom.id,
-                });
                 const bubbles: messagingApi.FlexBubble[] = [];
                 for (const assignment of carouselAssignments) {
                     const tone: ReminderFlexTone = assignment.overdue ? "overdue" : assignment.dueSoon ? "today" : "before";
-                    const missingStudents = await resolveMissingNames(assignment.missingStudentList);
                     bubbles.push(
                         buildReminderFlexBubble({
                             tone,
@@ -202,7 +196,6 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
                             deadline: assignment.deadline,
                             missingSubmissions: assignment.missingSubmissions,
                             totalStudents: classroom.students.length,
-                            missingStudents,
                             footerUrl: getAppUrl(),
                         })
                     );

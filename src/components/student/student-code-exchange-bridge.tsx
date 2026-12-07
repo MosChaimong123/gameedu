@@ -2,8 +2,9 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { getSafeStudentNextPath } from "@/lib/auth/student-next-path";
 
-export function StudentCodeExchangeBridge({ code }: { code: string }) {
+export function StudentCodeExchangeBridge({ code, next }: { code: string; next?: string }) {
   const router = useRouter();
 
   useEffect(() => {
@@ -14,10 +15,10 @@ export function StudentCodeExchangeBridge({ code }: { code: string }) {
       body: JSON.stringify({ code }),
     }).then((response) => {
       if (!active) return;
-      router.replace(response.ok ? "/student/access" : "/student?error=invalid_code");
+      router.replace(response.ok ? getSafeStudentNextPath(next) : "/student?error=invalid_code");
     });
     return () => { active = false; };
-  }, [code, router]);
+  }, [code, next, router]);
 
   return (
     <main className="flex min-h-[100dvh] items-center justify-center bg-slate-50 p-6">

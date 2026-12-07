@@ -41,6 +41,7 @@ next-env.d.ts
 
 # local board uploads (use R2 in production)
 /public/uploads/
+/.private-assignment-uploads/
 
 # Sentry build artifacts
 .sentryclirc

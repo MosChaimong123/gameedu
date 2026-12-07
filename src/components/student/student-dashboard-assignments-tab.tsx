@@ -428,6 +428,12 @@ export function StudentDashboardAssignmentsTab({
                                                 }`}
                                             />
                                         </div>
+                                        {submission?.teacherFeedback?.trim() ? (
+                                            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-950">
+                                                <p className="mb-1 text-xs font-black">ข้อเสนอแนะจากครู</p>
+                                                <p className="whitespace-pre-wrap break-words leading-6">{submission.teacherFeedback}</p>
+                                            </div>
+                                        ) : null}
                                         {(isQuiz || isWorksheet) && !isCompleted ? (
                                             <div className="mt-4">
                                                 {isDeadlinePast ? (
@@ -458,6 +464,15 @@ export function StudentDashboardAssignmentsTab({
                                                         </Link>
                                                     </Button>
                                                 )}
+                                            </div>
+                                        ) : null}
+                                        {!isQuiz && !isWorksheet && !isChecklist ? (
+                                            <div className="mt-4">
+                                                <Button asChild className="h-11 w-full rounded-xl font-black shadow-md">
+                                                    <Link href={`/student/access/assignments/${assignment.id}`}>
+                                                        {t(isDeadlinePast ? "studentDashViewSubmission" : "studentDashSubmitAssignment")}
+                                                    </Link>
+                                                </Button>
                                             </div>
                                         ) : null}
                                         {isChecklist && assignment.checklists && (

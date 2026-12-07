@@ -20,6 +20,7 @@ const mockUpsertLineBotGroup = vi.fn();
 const mockConsumeStudentLineLinkCode = vi.fn();
 const mockConsumeTeacherLineLinkCode = vi.fn();
 const mockIsLineTeacherAuthorizedForGroup = vi.fn();
+const mockIsLineTeacherAuthorizedForClassroom = vi.fn();
 const mockBeginLineLinkAttempt = vi.fn();
 const mockRecordFailedLineLinkAttempt = vi.fn();
 
@@ -41,6 +42,7 @@ vi.mock("@/lib/line-bot/student-linking", () => ({
 
 vi.mock("@/lib/line-bot/teacher-linking", () => ({
     consumeTeacherLineLinkCode: mockConsumeTeacherLineLinkCode,
+    isLineTeacherAuthorizedForClassroom: mockIsLineTeacherAuthorizedForClassroom,
     isLineTeacherAuthorizedForGroup: mockIsLineTeacherAuthorizedForGroup,
 }));
 
@@ -92,6 +94,7 @@ describe("line-bot handlers", () => {
         mockConsumeStudentLineLinkCode.mockResolvedValue({ ok: false, reason: "NOT_FOUND" });
         mockConsumeTeacherLineLinkCode.mockResolvedValue({ ok: false, reason: "NOT_FOUND" });
         mockIsLineTeacherAuthorizedForGroup.mockResolvedValue(false);
+        mockIsLineTeacherAuthorizedForClassroom.mockResolvedValue(false);
         mockBeginLineLinkAttempt.mockResolvedValue({ allowed: true });
         mockRecordFailedLineLinkAttempt.mockResolvedValue(undefined);
         mockGetClassroomReminderSummaryForLineGroup.mockResolvedValue(null);
@@ -111,6 +114,55 @@ describe("line-bot handlers", () => {
 
         expect(result).toMatchObject({ handled: true });
         expect(result.replyText).toContain("LINE");
+    });
+
+    it("offers one shared onboarding message with teacher and student choices", async () => {
+        const { handleLineWebhookEvent } = await import("@/lib/line-bot/handlers");
+        await handleLineWebhookEvent({
+            type: "message",
+            replyToken: "reply-token-1",
+            source: { type: "user", userId: "line-user-1" },
+            message: {
+                type: "text",
+                id: "message-onboarding",
+                quoteToken: "quote-token-onboarding",
+                text: "สวัสดี",
+            },
+            mode: "active",
+            timestamp: 1,
+            webhookEventId: "event-onboarding",
+            deliveryContext: { isRedelivery: false },
+        });
+
+        expect(mockReplyLineTextWithQuickActions).toHaveBeenCalledWith(
+            "reply-token-1",
+            expect.stringContaining("ครู หรือ นักเรียน"),
+            expect.arrayContaining([
+                expect.objectContaining({ label: "ครู", data: "cmd=setup_teacher", displayText: "ครู" }),
+                expect.objectContaining({ label: "นักเรียน", data: "cmd=setup_student", displayText: "นักเรียน" }),
+            ])
+        );
+    });
+
+    it.each([
+        ["setup_teacher", "วิธีเชื่อม LINE สำหรับครู", "นักเรียน"],
+        ["setup_student", "วิธีเชื่อม LINE สำหรับนักเรียน", "ยืนยันครู"],
+    ])("routes the %s quick reply to only its matching instructions", async (selection, expected, excluded) => {
+        const { handleLineWebhookEvent } = await import("@/lib/line-bot/handlers");
+        await handleLineWebhookEvent({
+            type: "postback",
+            replyToken: "reply-token-1",
+            source: { type: "user", userId: "line-user-1" },
+            postback: { data: `cmd=${selection}` },
+            mode: "active",
+            timestamp: 1,
+            webhookEventId: `event-${selection}`,
+            deliveryContext: { isRedelivery: false },
+        });
+
+        const [, replyText] = mockReplyLineText.mock.calls[0] ?? [];
+        expect(replyText).toContain(expected);
+        expect(replyText).not.toContain(excluded);
     });
 
     it("links a student account from a private LINE chat", async () => {
@@ -297,6 +349,46 @@ describe("line-bot handlers", () => {
 
         expect(result.handled).toBe(false);
         expect(mockBindLineGroupToClassroom).not.toHaveBeenCalled();
+    });
+
+    it("requires the verified classroom owner to send a valid binding token", async () => {
+        const { encodeLineClassroomBindingToken } = await import("@/lib/line-bot/classroom-binding-token");
+        const { processGroupTextCommand } = await import("@/lib/line-bot/handlers");
+        const { token } = encodeLineClassroomBindingToken("507f1f77bcf86cd799439011", "test-secret");
+
+        const result = await processGroupTextCommand({
+            lineGroupId: "line-group-1",
+            createdByLineUserId: "line-user-not-owner",
+            text: `bind classroom ${token}`,
+        });
+
+        expect(result.replyText).toContain("ครูเจ้าของห้อง");
+        expect(mockIsLineTeacherAuthorizedForClassroom).toHaveBeenCalledWith({
+            lineUserId: "line-user-not-owner",
+            classroomId: "507f1f77bcf86cd799439011",
+        });
+        expect(mockBindLineGroupToClassroom).not.toHaveBeenCalled();
+    });
+
+    it("explains that an already-bound group must be explicitly removed before moving", async () => {
+        mockIsLineTeacherAuthorizedForClassroom.mockResolvedValue(true);
+        mockBindLineGroupToClassroom.mockResolvedValue({
+            ok: false,
+            reason: "ALREADY_BOUND",
+            classroomName: "Room A",
+        });
+        const { encodeLineClassroomBindingToken } = await import("@/lib/line-bot/classroom-binding-token");
+        const { processGroupTextCommand } = await import("@/lib/line-bot/handlers");
+        const { token } = encodeLineClassroomBindingToken("507f1f77bcf86cd799439011", "test-secret");
+
+        const result = await processGroupTextCommand({
+            lineGroupId: "line-group-1",
+            createdByLineUserId: "line-owner-1",
+            text: `bind classroom ${token}`,
+        });
+
+        expect(result.replyText).toContain("Room A");
+        expect(result.replyText).toContain("ลบบอทออกจากกลุ่มเดิม");
     });
 
     it("links a teacher account from a private LINE chat", async () => {

@@ -7,7 +7,7 @@ import {
     createAppErrorResponse,
 } from "@/lib/api-error";
 import { db } from "@/lib/db";
-import { getLineClassroomBindingSecret } from "@/lib/line-bot/config";
+import { getLineBotChatUrl, getLineClassroomBindingSecret } from "@/lib/line-bot/config";
 import { encodeLineClassroomBindingToken } from "@/lib/line-bot/classroom-binding-token";
 import { isTeacherOrAdmin } from "@/lib/role-guards";
 import { NextResponse } from "next/server";
@@ -56,5 +56,6 @@ export async function GET(
         classroomName: classroom.name,
         command: `ผูกห้อง ${token}`,
         expiresAt,
+        botChatUrl: getLineBotChatUrl() ?? null,
     });
 }

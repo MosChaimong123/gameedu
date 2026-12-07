@@ -98,6 +98,32 @@ describe("LINE teacher linking", () => {
         }));
     });
 
+    it("authorizes classroom binding only for a verified owner identity", async () => {
+        mockLinkFindUnique.mockResolvedValue({ userId: "teacher-1", lineUserId: "line-teacher-1" });
+        mockUserFindUnique.mockResolvedValue({ id: "teacher-1", role: "TEACHER" });
+        mockClassroomFindUnique.mockResolvedValue({ teacherId: "teacher-1" });
+
+        const { isLineTeacherAuthorizedForClassroom } = await import("@/lib/line-bot/teacher-linking");
+        await expect(
+            isLineTeacherAuthorizedForClassroom({ lineUserId: "line-teacher-1", classroomId: "class-1" })
+        ).resolves.toBe(true);
+        expect(mockLinkFindUnique).toHaveBeenCalledWith({
+            where: { lineUserId: "line-teacher-1" },
+            select: { userId: true, lineUserId: true },
+        });
+    });
+
+    it("rejects a verified teacher who does not own the target classroom", async () => {
+        mockLinkFindUnique.mockResolvedValue({ userId: "teacher-2", lineUserId: "line-teacher-2" });
+        mockUserFindUnique.mockResolvedValue({ id: "teacher-2", role: "TEACHER" });
+        mockClassroomFindUnique.mockResolvedValue({ teacherId: "teacher-1" });
+
+        const { isLineTeacherAuthorizedForClassroom } = await import("@/lib/line-bot/teacher-linking");
+        await expect(
+            isLineTeacherAuthorizedForClassroom({ lineUserId: "line-teacher-2", classroomId: "class-1" })
+        ).resolves.toBe(false);
+    });
+
     it("rejects reuse of a LINE identity linked to another teacher", async () => {
         mockCodeFindUnique.mockResolvedValue({
             id: "code-1",

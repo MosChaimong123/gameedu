@@ -8,8 +8,11 @@ import {
     createAppErrorResponse,
 } from "@/lib/api-error";
 import { db } from "@/lib/db";
-import { pushLineFlex } from "@/lib/line-bot/client";
+import { pushLineFlex, pushLineText } from "@/lib/line-bot/client";
+import { getLineAppUrl, isLineBotEnabled, isLineClassroomExplicitlyInPilot, isLineGradeResultNotificationsEnabled } from "@/lib/line-bot/config";
 import { canUseLineFeature } from "@/lib/line-bot/plan-access";
+import { parseStudentTextSubmissionContent } from "@/lib/line-bot/submission-content";
+import { logAuditEvent } from "@/lib/security/audit-log";
 import {
     buildAssignmentAnnounceFlexBubble,
     buildResultAnnounceFlexBubble,
@@ -18,11 +21,9 @@ import { isTeacherOrAdmin } from "@/lib/role-guards";
 
 type AnnounceKind = "assignment" | "result";
 
-/** Student portal landing — students enter their own access code there. */
-function getStudentPortalUrl(): string | undefined {
-    const base = process.env.NEXT_PUBLIC_APP_URL?.trim() || process.env.LINE_BOT_CHAT_URL?.trim();
-    if (!base) return undefined;
-    return `${base.replace(/\/$/, "")}/student`;
+function getAssignmentUrl(assignmentId: string): string | undefined {
+    const base = getLineAppUrl()?.replace(/\/$/, "");
+    return base ? `${base}/student/access/assignments/${encodeURIComponent(assignmentId)}` : undefined;
 }
 
 export async function POST(
@@ -38,6 +39,7 @@ export async function POST(
     if (!isTeacherOrAdmin(session.user.role)) {
         return createAppErrorResponse("FORBIDDEN", FORBIDDEN_MESSAGE, 403);
     }
+    if (!isLineBotEnabled()) return createAppErrorResponse("INTERNAL_ERROR", "LINE bot is not enabled", 503);
 
     const body = (await req.json().catch(() => null)) as { kind?: AnnounceKind } | null;
     const kind: AnnounceKind = body?.kind === "result" ? "result" : "assignment";
@@ -82,11 +84,7 @@ export async function POST(
         }
 
         const groups = assignment.classroom.lineBotGroups;
-        if (groups.length === 0) {
-            return NextResponse.json({ success: true, lineGroupCount: 0, sentCount: 0 });
-        }
-
-        const actionUrl = getStudentPortalUrl();
+        const actionUrl = getAssignmentUrl(assignment.id);
         const totalStudents = assignment.classroom.students.length;
         const bubble =
             kind === "result"
@@ -120,12 +118,58 @@ export async function POST(
             }
         }
 
+        let directSentCount = 0;
+        let directFailedCount = 0;
+        const directEnabled = kind === "result"
+            && isLineGradeResultNotificationsEnabled()
+            && isLineClassroomExplicitlyInPilot(id)
+            && Boolean(actionUrl);
+        if (directEnabled) {
+            const submissions = await db.assignmentSubmission.findMany({
+                where: { assignmentId: assignment.id, studentId: { in: assignment.classroom.students.map((student) => student.id) } },
+                select: { studentId: true, content: true },
+            });
+            const reviewedStudentIds = [...new Set(submissions
+                .filter((submission) => Boolean(parseStudentTextSubmissionContent(submission.content)?.teacherReview))
+                .map((submission) => submission.studentId))];
+            if (reviewedStudentIds.length) {
+                const links = await db.lineStudentAccountLink.findMany({
+                    where: { classroomId: id, studentId: { in: reviewedStudentIds } },
+                    select: { lineUserId: true },
+                });
+                const recipients = [...new Set(links.map((link) => link.lineUserId))];
+                const message = `ครูตรวจงาน “${assignment.name.slice(0, 120)}” แล้ว\nเปิดดูผลของคุณใน GameEdu: ${actionUrl}`;
+                for (const lineUserId of recipients) {
+                    try {
+                        await pushLineText(lineUserId, message);
+                        directSentCount += 1;
+                    } catch {
+                        directFailedCount += 1;
+                        console.error("[ASSIGNMENT_LINE_RESULT_DM] delivery failed");
+                    }
+                }
+            }
+        }
+
+        if (kind === "result") logAuditEvent({
+            actorUserId: session.user.id,
+            action: "line.assignment.result_announced",
+            category: "line",
+            status: failedCount + directFailedCount === 0 ? "success" : "error",
+            targetType: "Assignment",
+            targetId: assignment.id,
+            metadata: { classroomId: id, lineGroupSent: sentCount, lineGroupFailed: failedCount, directSent: directSentCount, directFailed: directFailedCount, directEnabled },
+        });
+
         return NextResponse.json({
-            success: failedCount === 0,
+            success: failedCount === 0 && directFailedCount === 0,
             kind,
             lineGroupCount: groups.length,
             sentCount,
-            failedCount,
+            failedCount: failedCount + directFailedCount,
+            directSentCount,
+            directFailedCount,
+            directNotificationsEnabled: directEnabled,
         });
     } catch (error) {
         console.error("[ASSIGNMENT_LINE_ANNOUNCE_POST]", error);

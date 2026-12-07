@@ -2,6 +2,8 @@
 
 Use this checklist before deploying or verifying the Nong Gring LINE assistant on production.
 
+Release order: isolated staging → real LINE/device QA → production canary → monitor → widen rollout. Do not use Production as the staging environment.
+
 ## 1. Required Environment Variables
 
 Set these in Render for the production web service:
@@ -12,7 +14,6 @@ Set these in Render for the production web service:
 - `LINE_REMINDER_CRON_SECRET`
 - `LINE_WEBHOOK_INBOX_SECRET`
 - `NEXT_PUBLIC_APP_URL=https://www.teachplayedu.com`
-- `NEXT_PUBLIC_LINE_BOT_URL` or `LINE_BOT_CHAT_URL`
 
 Optional:
 
@@ -25,8 +26,11 @@ Notes:
 - `LINE_CLASSROOM_BINDING_SECRET` should be a long random secret.
 - `LINE_REMINDER_CRON_SECRET` must be a dedicated secret and never falls back to `ADMIN_SECRET`.
 - `LINE_WEBHOOK_INBOX_SECRET` must be a separate secret of at least 32 characters.
-- `NEXT_PUBLIC_LINE_BOT_URL` should be the LINE official account chat/add-friend URL so student dialogs can open the bot chat.
+- The LINE OA URL has a built-in default. Set `NEXT_PUBLIC_LINE_BOT_URL` (preferred) or `LINE_BOT_CHAT_URL` only when overriding it; verify the URL in the runtime health view.
 - Keep `LINE_GROUP_MUTATIONS_ENABLED=false` until real LINE provider and device QA pass.
+- Keep a separate LINE test OA/channel and test classroom for staging; never reuse Production LINE credentials or classroom data for staging.
+- Before enabling group mutations, set `LINE_PILOT_CLASSROOM_IDS` to the exact pilot classroom IDs. The readiness checker rejects enabled group mutations without a pilot allowlist.
+- `render.yaml` currently describes the main `gamedu-app` service; confirm a separate staging service and database exist in Render before claiming staging is ready.
 
 Production confirmation shortcut:
 
@@ -38,7 +42,7 @@ Production confirmation shortcut:
   - `LINE_REMINDER_CRON_SECRET`
   - `LINE_WEBHOOK_INBOX_SECRET`
   - `NEXT_PUBLIC_APP_URL`
-  - `LINE_BOT_CHAT_URL`
+  - LINE OA chat URL (`configured` via environment override or built-in default)
 - Confirm `GEMINI_API_KEY` only if AI preliminary grading is expected in production
 
 ## 2. LINE Developers Settings
@@ -93,7 +97,10 @@ Run before a LINE-only deploy:
 
 ```powershell
 npm.cmd run check:line
+npm.cmd run check:line-rollout -- --strict
 ```
+
+Run rollout readiness against the target environment's runtime configuration. The checker prints issue codes and boolean rollout state only; it never prints secret values. A local `.env` result is not evidence that Render staging or Production is configured.
 
 If the change touches pricing or plan gates, also run:
 
@@ -125,6 +132,15 @@ Use one real teacher, one classroom, and two students.
 - [ ] Export downloads successfully
 - [ ] Teacher resets the student's LINE link
 - [ ] Student can relink with a new code
+
+Staging-only failure and abuse cases:
+
+- [ ] Missing and invalid webhook signatures are rejected; a provider redelivery does not repeat the side effect
+- [ ] Bot join/leave and teacher bind/unbind events affect only the intended staging classroom
+- [ ] Direct and group events follow the expected role and classroom authorization paths
+- [ ] LINE rate limits/provider failures are recorded and retries do not duplicate messages
+- [ ] Reminder scheduler calls the correct staging origin with its dedicated cron secret; verify one successful run and one disabled run
+- [ ] Assignment review through LINE and teacher feedback are visible only to the linked student and authorized teacher
 
 ## 6. Deploy Scope Check
 
@@ -161,7 +177,22 @@ Current repo-safe note:
 
 If production LINE fails:
 
-1. Set `LINE_BOT_ENABLED=false` in Render.
-2. Redeploy/restart service.
-3. LINE webhook will return disabled/not configured instead of processing events.
-4. Classroom web app remains usable without LINE automation.
+1. Release owner records incident time, current deploy, affected LINE features and the rollback decision.
+2. In Render, set `LINE_GROUP_MUTATIONS_ENABLED=false`, `LINE_REMINDER_DELIVERY_ENABLED=false`, and `LINE_DIRECT_SUBMISSIONS_ENABLED=false` to stop feature side effects. If webhook processing itself is unsafe, also set `LINE_WEBHOOK_ACCEPTING_ENABLED=false` or `LINE_BOT_ENABLED=false`.
+3. Restart/redeploy the web service and verify `/admin/line-health` is degraded/paused as expected; do not paste secret values into incident notes.
+4. If a code regression remains, roll back to the last known-good deploy after checking its schema compatibility. Do not roll back database changes blindly.
+5. Confirm the normal classroom web app remains usable, then document owner, impact window, recovery condition and follow-up before re-enabling flags.
+
+Rollback owner (fill before production release): ____________________
+Release approver: ____________________
+Staging evidence / deploy reference: ____________________
+Production canary classroom: ____________________
+
+## 8. Production canary and monitoring
+
+- [ ] Readiness has no issue codes in the Production runtime, reviewed by an authorized operator
+- [ ] Production release includes only the approved LINE diff and has a known-good deploy to return to
+- [ ] Group mutations remain disabled unless the pilot allowlist and real staging QA are approved
+- [ ] Verify webhook received/worker success, failed deliveries, retry queue and cron last-success in `/admin/line-health`
+- [ ] Start with one explicitly approved classroom; observe at least one reminder cycle and one student submission/review cycle before widening
+- [ ] Record the release owner, approver, start time, observation window and rollback decision

@@ -10,6 +10,7 @@ import type {
 } from "@/lib/line-bot/commands";
 import { createMissingStudentNameResolver } from "@/lib/line-bot/missing-student-names";
 import { getLineGroupMemberDisplayName } from "@/lib/line-bot/client";
+import { getLineAppUrl } from "@/lib/line-bot/config";
 import { gradeLineTextSubmissionWithAi, type LineAiPreliminaryGradeResult } from "@/lib/line-bot/ai-grading";
 import { sendNotification } from "@/lib/notifications";
 import { canUseLineFeature, getLineCreatedAssignmentMonthlyLimit } from "@/lib/line-bot/plan-access";
@@ -31,38 +32,101 @@ export async function upsertLineBotGroup(lineGroupId: string, name?: string | nu
     });
 }
 
-export async function deactivateLineBotGroup(lineGroupId: string): Promise<void> {
-    await db.lineBotGroup.updateMany({
-        where: { lineGroupId },
-        data: { isActive: false },
+export async function deactivateLineBotGroup(lineGroupId: string): Promise<{ classroomId: string | null } | null> {
+    return db.$transaction(async (tx) => {
+        const group = await tx.lineBotGroup.findUnique({
+            where: { lineGroupId },
+            select: { classroomId: true },
+        });
+        if (!group) return null;
+
+        const txModels = tx as unknown as Record<string, unknown>;
+        const bindingModel = txModels.lineStudentBinding as
+            | { deleteMany?: (input: { where: { lineGroupId: string } }) => Promise<unknown> }
+            | undefined;
+        if (typeof bindingModel?.deleteMany === "function") {
+            await bindingModel.deleteMany({ where: { lineGroupId } });
+        }
+
+        await tx.lineBotGroup.updateMany({
+            where: { lineGroupId },
+            data: { isActive: false, classroomId: null },
+        });
+
+        return { classroomId: group.classroomId };
     });
 }
+
+export type BindLineGroupToClassroomResult =
+    | { ok: true; classroomName: string }
+    | { ok: false; reason: "CLASSROOM_NOT_FOUND" | "ALREADY_BOUND"; classroomName?: string };
 
 export async function bindLineGroupToClassroom(input: {
     lineGroupId: string;
     classroomId: string;
-}): Promise<{ ok: true; classroomName: string } | { ok: false }> {
+}): Promise<BindLineGroupToClassroomResult> {
     const classroom = await db.classroom.findUnique({
         where: { id: input.classroomId },
         select: { id: true, name: true },
     });
     if (!classroom) {
-        return { ok: false };
+        return { ok: false, reason: "CLASSROOM_NOT_FOUND" };
     }
 
-    await db.lineBotGroup.upsert({
+    let group = await db.lineBotGroup.findUnique({
         where: { lineGroupId: input.lineGroupId },
-        create: {
-            lineGroupId: input.lineGroupId,
-            classroomId: classroom.id,
-        },
-        update: {
-            isActive: true,
-            classroomId: classroom.id,
-        },
+        select: { id: true, classroomId: true, classroom: { select: { name: true } } },
     });
 
-    return { ok: true, classroomName: classroom.name };
+    if (!group) {
+        try {
+            await db.lineBotGroup.create({
+                data: { lineGroupId: input.lineGroupId, classroomId: classroom.id },
+            });
+            return { ok: true, classroomName: classroom.name };
+        } catch {
+            // A LINE join event or another bind may have created the unique group row concurrently.
+            group = await db.lineBotGroup.findUnique({
+                where: { lineGroupId: input.lineGroupId },
+                select: { id: true, classroomId: true, classroom: { select: { name: true } } },
+            });
+            if (!group) throw new Error("LINE group could not be registered");
+        }
+    }
+
+    if (group.classroomId === classroom.id) {
+        await db.lineBotGroup.updateMany({ where: { id: group.id }, data: { isActive: true } });
+        return { ok: true, classroomName: classroom.name };
+    }
+    if (group.classroomId) {
+        return {
+            ok: false,
+            reason: "ALREADY_BOUND",
+            classroomName: group.classroom?.name ?? "ห้องเรียนอื่น",
+        };
+    }
+
+    const claimed = await db.lineBotGroup.updateMany({
+        where: { id: group.id, classroomId: null },
+        data: { classroomId: classroom.id, isActive: true },
+    });
+    if (claimed.count > 0) return { ok: true, classroomName: classroom.name };
+
+    // Resolve a concurrent claim without silently transferring the group.
+    group = await db.lineBotGroup.findUnique({
+        where: { lineGroupId: input.lineGroupId },
+        select: { id: true, classroomId: true, classroom: { select: { name: true } } },
+    });
+    if (group?.classroomId === classroom.id) return { ok: true, classroomName: classroom.name };
+    if (group?.classroomId) {
+        return {
+            ok: false,
+            reason: "ALREADY_BOUND",
+            classroomName: group.classroom?.name ?? "ห้องเรียนอื่น",
+        };
+    }
+
+    return { ok: false, reason: "CLASSROOM_NOT_FOUND" };
 }
 
 export async function getClassroomReminderSummaryForLineGroup(
@@ -355,6 +419,7 @@ export async function submitTextAssignmentForLinkedLineAccount(input: {
                                     description: true,
                                     type: true,
                                     maxScore: true,
+                                    gradingRubric: true,
                                     order: true,
                                     deadline: true,
                                 },
@@ -424,6 +489,7 @@ async function submitResolvedLineTextAssignment(input: {
         description: string | null;
         type: string;
         maxScore: number;
+        gradingRubric?: unknown;
         deadline?: Date | null;
     };
     content: string;
@@ -453,6 +519,7 @@ async function submitResolvedLineTextAssignment(input: {
             assignmentDescription: input.assignment.description,
             maxScore: input.assignment.maxScore,
             studentAnswer: input.content,
+            rubric: input.assignment.gradingRubric as { version: number; criteria: Array<{ title: string; description: string; points: number }> } | null,
         })
         : ({ status: "unavailable", reason: "plan_limit" } as LineAiPreliminaryGradeResult);
     const previous = parseLineTextSubmissionContent(existing?.content);
@@ -477,6 +544,7 @@ async function submitResolvedLineTextAssignment(input: {
                     assignmentId: input.assignment.id,
                     score,
                     content: storedContent,
+                    gradingRubricSnapshot: input.assignment.gradingRubric ?? null,
                     cheatingLogs: [],
                     submittedAt,
                 },
@@ -488,7 +556,7 @@ async function submitResolvedLineTextAssignment(input: {
     } else {
         const updated = await db.assignmentSubmission.updateMany({
             where: { id: existing.id, updatedAt: existing.updatedAt },
-            data: { score, content: storedContent, submittedAt },
+            data: { score, content: storedContent, submittedAt, gradingRubricSnapshot: input.assignment.gradingRubric ?? null },
         });
         if (updated.count !== 1) return { ok: false, reason: "CONFLICT" };
     }
@@ -624,6 +692,7 @@ export async function getLineMyWorkSummary(input: {
                             name: true,
                             deadline: true,
                             order: true,
+                            type: true,
                         },
                     },
                 },
@@ -670,9 +739,11 @@ export async function getLineMyWorkSummary(input: {
         .sort((a, b) => (a.deadline?.getTime() ?? Number.POSITIVE_INFINITY) - (b.deadline?.getTime() ?? Number.POSITIVE_INFINITY))
         .slice(0, 8)
         .map((assignment) => ({
+            assignmentId: assignment.id,
             assignmentCode: getLineAssignmentShortCode(assignment),
             assignmentName: `${getLineAssignmentShortCode(assignment)} · ${assignment.name}`,
             deadline: assignment.deadline,
+            submissionUrl: getStudentAssignmentUrl(student.loginCode, assignment.id, assignment.type),
         }));
 
     return {
@@ -718,6 +789,7 @@ export async function getLineMyWorkSummariesForLinkedAccount(input: {
                                     name: true,
                                     deadline: true,
                                     order: true,
+                                    type: true,
                                 },
                             },
                         },
@@ -749,9 +821,11 @@ export async function getLineMyWorkSummariesForLinkedAccount(input: {
                     )
                     .slice(0, 8)
                     .map((assignment) => ({
+                        assignmentId: assignment.id,
                         assignmentCode: getLineAssignmentShortCode(assignment),
                         assignmentName: `${getLineAssignmentShortCode(assignment)} · ${assignment.name}`,
                         deadline: assignment.deadline,
+                        submissionUrl: getStudentAssignmentUrl(student.loginCode, assignment.id, assignment.type),
                     }));
 
                 return {
@@ -861,9 +935,25 @@ async function buildProgressSummaries(
 }
 
 function getStudentDashboardUrl(loginCode: string | null | undefined): string | null {
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/$/, "");
+    const appUrl = getLineAppUrl()?.replace(/\/$/, "");
     if (!appUrl || !loginCode) return null;
     return `${appUrl}/student`;
+}
+
+function getStudentAssignmentUrl(
+    loginCode: string | null | undefined,
+    assignmentId: string,
+    assignmentType: string
+): string | null {
+    const appUrl = getLineAppUrl()?.replace(/\/$/, "");
+    if (!appUrl || !loginCode) return null;
+    const type = assignmentType.toLowerCase();
+    const path = type === "quiz"
+        ? `/student/access/quiz/${assignmentId}`
+        : type === "worksheet"
+          ? `/student/access/worksheet/${assignmentId}`
+          : `/student/access/assignments/${assignmentId}`;
+    return `${appUrl}${path}`;
 }
 
 function parseLineAssignmentDeadline(

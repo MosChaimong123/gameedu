@@ -2,6 +2,8 @@ export type LineStudentWorkScope = "missing" | "today" | "soon";
 
 export type LineDebtCommand =
     | { type: "classroom_help" }
+    | { type: "teacher_setup_help" }
+    | { type: "student_setup_help" }
     | { type: "classroom_summary" }
     | { type: "classroom_remind" }
     | { type: "classroom_student_work"; scope: LineStudentWorkScope }
@@ -18,6 +20,8 @@ export type LineDebtCommand =
     | { type: "ping" };
 
 const HELP_KEYWORDS = new Set(["help", "ช่วย", "คำสั่ง"]);
+const TEACHER_SETUP_KEYWORDS = new Set(["ครู", "ครูผู้สอน", "teacher", "teachers"]);
+const STUDENT_SETUP_KEYWORDS = new Set(["นักเรียน", "student", "students"]);
 const PING_KEYWORDS = new Set(["ping", "ทดสอบ"]);
 const NEAR_MISS_HELP_KEYWORDS = new Set(["งาน", "ส่งงาน", "คะแนน", "ส่งแล้ว", "assignment", "assignments", "score", "scores", "submit"]);
 
@@ -38,6 +42,9 @@ export function parseLineDebtCommand(rawText: string): LineDebtCommand | null {
     if (!text) return null;
 
     const lower = text.toLowerCase();
+
+    if (TEACHER_SETUP_KEYWORDS.has(lower)) return { type: "teacher_setup_help" };
+    if (STUDENT_SETUP_KEYWORDS.has(lower)) return { type: "student_setup_help" };
 
     if (CLASSROOM_HELP_KEYWORDS.has(lower)) return { type: "classroom_help" };
     if (CLASSROOM_SUMMARY_KEYWORDS.has(lower)) return { type: "classroom_summary" };
@@ -200,6 +207,16 @@ export function formatClassroomBindingFailedMessage(): string {
     ].join("\n");
 }
 
+export function formatClassroomGroupAlreadyBoundMessage(classroomName: string): string {
+    return [
+        "กลุ่ม LINE นี้ผูกกับห้องเรียนอื่นอยู่แล้ว",
+        `ห้องที่ผูกอยู่: ${classroomName}`,
+        "ระบบจะไม่ย้ายกลุ่มให้อัตโนมัติเพื่อป้องกันส่งข้อมูลผิดห้อง",
+        "หากต้องการย้าย ให้ลบบอทออกจากกลุ่มเดิม แล้วเชิญบอทกลับเข้ากลุ่ม จากนั้นสร้างคำสั่งผูกห้องใหม่",
+        "หมายเหตุ: การนำบอทออกจะล้างการจับคู่นักเรียนของกลุ่มนั้น ต้องให้สมาชิกเชื่อมใหม่เมื่อผูกห้องอีกครั้ง",
+    ].join("\n");
+}
+
 export function formatDebtHelpMessage(): string {
     return [
         "คำสั่งทวงงาน/รายการค้าง",
@@ -281,9 +298,11 @@ export type LineMyWorkSummary = {
     studentName: string;
     studentUrl?: string | null;
     items: Array<{
+        assignmentId?: string;
         assignmentCode?: string;
         assignmentName: string;
         deadline: Date | null;
+        submissionUrl?: string | null;
     }>;
 };
 
@@ -489,19 +508,31 @@ export function formatLineStudentBindingRequiredMessage(): string {
 
 export function formatLineDirectHelpMessage(): string {
     return [
-        "LINE นักเรียน GameEdu",
-        "เริ่มต้น:",
-        "- ไปที่หน้า GameEdu ของนักเรียน",
-        "- กดปุ่ม เชื่อม LINE",
-        "- คัดลอกคำสั่ง เชื่อม <code> มาวางในแชตนี้",
+        "สวัสดี ยินดีต้อนรับสู่ TeachPlayEdu 👋",
+        "ต้องการเชื่อม LINE กับบัญชีใด? เลือก ครู หรือ นักเรียน ได้เลย",
         "",
-        "หลังเชื่อมแล้วใช้คำสั่งง่ายๆ ได้เลย:",
-        "- งานของฉัน",
-        "- คะแนนของฉัน",
-        "- ส่งอะไรแล้ว",
-        "- ส่งงาน A1: คำตอบของฉัน",
-        "",
-        "ตัวอย่างเชื่อม: เชื่อม 483921",
+        "เลือกบทบาทเพื่อดูขั้นตอนเชื่อมบัญชี",
+    ].join("\n");
+}
+
+export function formatLineTeacherSetupHelpMessage(): string {
+    return [
+        "วิธีเชื่อม LINE สำหรับครู",
+        "1. เข้าสู่ระบบ TeachPlayEdu ที่ https://teachplayedu.com",
+        "2. เปิดห้องเรียน แล้วกด เชื่อม LINE",
+        "3. คัดลอกคำสั่ง ยืนยันครู แล้วส่งในแชตนี้",
+        "4. เพิ่มบอทเป็นเพื่อนและเชิญเข้ากลุ่มห้องเรียน",
+        "5. ส่งคำสั่ง ผูกห้อง จากระบบในกลุ่มนั้น",
+    ].join("\n");
+}
+
+export function formatLineStudentSetupHelpMessage(): string {
+    return [
+        "วิธีเชื่อม LINE สำหรับนักเรียน",
+        "1. เข้าสู่บัญชีนักเรียนใน TeachPlayEdu ที่ https://teachplayedu.com",
+        "2. เปิดเมนูเชื่อม LINE เพื่อรับคำสั่งพร้อมรหัส 6 หลัก",
+        "3. ส่งคำสั่ง เชื่อม <รหัส 6 หลัก> ในแชตนี้ภายใน 10 นาที",
+        "อย่าส่งรหัสนี้ในกลุ่มหรือให้ผู้อื่น",
     ].join("\n");
 }
 
@@ -554,6 +585,13 @@ export function formatLineTeacherAuthorizationRequiredMessage(): string {
     return [
         "คำสั่งนี้ใช้ได้เฉพาะครูที่ยืนยัน LINE แล้ว",
         "ไปที่หน้า GameEdu ของห้องเรียน เลือก ยืนยัน LINE สำหรับครู แล้วส่งคำสั่งในแชตส่วนตัวกับบอท",
+    ].join("\n");
+}
+
+export function formatLineClassroomOwnerAuthorizationRequiredMessage(): string {
+    return [
+        "ต้องให้ LINE ที่ยืนยันของครูเจ้าของห้องเป็นผู้ส่งคำสั่งผูกห้องนี้",
+        "ให้เจ้าของห้องเปิด TeachPlayEdu แล้วสร้างคำสั่งผูกห้องจากห้องเรียนที่ต้องการ",
     ].join("\n");
 }
 

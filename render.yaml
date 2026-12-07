@@ -172,6 +172,9 @@ services:
         value: "true"
       - key: LINE_DIRECT_SUBMISSIONS_ENABLED
         value: "true"
+      # Direct result notices remain off until a small classroom pilot is explicitly approved.
+      - key: LINE_GRADE_RESULT_NOTIFICATIONS_ENABLED
+        value: "false"
       - key: LINE_PILOT_CLASSROOM_IDS
         sync: false
       - key: LINE_WEBHOOK_RETENTION_DAYS
@@ -187,6 +190,13 @@ services:
       - key: GOOGLE_SHEETS_GRADEBOOK_ENABLED
         value: "false"
       - key: GOOGLE_SHEETS_PILOT_CLASSROOM_IDS
+        sync: false
+      # Private student submission files must use a separate non-public R2 bucket.
+      - key: ASSIGNMENT_PRIVATE_R2_BUCKET
+        sync: false
+      - key: ASSIGNMENT_FILE_RETENTION_DAYS
+        value: "365"
+      - key: ASSIGNMENT_FILE_CLEANUP_SECRET
         sync: false
 
   # ── LINE Auto-Reminder Cron Job ──────────────────────────────────────────
@@ -232,6 +242,29 @@ services:
       "
     envVars:
       - key: GOOGLE_SHEETS_MAINTENANCE_SECRET
+        sync: false
+      - key: NEXT_PUBLIC_APP_URL
+        sync: false
+      - key: APP_BASE_URL
+        sync: false
+
+  # Requires a Render paid plan. Removes staged uploads after 24h and submitted
+  # files after the configured retention period; failed deletes retry in 6h.
+  - type: cron
+    name: gamedu-assignment-file-retention
+    runtime: node
+    region: singapore
+    schedule: "30 * * * *"
+    buildCommand: "true"
+    startCommand: >
+      node -e "
+        const secret = process.env.ASSIGNMENT_FILE_CLEANUP_SECRET;
+        const url = (process.env.NEXT_PUBLIC_APP_URL || process.env.APP_BASE_URL) + '/api/jobs/assignment-files-retention';
+        fetch(url, { method: 'POST', headers: { 'x-cron-secret': secret } })
+          .then(r => r.json()).then(console.log).catch(console.error);
+      "
+    envVars:
+      - key: ASSIGNMENT_FILE_CLEANUP_SECRET
         sync: false
       - key: NEXT_PUBLIC_APP_URL
         sync: false

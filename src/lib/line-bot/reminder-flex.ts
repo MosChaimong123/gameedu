@@ -1,13 +1,10 @@
 import type { messagingApi } from "@line/bot-sdk";
-import type { MissingStudentName } from "@/lib/line-bot/missing-student-names";
-
 export type ReminderFlexTone = "before" | "today" | "overdue";
 
 export type ChecklistItemSummary = {
     text: string;
     submittedCount: number;
     totalStudents: number;
-    missingStudents: MissingStudentName[];
 };
 
 const TONE: Record<ReminderFlexTone, { color: string; label: string }> = {
@@ -15,10 +12,6 @@ const TONE: Record<ReminderFlexTone, { color: string; label: string }> = {
     today: { color: "#EF4444", label: "ถึงกำหนดส่งวันนี้" },
     overdue: { color: "#DC2626", label: "เลยกำหนดส่งแล้ว" },
 };
-
-// Show the full missing-student list. A LINE Flex bubble caps at ~50KB JSON, so
-// keep a high safety ceiling to avoid hitting that limit on very large classes.
-const MAX_NAMES = 100;
 
 function formatBangkokDateTime(date: Date): string {
     return date.toLocaleString("th-TH", {
@@ -55,42 +48,9 @@ function buildChecklistItemsContents(
                     color: allDone ? "#10B981" : "#374151",
                     wrap: true,
                 },
-                ...item.missingStudents.slice(0, MAX_NAMES).map(
-                    (student): messagingApi.FlexComponent => ({
-                        type: "text",
-                        text: `  • ${student.name}${student.linked ? "" : " (ยังไม่เชื่อม LINE)"}`,
-                        size: "sm",
-                        color: student.linked ? "#6B7280" : "#9CA3AF",
-                        wrap: true,
-                    })
-                ),
             ],
         });
     });
-    return rows;
-}
-
-function buildMissingNameContents(
-    students: MissingStudentName[]
-): messagingApi.FlexComponent[] {
-    if (students.length === 0) return [];
-    const shown = students.slice(0, MAX_NAMES);
-    const rows: messagingApi.FlexComponent[] = shown.map((student) => ({
-        type: "text",
-        text: `• ${student.name}${student.linked ? "" : " (ยังไม่เชื่อม LINE)"}`,
-        size: "sm",
-        color: student.linked ? "#374151" : "#9CA3AF",
-        wrap: true,
-    }));
-    if (students.length > MAX_NAMES) {
-        rows.push({
-            type: "text",
-            text: `และอีก ${students.length - MAX_NAMES} คน`,
-            size: "sm",
-            color: "#9CA3AF",
-            wrap: true,
-        });
-    }
     return rows;
 }
 
@@ -101,7 +61,6 @@ export function buildReminderFlexBubble(input: {
     deadline: Date | null;
     missingSubmissions: number;
     totalStudents?: number;
-    missingStudents: MissingStudentName[];
     footerUrl?: string;
     checklistItems?: ChecklistItemSummary[];
 }): messagingApi.FlexBubble {
@@ -184,21 +143,6 @@ export function buildReminderFlexBubble(input: {
                 ...checklistContents,
             ],
         });
-    } else {
-        const nameContents = buildMissingNameContents(input.missingStudents);
-        if (nameContents.length > 0) {
-            bodyContents.push({ type: "separator", margin: "lg" });
-            bodyContents.push({
-                type: "box",
-                layout: "vertical",
-                margin: "lg",
-                spacing: "sm",
-                contents: [
-                    { type: "text", text: "รายชื่อที่ยังไม่ส่ง", size: "xs", color: "#9CA3AF" },
-                    ...nameContents,
-                ],
-            });
-        }
     }
 
     const bubble: messagingApi.FlexBubble = {

@@ -9,6 +9,8 @@ import {
     formatLineAssignmentCreatedMessage,
     formatLineAssignmentCreateFailedMessage,
     formatLineDirectHelpMessage,
+    formatLineStudentSetupHelpMessage,
+    formatLineTeacherSetupHelpMessage,
     formatLineMyWorkListMessage,
     formatLineMyWorkMessage,
     formatLineMyScoresMessage,
@@ -122,6 +124,10 @@ describe("line-bot commands", () => {
         expect(formatClassroomBindingFailedMessage()).toContain("secret");
         expect(formatLineAssignmentCreateFailedMessage()).toContain("สร้างงาน");
         expect(formatLineDirectHelpMessage()).toContain("เชื่อม");
+        expect(formatLineDirectHelpMessage()).toContain("ครู หรือ นักเรียน");
+        expect(formatLineDirectHelpMessage()).not.toContain("LINE นักเรียน GameEdu");
+        expect(formatLineTeacherSetupHelpMessage()).toContain("สำหรับครู");
+        expect(formatLineStudentSetupHelpMessage()).toContain("สำหรับนักเรียน");
         expect(formatLineStudentAccountLinkFailedMessage()).toContain("รหัสเชื่อม");
         expect(
             formatLineStudentAccountLinkedMessage({

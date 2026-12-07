@@ -3,7 +3,7 @@
 import Link from "next/link";
 import * as React from "react";
 import { useEffect, useMemo, useState } from "react";
-import { AlertCircle, CheckCircle2, ChevronDown, Clipboard, Link2, MessageCircleMore, MoreHorizontal, SendHorizonal, Settings, Users, XCircle } from "lucide-react";
+import { AlertCircle, CheckCircle2, ChevronDown, Clipboard, ExternalLink, Link2, MessageCircleMore, MoreHorizontal, SendHorizonal, Settings, Users, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
     DropdownMenu,
@@ -32,6 +32,7 @@ import {
     type SendClassroomLineReminderResult,
 } from "@/lib/classroom-dashboard-actions";
 import { canUseLineFeature } from "@/lib/line-bot/plan-access";
+import { isWithinClassroomLineQuietHours } from "@/lib/line-bot/reminder-settings";
 import { parseClassroomAcademicConfig } from "@/lib/services/classroom-settings/academic-config";
 import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashboard/classroom-dashboard.types";
 
@@ -39,6 +40,9 @@ type ClassroomLineAssignmentPanelProps = {
     classroom: ClassroomDashboardViewModel;
     onRefreshBindingStatus: () => Promise<void>;
     className?: string;
+    connectionDialogOnly?: boolean;
+    openConnectionDialogOnMount?: boolean;
+    onConnectionDialogOpenChange?: (open: boolean) => void;
 };
 
 type LineBindingCommandPayload = {
@@ -46,6 +50,7 @@ type LineBindingCommandPayload = {
     classroomName: string;
     command: string;
     expiresAt: string;
+    botChatUrl?: string | null;
 };
 
 type LineTeacherLinkCommandPayload = {
@@ -71,6 +76,9 @@ type LineReminderSettingPayload = {
     dueToday: boolean;
     overdue1d: boolean;
     weeklySummary: boolean;
+    quietHoursEnabled: boolean;
+    quietHoursStart: string;
+    quietHoursEnd: string;
 };
 
 type LineReminderDeliveryPayload = {
@@ -79,9 +87,20 @@ type LineReminderDeliveryPayload = {
     reminderType: string;
     targetCount: number;
     status?: string;
+    errorCode?: string | null;
     errorMessage?: string | null;
     sentAt: string | null;
+    lastAttemptAt?: string | null;
+    attemptCount?: number;
 };
+
+function getReminderDeliveryErrorLabel(errorCode?: string | null) {
+    if (errorCode === "LINE_RATE_LIMITED") return "LINE จำกัดจำนวนการส่ง ระบบจะลองใหม่ตามคิว";
+    if (errorCode === "LINE_PUSH_FAILED") return "LINE ส่งข้อความไม่สำเร็จ ตรวจว่าบอทยังอยู่ในกลุ่มและลองอีกครั้ง";
+    if (errorCode === "DELIVERY_RECORD_FAILED") return "รายการเตือนนี้ไม่พร้อมส่ง ตรวจว่างานและกลุ่มยังใช้งานอยู่";
+    if (errorCode) return "ระบบส่งข้อความไม่สำเร็จ ตรวจการตั้งค่า LINE แล้วลองอีกครั้ง";
+    return null;
+}
 
 type ReminderPresetKey = "recommended" | "due-only" | "custom";
 
@@ -314,6 +333,7 @@ const BLOCKED_REASON_LABEL: Record<string, string> = {
     no_linked_students: "ไม่มีนักเรียนเชื่อม LINE",
     no_assignments_with_deadline: "ไม่มีงานที่มีกำหนดส่ง",
     worker_unavailable: "ฟีเจอร์ต้องการแพ็กเกจ Plus หรือ School",
+    quiet_hours: "อยู่ในช่วงงดส่งข้อความ",
 };
 
 function TestRunResultPanel({ result }: { result: TestRunResult }) {
@@ -443,6 +463,14 @@ function DeliveryStatusBadge({ status }: { status: string }) {
             </span>
         );
     }
+    if (status === "retry_wait") {
+        return (
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-700">
+                <AlertCircle className="h-3 w-3" />
+                รอลองส่งอัตโนมัติ
+            </span>
+        );
+    }
     return (
         <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
             {status}
@@ -463,28 +491,45 @@ function DeliveryHistorySection({
     const [statusFilter, setStatusFilter] = useState<DeliveryStatusFilter>("all");
     const [showAll, setShowAll] = useState(false);
     const [retryingId, setRetryingId] = useState<string | null>(null);
+    const { toast } = useToast();
 
     async function retryDelivery(deliveryId: string) {
         setRetryingId(deliveryId);
         try {
-            await fetch(
+            const response = await fetch(
                 `/api/classrooms/${classroomId}/line-reminder-deliveries/${deliveryId}/retry`,
                 { method: "POST" }
             );
+            const result = (await response.json().catch(() => null)) as { ok?: boolean; status?: string } | null;
+            if (!response.ok || !result?.ok) {
+                const description = result?.status === "in_flight"
+                    ? "รายการนี้กำลังส่งอยู่ รอสักครู่แล้วรีเฟรชประวัติ"
+                    : result?.status === "sent"
+                      ? "รายการนี้ส่งสำเร็จแล้ว จึงไม่ส่งซ้ำ"
+                      : result?.status === "contended"
+                        ? "ระบบกำลังจัดการรายการนี้อยู่ ลองรีเฟรชอีกครั้ง"
+                        : "ส่งซ้ำไม่สำเร็จ ตรวจสาเหตุในประวัติแล้วลองอีกครั้ง";
+                toast({ title: "ลองส่ง LINE อีกครั้งไม่สำเร็จ", description, variant: "destructive" });
+                await onRetried();
+                return;
+            }
+            toast({ title: "ส่ง LINE สำเร็จ", description: "อัปเดตสถานะในประวัติการส่งแล้ว" });
             await onRetried();
+        } catch {
+            toast({ title: "เชื่อมต่อไม่สำเร็จ", description: "ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง", variant: "destructive" });
         } finally {
             setRetryingId(null);
         }
     }
 
     const filtered = deliveries.filter(
-        (d) => statusFilter === "all" || (d.status ?? "sent") === statusFilter
+        (d) => statusFilter === "all" || (statusFilter === "pending" ? d.status === "pending" || d.status === "retry_wait" : (d.status ?? "sent") === statusFilter)
     );
     const visible = showAll ? filtered : filtered.slice(0, 6);
 
     const sentCount = deliveries.filter((d) => (d.status ?? "sent") === "sent").length;
     const failedCount = deliveries.filter((d) => d.status === "failed").length;
-    const pendingCount = deliveries.filter((d) => d.status === "pending").length;
+    const pendingCount = deliveries.filter((d) => d.status === "pending" || d.status === "retry_wait").length;
 
     return (
         <div className="rounded-2xl border border-slate-200 bg-white px-4 py-4">
@@ -552,9 +597,9 @@ function DeliveryHistorySection({
                                 </div>
                             </div>
                             {/* Error message */}
-                            {delivery.errorMessage ? (
+                            {getReminderDeliveryErrorLabel(delivery.errorCode) ? (
                                 <p className="mt-1.5 rounded-lg bg-red-50 px-2 py-1 text-[11px] text-red-700">
-                                    {delivery.errorMessage}
+                                    {getReminderDeliveryErrorLabel(delivery.errorCode)}
                                 </p>
                             ) : null}
                             {delivery.status === "failed" || delivery.status === "retry_wait" ? (
@@ -927,6 +972,9 @@ export function ClassroomLineAssignmentPanel({
     classroom,
     onRefreshBindingStatus,
     className,
+    connectionDialogOnly = false,
+    openConnectionDialogOnMount = false,
+    onConnectionDialogOpenChange,
 }: ClassroomLineAssignmentPanelProps) {
     const { toast } = useToast();
     const [sendingAssignmentId, setSendingAssignmentId] = useState<string | null>(null);
@@ -934,7 +982,7 @@ export function ClassroomLineAssignmentPanel({
     const [bulkSending, setBulkSending] = useState(false);
     const [lastLineSendByAssignment, setLastLineSendByAssignment] = useState<Record<string, number>>({});
     const [lastBulkResult, setLastBulkResult] = useState<SendClassroomLineReminderResult | null>(null);
-    const [bindingDialogOpen, setBindingDialogOpen] = useState(false);
+    const [bindingDialogOpen, setBindingDialogOpen] = useState(openConnectionDialogOnMount);
     const [bindingCommand, setBindingCommand] = useState<LineBindingCommandPayload | null>(null);
     const [teacherLinkCommand, setTeacherLinkCommand] = useState<LineTeacherLinkCommandPayload | null>(null);
     const [teacherLineLinked, setTeacherLineLinked] = useState<boolean | null>(null);
@@ -963,6 +1011,15 @@ export function ClassroomLineAssignmentPanel({
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [classroom.id]);
+
+    useEffect(() => {
+        if (!openConnectionDialogOnMount) return;
+        void loadBindingCommand();
+        void loadTeacherLinkCommand();
+        void loadTeacherLineLinkStatus();
+        // This dialog-only instance is mounted for one connection flow.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [openConnectionDialogOnMount]);
 
     const connectedGroupCount = classroom.lineBotGroups.length;
     const missingSubmissionSlots = rows.reduce((sum, row) => sum + row.missingSubmissions, 0);
@@ -998,6 +1055,10 @@ export function ClassroomLineAssignmentPanel({
 
         if (!reminderSetting.enabled) {
             blockers.push("ยังไม่ได้เปิด auto reminder สำหรับห้องนี้");
+        }
+        const inQuietHours = isWithinClassroomLineQuietHours(now, reminderSetting);
+        if (inQuietHours) {
+            blockers.push(`อยู่ในช่วงงดส่ง ${reminderSetting.quietHoursStart}–${reminderSetting.quietHoursEnd} น.`);
         }
         if (connectedGroupCount <= 0) {
             blockers.push("ห้องนี้ยังไม่ได้ผูก LINE group");
@@ -1038,7 +1099,7 @@ export function ClassroomLineAssignmentPanel({
                 reminderType = "weekly_summary";
             }
 
-            if (!reminderType) continue;
+            if (!reminderType || inQuietHours) continue;
             if (
                 (reminderType === "before_1d" && !reminderSetting.beforeDeadline1d) ||
                 (reminderType === "due_today" && !reminderSetting.dueToday) ||
@@ -1254,6 +1315,9 @@ export function ClassroomLineAssignmentPanel({
                       dueToday: true,
                       overdue1d: true,
                       weeklySummary: false,
+                      quietHoursEnabled: false,
+                      quietHoursStart: "21:00",
+                      quietHoursEnd: "07:00",
                       ...patch,
                   }
         );
@@ -1485,7 +1549,7 @@ export function ClassroomLineAssignmentPanel({
     }
 
     return (
-        <section className={cn("rounded-[22px] border border-[#d9d9dd] bg-white p-4 shadow-sm sm:p-6", className)}>
+        <section className={cn("rounded-[22px] border border-[#d9d9dd] bg-white p-4 shadow-sm sm:p-6", className, connectionDialogOnly && "hidden")}>
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                     <p className="text-xs font-semibold uppercase tracking-[0.28px] text-[#93939f]">
@@ -1550,11 +1614,7 @@ export function ClassroomLineAssignmentPanel({
                         open={bindingDialogOpen}
                         onOpenChange={(open) => {
                             setBindingDialogOpen(open);
-                            if (open && !bindingLoading) {
-                                void loadBindingCommand();
-                                void loadTeacherLinkCommand();
-                                void loadTeacherLineLinkStatus();
-                            }
+                            onConnectionDialogOpenChange?.(open);
                         }}
                     >
                         <DialogContent size="wide" className="overflow-y-auto rounded-[28px] border border-slate-200 p-0 shadow-2xl">
@@ -1570,7 +1630,24 @@ export function ClassroomLineAssignmentPanel({
                                     <p className="font-bold text-slate-900">ขั้นตอน</p>
                                     <ol className="mt-2 list-decimal space-y-1 pl-5">
                                         <li>ยืนยัน LINE ของครูในแชตส่วนตัวกับบอท</li>
-                                        <li>เพิ่มบอท LINE เป็นเพื่อน และเชิญบอทเข้ากลุ่มห้องนี้</li>
+                                        <li>
+                                            <span>เพิ่มบอท LINE เป็นเพื่อน และเชิญบอทเข้ากลุ่มห้องนี้</span>{" "}
+                                            {bindingCommand?.botChatUrl ? (
+                                                <a
+                                                    href={bindingCommand.botChatUrl}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    className="inline-flex min-h-8 items-center gap-1 rounded-full border border-emerald-200 bg-white px-3 font-semibold text-emerald-800 transition-colors hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
+                                                >
+                                                    เปิดแชตบอทเพื่อเพิ่มเพื่อน
+                                                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                                                </a>
+                                            ) : bindingLoading ? (
+                                                <span className="text-xs text-slate-500" role="status">กำลังเตรียมลิงก์แชตบอท...</span>
+                                            ) : (
+                                                <span className="text-xs text-amber-700">ยังไม่มีลิงก์แชตบอทในระบบ</span>
+                                            )}
+                                        </li>
                                         <li>เปิดกลุ่มนั้น แล้ววางคำสั่งผูกห้องจากด้านล่าง</li>
                                         <li>เมื่อผูกสำเร็จ ครูที่ยืนยันแล้วจึงจะใช้คำสั่งจัดการห้องในกลุ่มได้</li>
                                     </ol>
@@ -1813,6 +1890,60 @@ export function ClassroomLineAssignmentPanel({
                                             )}
                                         </section>
 
+                                        <section className="space-y-3 border-t border-slate-100 pt-6">
+                                            <StepHeader
+                                                step={3}
+                                                title="กำหนดช่วงเวลางดส่ง"
+                                                subtitle="ใช้เวลาไทย (Asia/Bangkok) ระบบจะข้ามการส่งในช่วงนี้และตรวจใหม่ในรอบถัดไป"
+                                            />
+                                            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                                                <label className="flex cursor-pointer items-center justify-between gap-4">
+                                                    <span>
+                                                        <span className="block text-sm font-bold text-slate-900">งดส่งข้อความในช่วงเวลาที่กำหนด</span>
+                                                        <span className="mt-1 block text-xs text-slate-500">
+                                                            {reminderSetting.quietHoursEnabled
+                                                                ? `งดส่ง ${reminderSetting.quietHoursStart}–${reminderSetting.quietHoursEnd} น.`
+                                                                : "ปิดอยู่ — ส่งตามรอบเตือนปกติ"}
+                                                        </span>
+                                                    </span>
+                                                    <input
+                                                        type="checkbox"
+                                                        className="h-5 w-5 accent-indigo-600"
+                                                        checked={reminderSetting.quietHoursEnabled}
+                                                        onChange={(event) => updateReminderSetting({ quietHoursEnabled: event.target.checked })}
+                                                        aria-label="เปิดช่วงเวลางดส่ง LINE"
+                                                    />
+                                                </label>
+                                                {reminderSetting.quietHoursEnabled ? (
+                                                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                                                        <label className="text-xs font-semibold text-slate-600">
+                                                            เริ่มงดส่ง
+                                                            <input
+                                                                type="time"
+                                                                value={reminderSetting.quietHoursStart}
+                                                                onChange={(event) => updateReminderSetting({ quietHoursStart: event.target.value })}
+                                                                className="mt-1 block h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900"
+                                                            />
+                                                        </label>
+                                                        <label className="text-xs font-semibold text-slate-600">
+                                                            สิ้นสุดช่วงงดส่ง
+                                                            <input
+                                                                type="time"
+                                                                value={reminderSetting.quietHoursEnd}
+                                                                onChange={(event) => updateReminderSetting({ quietHoursEnd: event.target.value })}
+                                                                className="mt-1 block h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900"
+                                                            />
+                                                        </label>
+                                                        {reminderSetting.quietHoursStart === reminderSetting.quietHoursEnd ? (
+                                                            <p className="text-xs font-semibold text-rose-700 sm:col-span-2" role="alert">
+                                                                เวลาเริ่มและสิ้นสุดต้องไม่ตรงกัน
+                                                            </p>
+                                                        ) : null}
+                                                    </div>
+                                                ) : null}
+                                            </div>
+                                        </section>
+
                                         {/* ── พรีวิว ───────────────────────────────────────── */}
                                         <section className="space-y-3 border-t border-slate-100 pt-6">
                                             <div className="flex items-center justify-between gap-3">
@@ -1896,7 +2027,10 @@ export function ClassroomLineAssignmentPanel({
                                                     type="button"
                                                     className="h-11 rounded-2xl bg-[#000000] px-5 text-white hover:opacity-85"
                                                     onClick={() => void saveReminderSettings()}
-                                                    disabled={reminderSettingsSaving}
+                                                    disabled={
+                                                        reminderSettingsSaving ||
+                                                        (reminderSetting.quietHoursEnabled && reminderSetting.quietHoursStart === reminderSetting.quietHoursEnd)
+                                                    }
                                                 >
                                                     {reminderSettingsSaving
                                                         ? "กำลังบันทึก..."

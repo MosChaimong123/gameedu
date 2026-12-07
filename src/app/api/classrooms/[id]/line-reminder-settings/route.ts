@@ -24,6 +24,9 @@ type ReminderSettingModel = {
             dueToday: true;
             overdue1d: true;
             weeklySummary: true;
+            quietHoursEnabled: true;
+            quietHoursStart: true;
+            quietHoursEnd: true;
         };
     }): Promise<ClassroomLineReminderSettingSnapshot | null>;
     upsert(input: {
@@ -37,6 +40,9 @@ type ReminderSettingModel = {
             dueToday: true;
             overdue1d: true;
             weeklySummary: true;
+            quietHoursEnabled: true;
+            quietHoursStart: true;
+            quietHoursEnd: true;
         };
     }): Promise<ClassroomLineReminderSettingSnapshot>;
 };
@@ -82,6 +88,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
             dueToday: true,
             overdue1d: true,
             weeklySummary: true,
+            quietHoursEnabled: true,
+            quietHoursStart: true,
+            quietHoursEnd: true,
         },
     });
 
@@ -104,8 +113,21 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (!payload || typeof payload !== "object") {
         return createAppErrorResponse("INVALID_PAYLOAD", "Invalid LINE reminder setting payload", 400);
     }
+    if (
+        ["enabled", "beforeDeadline1d", "dueToday", "overdue1d", "weeklySummary", "quietHoursEnabled"].some(
+            (key) => payload[key as keyof ClassroomLineReminderSettingSnapshot] !== undefined &&
+                typeof payload[key as keyof ClassroomLineReminderSettingSnapshot] !== "boolean"
+        ) ||
+        (payload.quietHoursStart !== undefined && (typeof payload.quietHoursStart !== "string" || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(payload.quietHoursStart))) ||
+        (payload.quietHoursEnd !== undefined && (typeof payload.quietHoursEnd !== "string" || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(payload.quietHoursEnd)))
+    ) {
+        return createAppErrorResponse("INVALID_PAYLOAD", "Invalid LINE reminder quiet hours", 400);
+    }
 
     const setting = normalizeClassroomLineReminderSetting(id, payload);
+    if (setting.quietHoursEnabled && setting.quietHoursStart === setting.quietHoursEnd) {
+        return createAppErrorResponse("INVALID_PAYLOAD", "Quiet hours start and end must differ", 400);
+    }
     const saved = await model.upsert({
         where: { classroomId: id },
         create: setting,
@@ -115,6 +137,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
             dueToday: setting.dueToday,
             overdue1d: setting.overdue1d,
             weeklySummary: setting.weeklySummary,
+            quietHoursEnabled: setting.quietHoursEnabled,
+            quietHoursStart: setting.quietHoursStart,
+            quietHoursEnd: setting.quietHoursEnd,
         },
         select: {
             classroomId: true,
@@ -123,6 +148,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
             dueToday: true,
             overdue1d: true,
             weeklySummary: true,
+            quietHoursEnabled: true,
+            quietHoursStart: true,
+            quietHoursEnd: true,
         },
     });
 

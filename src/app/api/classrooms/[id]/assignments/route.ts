@@ -17,6 +17,7 @@ import { normalizeQuizTimeLimitMinutes } from "@/lib/quiz-attempt";
 import { syncTeachingMediaUsageForOwner } from "@/lib/actions/teaching-media-actions";
 import { getTeachingMediaUsageReferences, normalizeTeachingMediaReferences } from "@/lib/teaching-media-reference";
 import { parseClassroomAcademicConfig } from "@/lib/services/classroom-settings/academic-config";
+import { parseGradingRubric } from "@/lib/grading-rubric";
 
 type AssignmentChecklist = {
     text?: string;
@@ -29,6 +30,7 @@ type AssignmentRequestBody = {
     maxScore?: number;
     type?: string;
     checklists?: AssignmentChecklist[];
+    gradingRubric?: unknown;
     passScore?: number | null;
     deadline?: string | null;
     quizSetId?: string | null;
@@ -96,6 +98,10 @@ export async function POST(
 
         let quizData = body.quizData || null;
         let resolvedMaxScore = maxScore || 10;
+        const gradingRubric = parseGradingRubric(body.gradingRubric, resolvedMaxScore);
+        if (body.gradingRubric != null && !gradingRubric) {
+            return createAppErrorResponse("INVALID_PAYLOAD", "Rubric criteria must be valid and sum to the assignment max score", 400);
+        }
 
         if (quizSetId && type === "quiz") {
             const questionSet = await db.questionSet.findUnique({
@@ -153,6 +159,7 @@ export async function POST(
                     maxScore: resolvedMaxScore,
                     type: type || "score",
                     checklists: checklists || [],
+                    gradingRubric: gradingRubric ?? null,
                     passScore: passScore ?? null,
                     deadline: deadline ? new Date(deadline) : null,
                     quizSetId: quizSetId || null,

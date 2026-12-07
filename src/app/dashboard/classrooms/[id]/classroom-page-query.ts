@@ -1,7 +1,7 @@
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
 
 export type ClassroomPageQuery = {
-    defaultTab: "overview" | "students" | "work" | "attendance" | "results" | "board";
+    defaultTab: "overview" | "students" | "work" | "line-work" | "attendance" | "results" | "board";
     workSection: "assignments" | "lessons" | "courses";
     attendanceSection: "take" | "history" | "behavior";
     classFocus: "assignments" | null;
@@ -47,6 +47,7 @@ export function normalizeClassroomPageQuery(searchParams?: {
     let defaultTab: ClassroomPageQuery["defaultTab"] = "overview";
     if (tabParam === "students" || tabParam === "classroom") defaultTab = "students";
     if (tabParam === "work") defaultTab = "work";
+    if (tabParam === "line-work") defaultTab = "line-work";
     if (tabParam === "attendance") defaultTab = "attendance";
     if (tabParam === "results" || tabParam === "analytics") defaultTab = "results";
     if (tabParam === "board") defaultTab = "board";

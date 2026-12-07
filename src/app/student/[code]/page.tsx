@@ -7,9 +7,12 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function StudentCodeEntryPage(props: { params: Promise<{ code: string }> }) {
-  const { code: rawCode } = await props.params;
+export default async function StudentCodeEntryPage(props: {
+  params: Promise<{ code: string }>;
+  searchParams: Promise<{ next?: string }>;
+}) {
+  const [{ code: rawCode }, searchParams] = await Promise.all([props.params, props.searchParams]);
   const code = normalizeStudentLoginCode(rawCode);
   if (!isCurrentStudentLoginCode(code)) redirect("/student?error=invalid_code");
-  return <StudentCodeExchangeBridge code={code} />;
+  return <StudentCodeExchangeBridge code={code} next={searchParams.next} />;
 }

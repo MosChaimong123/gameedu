@@ -35,6 +35,16 @@ export function isLineClassroomInPilot(classroomId: string): boolean {
     return !configured?.length || configured.includes(classroomId);
 }
 
+export function isLineGradeResultNotificationsEnabled(): boolean {
+    return process.env.LINE_GRADE_RESULT_NOTIFICATIONS_ENABLED === "true";
+}
+
+/** Grade notices require an explicit classroom allowlist; an empty list is never a pilot. */
+export function isLineClassroomExplicitlyInPilot(classroomId: string): boolean {
+    const configured = process.env.LINE_PILOT_CLASSROOM_IDS?.split(",").map((value) => value.trim()).filter(Boolean) ?? [];
+    return configured.includes(classroomId);
+}
+
 export function getLineChannelSecret(): string | undefined {
     const value = process.env.LINE_CHANNEL_SECRET?.trim();
     return value || undefined;
@@ -63,12 +73,15 @@ export function getLineWebhookInboxSecret(): string | undefined {
 export function getLineBotChatUrl(): string | undefined {
     const value =
         process.env.NEXT_PUBLIC_LINE_BOT_URL?.trim() ||
-        process.env.LINE_BOT_CHAT_URL?.trim();
+        process.env.LINE_BOT_CHAT_URL?.trim() ||
+        // Public LINE OA ID shown in the account setup screenshots. Keep env
+        // overrides available in case the OA changes later.
+        "https://line.me/R/ti/p/%40925cgzgp";
     return isSafePublicUrl(value) ? value : undefined;
 }
 
 export function getLineAppUrl(): string | undefined {
-    const value = process.env.NEXT_PUBLIC_APP_URL?.trim();
+    const value = process.env.NEXT_PUBLIC_APP_URL?.trim() || process.env.NEXTAUTH_URL?.trim();
     return isSafePublicUrl(value) ? value : undefined;
 }
 

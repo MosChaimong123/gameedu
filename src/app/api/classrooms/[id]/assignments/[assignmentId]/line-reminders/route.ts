@@ -10,7 +10,6 @@ import {
 import { db } from "@/lib/db";
 import { pushLineFlex } from "@/lib/line-bot/client";
 import { canUseLineFeature } from "@/lib/line-bot/plan-access";
-import { createMissingStudentNameResolver } from "@/lib/line-bot/missing-student-names";
 import { buildReminderFlexBubble, type ChecklistItemSummary } from "@/lib/line-bot/reminder-flex";
 import { isTeacherOrAdmin } from "@/lib/role-guards";
 import {
@@ -125,20 +124,12 @@ export async function POST(
                 },
                 now,
                 send: async () => {
-                const resolveMissingNames = await createMissingStudentNameResolver({
-                    lineGroupId: group.lineGroupId,
-                    classroomId: assignment.classroom.id,
-                });
-                const missingStudents = await resolveMissingNames(
-                    missing.map((student) => ({ id: student.id, name: student.name }))
-                );
-
                 let checklistItems: ChecklistItemSummary[] | undefined;
                 if (assignment.type === "checklist" && Array.isArray(assignment.checklists) && assignment.checklists.length > 0) {
                     const rawItems = assignment.checklists as Array<string | { text: string; points?: number }>;
                     const submissionMap = new Map(assignment.submissions.map((s) => [s.studentId, s.score]));
                     checklistItems = await Promise.all(
-                        rawItems.map(async (item, i) => {
+                        rawItems.map((item, i) => {
                             const text = typeof item === "string" ? item : item.text;
                             const missingList = assignment.classroom.students.filter((student) => {
                                 const score = submissionMap.get(student.id);
@@ -149,7 +140,6 @@ export async function POST(
                                 text,
                                 submittedCount: assignment.classroom.students.length - missingList.length,
                                 totalStudents: assignment.classroom.students.length,
-                                missingStudents: await resolveMissingNames(missingList),
                             };
                         })
                     );
@@ -162,7 +152,6 @@ export async function POST(
                     deadline: assignment.deadline,
                     missingSubmissions: targetCount,
                     totalStudents: assignment.classroom.students.length,
-                    missingStudents,
                     footerUrl: getAppUrl(),
                     checklistItems,
                 });

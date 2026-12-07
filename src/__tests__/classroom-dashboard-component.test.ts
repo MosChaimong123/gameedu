@@ -348,7 +348,7 @@ describe("classroom dashboard component", () => {
     });
   });
 
-  it("filters assignments inside the dedicated work workspace", async () => {
+  it("filters assignments by status inside the dedicated work workspace", async () => {
     const { ClassroomDashboard } = await import("@/components/classroom/classroom-dashboard");
     const workClassroom = {
       ...baseClassroom,
@@ -373,7 +373,6 @@ describe("classroom dashboard component", () => {
     renderToStaticMarkup(React.createElement(ClassroomDashboard, {
       classroom: workClassroom,
       workspace: "work",
-      assignmentTypeFilter: "legacy",
       assignmentStatusFilter: "hidden",
     }));
 

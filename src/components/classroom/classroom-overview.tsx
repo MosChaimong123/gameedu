@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { GoogleSheetsConnectionPanel } from "@/components/classroom/google-sheets-connection-panel";
+import { ClassroomLineManagerPage } from "@/components/classroom/classroom-line-manager-page";
 import {
     ArrowRight,
     AlertTriangle,
@@ -39,8 +41,10 @@ function formatDate(value: Date | string | null | undefined, language: "th" | "e
 
 export function ClassroomOverview({ classroom, googleSheetsEnabled = false }: ClassroomOverviewProps) {
     const { language, t } = useLanguage();
+    const router = useRouter();
     const [now] = useState(() => Date.now());
     const [sheetsSettingsOpen, setSheetsSettingsOpen] = useState(false);
+    const [lineConnectionOpen, setLineConnectionOpen] = useState(false);
     const academicConfig = parseClassroomAcademicConfig(classroom.academicConfig);
     const activeTerm = academicConfig.terms.find((term) => term.id === academicConfig.activeTermId);
     const visibleAssignments = classroom.assignments.filter((assignment) => assignment.visible);
@@ -82,6 +86,11 @@ export function ClassroomOverview({ classroom, googleSheetsEnabled = false }: Cl
     });
     const workbook = classroom.gradebookSheet;
     const lineGroup = classroom.lineBotGroups[0];
+
+    function handleLineConnectionDialogOpenChange(open: boolean) {
+        setLineConnectionOpen(open);
+        if (!open) router.refresh();
+    }
 
     const summary = [
         { icon: Users, label: t("classroomNavStudents"), value: classroom.students.length, tone: "text-indigo-700 bg-indigo-50" },
@@ -158,9 +167,10 @@ export function ClassroomOverview({ classroom, googleSheetsEnabled = false }: Cl
                                 </Button>
                             </div>
                         </div>
-                        <Link
-                            href={`/dashboard/classrooms/${classroom.id}/line`}
-                            className="group flex min-h-20 items-center justify-between gap-4 rounded-xl border border-slate-200 p-4 transition-colors hover:border-emerald-300 hover:bg-emerald-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
+                        <button
+                            type="button"
+                            onClick={() => setLineConnectionOpen(true)}
+                            className="group flex min-h-20 w-full items-center justify-between gap-4 rounded-xl border border-slate-200 p-4 text-left transition-colors hover:border-emerald-300 hover:bg-emerald-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
                             aria-label={`LINE · ${lineGroup?.name || t("classroomOverviewNotConnected")} · ${t("classroomOverviewManageLine")}`}
                         >
                             <div className="flex min-w-0 items-center gap-3">
@@ -175,10 +185,18 @@ export function ClassroomOverview({ classroom, googleSheetsEnabled = false }: Cl
                                 <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${lineGroup?.isActive ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>{lineGroup?.isActive ? t("classroomOverviewConnectionReady") : t("classroomOverviewNotConnected")}</span>
                                 <ArrowRight className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-emerald-700" aria-hidden="true" />
                             </div>
-                        </Link>
+                        </button>
                     </div>
                 </section>
             </div>
+            {lineConnectionOpen ? (
+                <ClassroomLineManagerPage
+                    classroom={classroom}
+                    connectionDialogOnly
+                    openConnectionDialogOnMount
+                    onConnectionDialogOpenChange={handleLineConnectionDialogOpenChange}
+                />
+            ) : null}
             <Dialog open={sheetsSettingsOpen} onOpenChange={setSheetsSettingsOpen}>
                 <DialogContent
                     size="wide"

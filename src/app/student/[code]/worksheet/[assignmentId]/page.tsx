@@ -12,7 +12,7 @@ export default async function WorksheetPage(props: {
   const { code, assignmentId } = await props.params;
   if (code !== STUDENT_ACCESS_ROUTE_KEY) redirect("/student");
   const accessSession = await getStudentAccessSession();
-  if (!accessSession) redirect("/student?error=session_expired");
+  if (!accessSession) redirect(`/student?next=${encodeURIComponent(`/student/access/worksheet/${assignmentId}`)}`);
 
   const student = await db.student.findFirst({
     where: {

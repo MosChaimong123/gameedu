@@ -151,6 +151,7 @@ describe("student dashboard page", () => {
             submittedAt: true,
             attemptStartedAt: true,
             quizCompletedAt: true,
+            content: true,
           },
         },
       },

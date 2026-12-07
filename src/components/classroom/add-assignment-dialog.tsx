@@ -87,6 +87,7 @@ interface AddAssignmentDialogProps {
 }
 
 type ChecklistValue = { text: string; points: number };
+type RubricCriterion = { title: string; description: string; points: number };
 
 type QuestionSetOption = { id: string; title: string; questions: unknown };
 
@@ -274,6 +275,7 @@ export function AddAssignmentDialog({
     const [maxScore, setMaxScore] = useState(10);
     const [passScore, setPassScore] = useState("");
     const [checklists, setChecklists] = useState<{ text: string, points: number }[]>([{ text: "", points: 1 }]);
+    const [gradingRubric, setGradingRubric] = useState<RubricCriterion[]>([]);
     const [description, setDescription] = useState("");
     const [deadlineLocal, setDeadlineLocal] = useState("");
     const [quizSetId, setQuizSetId] = useState("");
@@ -292,6 +294,7 @@ export function AddAssignmentDialog({
         setMaxScore(10);
         setPassScore("");
         setChecklists([{ text: "", points: 1 }]);
+        setGradingRubric([]);
         setDescription("");
         setDeadlineLocal("");
         setQuizSetId("");
@@ -328,6 +331,8 @@ export function AddAssignmentDialog({
         setType(formType);
         setMaxScore(a.maxScore);
         setPassScore(a.passScore?.toString() ?? "");
+        const savedRubric = (a as Assignment & { gradingRubric?: unknown }).gradingRubric;
+        setGradingRubric(Array.isArray(savedRubric) ? savedRubric as RubricCriterion[] : []);
 
         const rawChecklists = a.checklists as unknown;
         if (formType === "checklist" && Array.isArray(rawChecklists)) {
@@ -387,6 +392,12 @@ export function AddAssignmentDialog({
             });
             return;
         }
+        const activeRubric = type === "score" ? gradingRubric.filter((item) => item.title.trim()) : [];
+        if (activeRubric.some((item) => !Number.isFinite(item.points) || item.points <= 0) ||
+            (activeRubric.length > 0 && activeRubric.reduce((sum, item) => sum + item.points, 0) !== maxScore)) {
+            toast({ title: t("toastAssignmentIncompleteTitle"), description: "คะแนนเกณฑ์ต้องเป็นจำนวนบวกและรวมเท่าคะแนนเต็มของงาน", variant: "destructive" });
+            return;
+        }
 
         let calculatedMaxScore =
             type === "checklist"
@@ -432,6 +443,7 @@ export function AddAssignmentDialog({
                 maxScore: calculatedMaxScore,
                 passScore: type === "quiz" ? null : passScore ? parseInt(passScore, 10) : null,
                 checklists: type === "checklist" ? validChecklists : [],
+                gradingRubric: activeRubric.length ? { version: 1, criteria: activeRubric } : null,
                 description: description.trim() ? description.trim() : null,
                 deadline: deadlineIso,
                 mediaReferences,
@@ -786,6 +798,21 @@ export function AddAssignmentDialog({
                                         className="h-12 border-slate-200 text-base font-medium shadow-sm focus-visible:ring-2 focus-visible:ring-slate-400"
                                     />
                                 </div>
+
+                                {type === "score" && (
+                                    <section className="space-y-3 rounded-xl border border-violet-200 bg-violet-50/50 p-4">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <div><h3 className="font-bold text-slate-900">เกณฑ์การให้คะแนน (Rubric)</h3><p className="text-xs text-slate-600">คะแนนเกณฑ์รวม {gradingRubric.reduce((sum, item) => sum + (Number(item.points) || 0), 0)} / {maxScore}</p></div>
+                                            <Button type="button" variant="outline" onClick={() => setGradingRubric((items) => [...items, { title: "", description: "", points: 1 }])}><Plus className="mr-1 h-4 w-4" /> เพิ่มเกณฑ์</Button>
+                                        </div>
+                                        {gradingRubric.map((item, index) => <div key={index} className="grid gap-2 sm:grid-cols-[1fr_2fr_90px_40px]">
+                                            <Input aria-label={`ชื่อเกณฑ์ ${index + 1}`} placeholder="ชื่อเกณฑ์" value={item.title} onChange={(e) => setGradingRubric((items) => items.map((row, i) => i === index ? { ...row, title: e.target.value } : row))} />
+                                            <Input aria-label={`รายละเอียดเกณฑ์ ${index + 1}`} placeholder="คำอธิบายเกณฑ์" value={item.description} onChange={(e) => setGradingRubric((items) => items.map((row, i) => i === index ? { ...row, description: e.target.value } : row))} />
+                                            <Input aria-label={`คะแนนเกณฑ์ ${index + 1}`} type="number" min="1" value={item.points} onChange={(e) => setGradingRubric((items) => items.map((row, i) => i === index ? { ...row, points: Number(e.target.value) } : row))} />
+                                            <Button type="button" variant="ghost" aria-label={`ลบเกณฑ์ ${index + 1}`} onClick={() => setGradingRubric((items) => items.filter((_, i) => i !== index))}><X className="h-4 w-4" /></Button>
+                                        </div>)}
+                                    </section>
+                                )}
 
                                 <div className="space-y-2">
                                     <Label className="text-slate-700 font-bold text-sm">{t("assignmentDescriptionLabel")}</Label>

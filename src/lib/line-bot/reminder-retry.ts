@@ -7,7 +7,6 @@ import {
     markDeliveryFailed,
     markDeliverySent,
 } from "@/lib/line-bot/delivery-contract";
-import { createMissingStudentNameResolver } from "@/lib/line-bot/missing-student-names";
 import { buildReminderFlexBubble } from "@/lib/line-bot/reminder-flex";
 import { getLineAppUrl } from "@/lib/line-bot/config";
 
@@ -57,11 +56,6 @@ export async function retryLineReminderDelivery(
     try {
         const submitted = new Set(assignment.submissions.map((item) => item.studentId));
         const missing = assignment.classroom.students.filter((student) => !submitted.has(student.id));
-        const resolveNames = await createMissingStudentNameResolver({
-            lineGroupId,
-            classroomId,
-        });
-        const missingStudents = await resolveNames(missing);
         const bubble = buildReminderFlexBubble({
             tone:
                 assignment.deadline && assignment.deadline.getTime() < Date.now()
@@ -72,7 +66,6 @@ export async function retryLineReminderDelivery(
             deadline: assignment.deadline,
             missingSubmissions: missing.length,
             totalStudents: assignment.classroom.students.length,
-            missingStudents,
             footerUrl: getLineAppUrl(),
         });
         await pushLineFlex(

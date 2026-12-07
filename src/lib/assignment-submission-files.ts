@@ -1,5 +1,3 @@
-import path from "node:path";
-
 export const MAX_SUBMISSION_FILES = 5;
 export const MAX_SUBMISSION_TOTAL_BYTES = 20 * 1024 * 1024;
 export const SUBMISSION_FILE_TYPES = {
@@ -25,7 +23,7 @@ export function inspectSubmissionFile(bytes: Uint8Array): keyof typeof SUBMISSIO
 }
 
 export function sanitizeSubmissionFileName(name: string): string {
-    const base = path.basename(name).replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 160);
+    const base = name.split(/[\\/]/).pop()?.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 160);
     return base || "ไฟล์แนบ";
 }
 

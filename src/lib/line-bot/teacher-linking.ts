@@ -15,7 +15,7 @@ type TeacherLinkCode = {
 
 type TeacherLinkCodeModel = {
     findFirst(input: {
-        where: { userId: string; classroomId: string; consumedAt: null; expiresAt: { gt: Date } };
+        where: { userId: string; classroomId: string; OR: Array<{ consumedAt: null } | { consumedAt: { isSet: false } }>; expiresAt: { gt: Date } };
         orderBy: { createdAt: "desc" };
         select: { code: true; expiresAt: true };
     }): Promise<{ code: string; expiresAt: Date } | null>;
@@ -31,7 +31,7 @@ type TeacherLinkCodeModel = {
         };
     }): Promise<TeacherLinkCode | null>;
     create(input: {
-        data: { userId: string; classroomId: string; code: string; expiresAt: Date };
+        data: { userId: string; classroomId: string; code: string; expiresAt: Date; consumedAt: null };
         select: { code: true; expiresAt: true };
     }): Promise<{ code: string; expiresAt: Date }>;
     update(input: {
@@ -39,7 +39,7 @@ type TeacherLinkCodeModel = {
         data: { consumedAt: Date; lineUserId: string };
     }): Promise<unknown>;
     updateMany(input: {
-        where: { id: string; consumedAt: null; expiresAt: { gt: Date } };
+        where: { id: string; OR: Array<{ consumedAt: null } | { consumedAt: { isSet: false } }>; expiresAt: { gt: Date } };
         data: { consumedAt: Date; lineUserId: string };
     }): Promise<{ count: number }>;
 };
@@ -74,7 +74,8 @@ export async function getOrCreateTeacherLineLinkCode(input: {
         where: {
             userId: input.userId,
             classroomId: input.classroomId,
-            consumedAt: null,
+            // MongoDB distinguishes an explicit null from an omitted optional field.
+            OR: [{ consumedAt: null }, { consumedAt: { isSet: false } }],
             expiresAt: { gt: now },
         },
         orderBy: { createdAt: "desc" },
@@ -91,6 +92,7 @@ export async function getOrCreateTeacherLineLinkCode(input: {
                     classroomId: input.classroomId,
                     code: randomBytes(24).toString("base64url"),
                     expiresAt,
+                    consumedAt: null,
                 },
                 select: { code: true, expiresAt: true },
             });
@@ -152,7 +154,11 @@ export async function consumeTeacherLineLinkCode(input: {
             if (!txCodeModel || !txLinkModel) throw new Error("LINE teacher link models unavailable in transaction");
 
             const claimed = await txCodeModel.updateMany({
-                where: { id: codeRow.id, consumedAt: null, expiresAt: { gt: now } },
+                where: {
+                    id: codeRow.id,
+                    OR: [{ consumedAt: null }, { consumedAt: { isSet: false } }],
+                    expiresAt: { gt: now },
+                },
                 data: { consumedAt: now, lineUserId: input.lineUserId },
             });
             if (claimed.count !== 1) throw new TeacherLinkCodeUnavailableError();

@@ -65,6 +65,14 @@ describe("LINE teacher linking", () => {
 
         expect(created?.code).toMatch(/^[A-Za-z0-9_-]{20,}$/);
         expect(created?.expiresAt.toISOString()).toBe("2026-07-27T10:10:00.000Z");
+        expect(mockCodeCreate).toHaveBeenCalledWith(expect.objectContaining({
+            data: expect.objectContaining({ consumedAt: null }),
+        }));
+        expect(mockCodeFindFirst).toHaveBeenCalledWith(expect.objectContaining({
+            where: expect.objectContaining({
+                OR: [{ consumedAt: null }, { consumedAt: { isSet: false } }],
+            }),
+        }));
 
         mockCodeFindFirst.mockResolvedValue({ code: "existing-code", expiresAt: new Date("2026-07-27T10:05:00.000Z") });
         const reused = await getOrCreateTeacherLineLinkCode({ userId: "teacher-1", classroomId: "class-1", now });
@@ -94,7 +102,10 @@ describe("LINE teacher linking", () => {
             update: { lineUserId: "line-teacher-1" },
         });
         expect(mockCodeUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
-            where: expect.objectContaining({ id: "code-1", consumedAt: null }),
+            where: expect.objectContaining({
+                id: "code-1",
+                OR: [{ consumedAt: null }, { consumedAt: { isSet: false } }],
+            }),
         }));
     });
 

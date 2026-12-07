@@ -11,6 +11,8 @@ import { db } from "@/lib/db";
 import { buildTeacherLineLinkCommand, getOrCreateTeacherLineLinkCode } from "@/lib/line-bot/teacher-linking";
 import { isTeacherOrAdmin } from "@/lib/role-guards";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
     const session = await auth();
     const { id } = await params;
@@ -36,10 +38,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     });
     if (!linkCode) return createAppErrorResponse("INTERNAL_ERROR", INTERNAL_ERROR_MESSAGE, 500);
 
-    return NextResponse.json({
-        classroomId: classroom.id,
-        classroomName: classroom.name,
-        command: buildTeacherLineLinkCommand(linkCode.code),
-        expiresAt: linkCode.expiresAt.toISOString(),
-    });
+    return NextResponse.json(
+        {
+            classroomId: classroom.id,
+            classroomName: classroom.name,
+            command: buildTeacherLineLinkCommand(linkCode.code),
+            expiresAt: linkCode.expiresAt.toISOString(),
+        },
+        { headers: { "Cache-Control": "private, no-store, max-age=0" } },
+    );
 }

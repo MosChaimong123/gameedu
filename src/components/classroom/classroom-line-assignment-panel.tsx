@@ -1193,7 +1193,7 @@ export function ClassroomLineAssignmentPanel({
         setTeacherLinkCommandLoading(true);
         setBindingError(null);
         try {
-            const response = await fetch(`/api/classrooms/${classroom.id}/line-teacher-link-command`);
+            const response = await fetch(`/api/classrooms/${classroom.id}/line-teacher-link-command`, { cache: "no-store" });
             if (!response.ok) throw new Error("โหลดคำสั่งยืนยัน LINE สำหรับครูไม่สำเร็จ");
             setTeacherLinkCommand((await response.json()) as LineTeacherLinkCommandPayload);
         } catch (error) {

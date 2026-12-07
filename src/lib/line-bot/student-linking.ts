@@ -61,6 +61,7 @@ export type StudentLineLinkSnapshot =
           code: string;
           commandText: string;
           expiresAt: string;
+          codeUnavailable?: boolean;
       };
 
 export type StudentLineLinkSnapshotResult =
@@ -82,6 +83,7 @@ export async function getStudentLineLinkSnapshot(input: {
     userId: string;
     loginCode: string;
     now?: Date;
+    rotateExpiredCode?: boolean;
 }): Promise<StudentLineLinkSnapshotResult> {
     const now = input.now ?? new Date();
     const target = await resolveStudentLineLinkTarget(input.loginCode);
@@ -122,6 +124,7 @@ export async function getStudentLineLinkSnapshot(input: {
         classroomId: target.classroomId,
         studentLoginCode: target.studentLoginCode,
         now,
+        rotateExpiredCode: input.rotateExpiredCode ?? true,
     });
 
     return {
@@ -133,6 +136,7 @@ export async function getStudentLineLinkSnapshot(input: {
             code: codeRow.code,
             commandText: buildStudentLineLinkCommand(codeRow.code),
             expiresAt: codeRow.expiresAt.toISOString(),
+            codeUnavailable: !codeRow.code,
         },
     };
 }
@@ -292,6 +296,7 @@ async function getOrCreateActiveStudentLineLinkCode(input: {
     classroomId: string;
     studentLoginCode: string;
     now: Date;
+    rotateExpiredCode: boolean;
 }) {
     const active = await db.lineStudentLinkCode.findFirst({
         where: {
@@ -309,6 +314,17 @@ async function getOrCreateActiveStudentLineLinkCode(input: {
 
     if (active) {
         return active;
+    }
+
+    if (!input.rotateExpiredCode) {
+        const latest = await db.lineStudentLinkCode.findFirst({
+            where: { userId: input.userId, classroomId: input.classroomId },
+            orderBy: { createdAt: "desc" },
+            select: { code: true, expiresAt: true, consumedAt: true },
+        });
+        if (latest?.consumedAt || (latest && latest.expiresAt.getTime() <= input.now.getTime())) {
+            return { ...latest, code: "", expiresAt: latest.expiresAt };
+        }
     }
 
     return createUniqueStudentLineLinkCode(input);

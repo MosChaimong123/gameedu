@@ -90,6 +90,7 @@ describe("student LINE self-linking", () => {
                 code: "483921",
                 commandText: "เชื่อม 483921",
                 expiresAt: "2026-06-03T13:10:00.000Z",
+                codeUnavailable: false,
             },
         });
     });

@@ -31,6 +31,7 @@ type StudentLineLinkSnapshot =
           commandText: string;
           expiresAt: string;
           openChatUrl: string | null;
+          codeUnavailable?: boolean;
       };
 
 interface StudentLineLinkDialogProps {
@@ -50,10 +51,10 @@ export function StudentLineLinkDialog({
     const [isLoading, setIsLoading] = useState(false);
     const [snapshot, setSnapshot] = useState<StudentLineLinkSnapshot | null>(null);
 
-    const fetchSnapshot = useCallback(async () => {
+    const fetchSnapshot = useCallback(async (refreshCode = false) => {
         setIsLoading(true);
         try {
-            const response = await fetch(`/api/student/${encodeURIComponent(loginCode)}/line-link`, {
+            const response = await fetch(`/api/student/${encodeURIComponent(loginCode)}/line-link${refreshCode ? "?refresh=1" : ""}`, {
                 method: "GET",
                 cache: "no-store",
             });
@@ -81,7 +82,7 @@ export function StudentLineLinkDialog({
     useEffect(() => {
         if (!open || !snapshot || snapshot.linked) return;
         const interval = window.setInterval(() => {
-            void fetchSnapshot();
+            void fetchSnapshot(false);
         }, POLL_INTERVAL_MS);
         return () => window.clearInterval(interval);
     }, [fetchSnapshot, open, snapshot]);
@@ -202,7 +203,11 @@ export function StudentLineLinkDialog({
                         </div>
                     ) : snapshot ? (
                         <>
-                            <div className="rounded-3xl border border-cyan-100 bg-cyan-50 p-5">
+                            {snapshot.codeUnavailable ? (
+                                <div className="rounded-3xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
+                                    รหัสนี้ถูกใช้แล้วหรือหมดอายุ กรุณากด “ขอรหัสใหม่” เพื่อสร้างรหัสสำหรับเชื่อม LINE อีกครั้ง
+                                </div>
+                            ) : <div className="rounded-3xl border border-cyan-100 bg-cyan-50 p-5">
                                 <p className="text-xs font-black uppercase tracking-[0.18em] text-cyan-600">
                                     {t("studentLineLinkCodeLabel")}
                                 </p>
@@ -224,9 +229,9 @@ export function StudentLineLinkDialog({
                                         {t("studentLineLinkExpiresAt", { time: expiresAtLabel })}
                                     </p>
                                 ) : null}
-                            </div>
+                            </div>}
 
-                            <div className="space-y-3 rounded-3xl border border-slate-200 bg-slate-50 p-5">
+                            {!snapshot.codeUnavailable ? <div className="space-y-3 rounded-3xl border border-slate-200 bg-slate-50 p-5">
                                 <p className="text-sm font-black text-slate-900">
                                     {t("studentLineLinkStepsTitle")}
                                 </p>
@@ -238,10 +243,10 @@ export function StudentLineLinkDialog({
                                 <div className="rounded-2xl bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm">
                                     {snapshot.commandText}
                                 </div>
-                            </div>
+                            </div> : null}
 
                             <div className="flex flex-wrap gap-3">
-                                {snapshot.openChatUrl ? (
+                                {!snapshot.codeUnavailable && snapshot.openChatUrl ? (
                                     <Button
                                         asChild
                                         className="rounded-2xl bg-emerald-600 text-white hover:bg-emerald-700"
@@ -258,15 +263,15 @@ export function StudentLineLinkDialog({
                                 ) : null}
                                 <Button
                                     variant="outline"
-                                    onClick={() => void handleCopy(snapshot.code, "studentLineLinkCopyCodeSuccess")}
+                                    onClick={() => void handleCopy(snapshot.commandText, "studentLineLinkCopyCodeSuccess")}
                                     className="rounded-2xl"
                                 >
                                     <Copy className="h-4 w-4" />
-                                    {t("studentLineLinkCopyCode")}
+                                    {snapshot.codeUnavailable ? "ขอรหัสใหม่" : t("studentLineLinkCopyCode")}
                                 </Button>
                                 <Button
                                     variant="outline"
-                                    onClick={() => void fetchSnapshot()}
+                                    onClick={() => void fetchSnapshot(true)}
                                     className="rounded-2xl"
                                     disabled={isLoading}
                                 >

@@ -984,7 +984,6 @@ export function ClassroomLineAssignmentPanel({
     const [lastBulkResult, setLastBulkResult] = useState<SendClassroomLineReminderResult | null>(null);
     const [bindingDialogOpen, setBindingDialogOpen] = useState(openConnectionDialogOnMount);
     const [bindingCommand, setBindingCommand] = useState<LineBindingCommandPayload | null>(null);
-    const [showBindingCommand, setShowBindingCommand] = useState(false);
     const [unbindingGroupId, setUnbindingGroupId] = useState<string | null>(null);
     const [teacherLinkCommand, setTeacherLinkCommand] = useState<LineTeacherLinkCommandPayload | null>(null);
     const [teacherLinkCommandLoading, setTeacherLinkCommandLoading] = useState(false);
@@ -1422,10 +1421,6 @@ export function ClassroomLineAssignmentPanel({
         };
     }, [bindingDialogOpen, onRefreshBindingStatus]);
 
-    useEffect(() => {
-        if (connectedGroupCount > 0) setShowBindingCommand(false);
-    }, [connectedGroupCount]);
-
     async function handleSendLine(row: AssignmentActionRow) {
         setSendingAssignmentId(row.assignmentId);
         try {
@@ -1732,17 +1727,11 @@ export function ClassroomLineAssignmentPanel({
                                     </div>
                                 ) : null}
 
-                                {connectedGroupCount > 0 && !showBindingCommand ? (
-                                    <Button type="button" variant="outline" size="sm" onClick={() => { setShowBindingCommand(true); void loadBindingCommand(); }}>
-                                        เชื่อมกลุ่ม LINE เพิ่ม
-                                    </Button>
-                                ) : null}
-
                                 {connectedGroupCount > 0 && bindingError ? (
                                     <p role="alert" className="text-sm text-rose-700">{bindingError}</p>
                                 ) : null}
 
-                                {(connectedGroupCount === 0 || showBindingCommand) && (bindingLoading ? (
+                                {connectedGroupCount === 0 && (bindingLoading ? (
                                     <div className="rounded-2xl border border-slate-200 bg-white px-4 py-6 text-center text-sm text-slate-500">
                                         กำลังโหลดคำสั่งผูก LINE...
                                     </div>

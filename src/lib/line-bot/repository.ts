@@ -59,7 +59,7 @@ export async function deactivateLineBotGroup(lineGroupId: string): Promise<{ cla
 
 export type BindLineGroupToClassroomResult =
     | { ok: true; classroomName: string }
-    | { ok: false; reason: "CLASSROOM_NOT_FOUND" | "ALREADY_BOUND"; classroomName?: string };
+    | { ok: false; reason: "CLASSROOM_NOT_FOUND" | "ALREADY_BOUND" | "CLASSROOM_ALREADY_HAS_GROUP"; classroomName?: string };
 
 export async function bindLineGroupToClassroom(input: {
     lineGroupId: string;
@@ -71,6 +71,14 @@ export async function bindLineGroupToClassroom(input: {
     });
     if (!classroom) {
         return { ok: false, reason: "CLASSROOM_NOT_FOUND" };
+    }
+
+    const existingClassroomGroup = await db.lineBotGroup.findFirst({
+        where: { classroomId: classroom.id, isActive: true },
+        select: { lineGroupId: true },
+    });
+    if (existingClassroomGroup && existingClassroomGroup.lineGroupId !== input.lineGroupId) {
+        return { ok: false, reason: "CLASSROOM_ALREADY_HAS_GROUP", classroomName: classroom.name };
     }
 
     let group = await db.lineBotGroup.findUnique({

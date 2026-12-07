@@ -11,7 +11,7 @@ import { getStudentLineLinkSnapshot } from "@/lib/line-bot/student-linking";
 export const runtime = "nodejs";
 
 export async function GET(
-    _req: Request,
+    req: Request,
     context: { params: Promise<{ code: string }> }
 ) {
     const session = await auth();
@@ -26,6 +26,7 @@ export async function GET(
         const result = await getStudentLineLinkSnapshot({
             userId,
             loginCode: code,
+            rotateExpiredCode: new URL(req.url).searchParams.get("refresh") === "1",
         });
 
         if (!result.ok) {

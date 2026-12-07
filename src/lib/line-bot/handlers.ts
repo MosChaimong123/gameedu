@@ -697,11 +697,15 @@ export async function processGroupTextCommand(input: {
                 logAuditEvent({
                     action: "line.classroom.bind",
                     category: "line",
-                    status: result.reason === "ALREADY_BOUND" ? "rejected" : "error",
+                    status: result.reason === "CLASSROOM_NOT_FOUND" ? "error" : "rejected",
                     targetType: "LineGroup",
                     targetId: input.lineGroupId,
                     metadata: {
-                        reason: result.reason === "ALREADY_BOUND" ? "already_bound_to_another_classroom" : "classroom_not_found",
+                        reason: result.reason === "ALREADY_BOUND"
+                            ? "already_bound_to_another_classroom"
+                            : result.reason === "CLASSROOM_ALREADY_HAS_GROUP"
+                              ? "classroom_already_has_group"
+                              : "classroom_not_found",
                         classroomId: decoded.classroomId,
                     },
                 });
@@ -710,6 +714,8 @@ export async function processGroupTextCommand(input: {
                     replyText:
                         result.reason === "ALREADY_BOUND"
                             ? formatClassroomGroupAlreadyBoundMessage(result.classroomName ?? "ห้องเรียนอื่น")
+                            : result.reason === "CLASSROOM_ALREADY_HAS_GROUP"
+                              ? "ห้องเรียนนี้เชื่อมกลุ่ม LINE ไว้แล้ว 1 กลุ่ม หากต้องการเปลี่ยนกลุ่ม ให้ยกเลิกการเชื่อมกลุ่มเดิมก่อน"
                             : formatClassroomBindingFailedMessage(),
                 };
             }

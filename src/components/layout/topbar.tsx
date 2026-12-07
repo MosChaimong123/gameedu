@@ -11,7 +11,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
-import { LogOut, User, Settings, Sparkles, Search } from "lucide-react"
+import { LogOut, User, Settings, Sparkles, Search, ShieldCheck } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { Input } from "@/components/ui/input"
 import { useState } from "react"
@@ -188,6 +188,17 @@ export function Topbar({ hideLeadingBrand = false }: TopbarProps) {
                                 </div>
                                 <span className="text-sm font-bold">{t("settings")}</span>
                             </DropdownMenuItem>
+                            {session?.user?.role === "ADMIN" && (
+                                <DropdownMenuItem
+                                    onClick={() => router.push("/admin")}
+                                    className="group flex cursor-pointer items-center gap-3 rounded-xl p-3 transition-all focus:bg-brand-cyan/10 focus:text-slate-900"
+                                >
+                                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-cyan/10">
+                                        <ShieldCheck className="h-4 w-4 text-slate-600" aria-hidden />
+                                    </div>
+                                    <span className="text-sm font-bold">{t("adminReturnToWorkspace")}</span>
+                                </DropdownMenuItem>
+                            )}
                         </div>
                         <DropdownMenuSeparator className="bg-slate-100/50 my-1" />
                         <div className="p-1">

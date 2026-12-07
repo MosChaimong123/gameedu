@@ -3,6 +3,7 @@ import legacyThaiTranslations from "./translations-th-legacy.json";
 export type Language = "en" | "th";
 
 export const thaiPack = {
+        adminReturnToWorkspace: "กลับศูนย์จัดการ",
         randomPickerSubtitle: "สุ่มเลือกนักเรียน 1 คน จากรายชื่อ {count} คนในห้องนี้",
         reportLoadError: "โหลดรายงานไม่สำเร็จ กรุณาลองใหม่",
         reportRetry: "ลองใหม่",
@@ -1696,6 +1697,7 @@ export const thaiPack = {
 };
 
 const englishPack = {
+        adminReturnToWorkspace: "Return to admin",
         reportLoadError: "Could not load the report. Please try again.",
         reportRetry: "Try again",
         reportFilterTitle: "Report filters",

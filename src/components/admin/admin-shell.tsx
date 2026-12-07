@@ -12,6 +12,7 @@ const navigation = [
   { href: "/admin/teacher-news", th: "ประกาศครู", en: "Teacher news" },
   { href: "/admin/audit", th: "บันทึกระบบ", en: "Audit log" },
   { href: "/admin/line-health", th: "สถานะ LINE", en: "LINE status" },
+  { href: "/dashboard/classrooms", th: "หน้าครู (ทดสอบ)", en: "Teacher view (test)" },
 ] as const;
 
 export function AdminShell({ children, name }: { children: React.ReactNode; name: string }) {

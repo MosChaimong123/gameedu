@@ -10,13 +10,21 @@ import { digestRateLimitIdentifier, getRequestClientIdentifier } from "@/lib/sec
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ studentId: string }> }) {
   const account = await auth();
-  if (!account?.user?.id) return NextResponse.redirect(new URL("/login?audience=student", req.url));
+  if (!account?.user?.id) {
+    const response = NextResponse.redirect(new URL("/login?audience=student", req.url));
+    response.headers.set("Location", "/login?audience=student");
+    return response;
+  }
   const { studentId } = await params;
   const student = await db.student.findFirst({
     where: { id: studentId, userId: account.user.id },
     select: { id: true, classId: true, loginCodeVersion: true, loginCodeDisabledAt: true },
   });
-  if (!student || student.loginCodeDisabledAt) return NextResponse.redirect(new URL("/student/home", req.url));
+  if (!student || student.loginCodeDisabledAt) {
+    const response = NextResponse.redirect(new URL("/student/home", req.url));
+    response.headers.set("Location", "/student/home");
+    return response;
+  }
 
   const { token, expiresAt } = await createStudentAccessSession({
     studentId: student.id,
@@ -30,6 +38,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ stud
     ? requestedNext
     : "/student/access";
   const response = NextResponse.redirect(new URL(next, req.url));
+  // Render's internal request origin may be 0.0.0.0:10000. A relative Location
+  // keeps the browser on the public host that opened the student dashboard.
+  response.headers.set("Location", next);
   response.cookies.set(STUDENT_ACCESS_COOKIE, token, getStudentAccessCookieOptions(expiresAt));
   response.headers.set("Cache-Control", "no-store");
   return response;

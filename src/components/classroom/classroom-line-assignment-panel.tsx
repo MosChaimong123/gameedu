@@ -984,6 +984,8 @@ export function ClassroomLineAssignmentPanel({
     const [lastBulkResult, setLastBulkResult] = useState<SendClassroomLineReminderResult | null>(null);
     const [bindingDialogOpen, setBindingDialogOpen] = useState(openConnectionDialogOnMount);
     const [bindingCommand, setBindingCommand] = useState<LineBindingCommandPayload | null>(null);
+    const [showBindingCommand, setShowBindingCommand] = useState(false);
+    const [unbindingGroupId, setUnbindingGroupId] = useState<string | null>(null);
     const [teacherLinkCommand, setTeacherLinkCommand] = useState<LineTeacherLinkCommandPayload | null>(null);
     const [teacherLinkCommandLoading, setTeacherLinkCommandLoading] = useState(false);
     const [teacherLineLinked, setTeacherLineLinked] = useState<boolean | null>(null);
@@ -1384,8 +1386,25 @@ export function ClassroomLineAssignmentPanel({
         }
     }
 
+    async function handleUnbindGroup(groupId: string) {
+        if (!window.confirm("ยกเลิกการเชื่อมกลุ่ม LINE นี้กับห้องเรียนหรือไม่?")) return;
+        setUnbindingGroupId(groupId);
+        setBindingError(null);
+        try {
+            const response = await fetch(`/api/classrooms/${classroom.id}/line-groups/${groupId}`, { method: "DELETE" });
+            if (!response.ok) throw new Error("ยกเลิกการเชื่อมกลุ่ม LINE ไม่สำเร็จ");
+            await onRefreshBindingStatus();
+            void loadBindingCommand();
+            toast({ title: "ยกเลิกการเชื่อมกลุ่ม LINE แล้ว" });
+        } catch (error) {
+            setBindingError(error instanceof Error ? error.message : "ยกเลิกการเชื่อมกลุ่ม LINE ไม่สำเร็จ");
+        } finally {
+            setUnbindingGroupId(null);
+        }
+    }
+
     useEffect(() => {
-        if (!bindingDialogOpen || connectedGroupCount > 0) {
+        if (!bindingDialogOpen) {
             setBindingPollingActive(false);
             return;
         }
@@ -1401,7 +1420,11 @@ export function ClassroomLineAssignmentPanel({
             window.clearInterval(intervalId);
             setBindingPollingActive(false);
         };
-    }, [bindingDialogOpen, connectedGroupCount, onRefreshBindingStatus]);
+    }, [bindingDialogOpen, onRefreshBindingStatus]);
+
+    useEffect(() => {
+        if (connectedGroupCount > 0) setShowBindingCommand(false);
+    }, [connectedGroupCount]);
 
     async function handleSendLine(row: AssignmentActionRow) {
         setSendingAssignmentId(row.assignmentId);
@@ -1693,20 +1716,33 @@ export function ClassroomLineAssignmentPanel({
                                     </div>
                                 ) : null}
 
-                                {classroom.lineBotGroups.length > 0 ? (
+                                {connectedGroupCount > 0 ? (
                                     <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-                                        <p className="font-bold">เชื่อมอยู่แล้ว {classroom.lineBotGroups.length} กลุ่ม</p>
+                                        <p className="font-bold">เชื่อมอยู่แล้ว {connectedGroupCount} กลุ่ม</p>
                                         <ul className="mt-2 space-y-1">
                                             {classroom.lineBotGroups.map((group) => (
-                                                <li key={group.id}>
-                                                    - {group.name?.trim() || group.lineGroupId}
+                                                <li key={group.id} className="flex flex-wrap items-center justify-between gap-2">
+                                                    <span>{group.name?.trim() || group.lineGroupId}</span>
+                                                    <Button type="button" variant="outline" size="sm" onClick={() => void handleUnbindGroup(group.id)} disabled={unbindingGroupId === group.id}>
+                                                        {unbindingGroupId === group.id ? "กำลังยกเลิก..." : "ยกเลิกการเชื่อมกลุ่ม"}
+                                                    </Button>
                                                 </li>
                                             ))}
                                         </ul>
                                     </div>
                                 ) : null}
 
-                                {bindingLoading ? (
+                                {connectedGroupCount > 0 && !showBindingCommand ? (
+                                    <Button type="button" variant="outline" size="sm" onClick={() => { setShowBindingCommand(true); void loadBindingCommand(); }}>
+                                        เชื่อมกลุ่ม LINE เพิ่ม
+                                    </Button>
+                                ) : null}
+
+                                {connectedGroupCount > 0 && bindingError ? (
+                                    <p role="alert" className="text-sm text-rose-700">{bindingError}</p>
+                                ) : null}
+
+                                {(connectedGroupCount === 0 || showBindingCommand) && (bindingLoading ? (
                                     <div className="rounded-2xl border border-slate-200 bg-white px-4 py-6 text-center text-sm text-slate-500">
                                         กำลังโหลดคำสั่งผูก LINE...
                                     </div>
@@ -1752,7 +1788,7 @@ export function ClassroomLineAssignmentPanel({
                                             </p>
                                         ) : null}
                                     </div>
-                                ) : null}
+                                ) : null)}
                             </div>
                         </DialogContent>
                     </Dialog>

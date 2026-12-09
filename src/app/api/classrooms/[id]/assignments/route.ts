@@ -65,7 +65,7 @@ export async function POST(
         }
 
         const effectiveType = String(type || "score").toLowerCase();
-        if (!["score", "standard", "checklist"].includes(effectiveType)) {
+        if (!["score", "standard", "checklist", "homework"].includes(effectiveType)) {
             return createAppErrorResponse(
                 "CLASSROOM_ASSIGNMENT_TYPE_RETIRED",
                 "Create quizzes and worksheets inside a lesson",

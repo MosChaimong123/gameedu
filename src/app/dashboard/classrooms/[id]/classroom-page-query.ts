@@ -2,7 +2,7 @@ const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
 
 export type ClassroomPageQuery = {
     defaultTab: "overview" | "students" | "work" | "line-work" | "attendance" | "results" | "board";
-    workSection: "assignments" | "lessons" | "courses";
+    workSection: "assignments" | "review" | "lessons" | "courses";
     attendanceSection: "take" | "history" | "behavior";
     classFocus: "assignments" | null;
     highlightAssignmentId: string | null;
@@ -35,7 +35,7 @@ export function normalizeClassroomPageQuery(searchParams?: {
 
     const requestedWorkSection = searchParams?.work;
     let workSection: ClassroomPageQuery["workSection"] =
-        requestedWorkSection === "lessons" || requestedWorkSection === "courses"
+        requestedWorkSection === "review" || requestedWorkSection === "lessons" || requestedWorkSection === "courses"
             ? requestedWorkSection
             : "assignments";
     const attendanceSection: ClassroomPageQuery["attendanceSection"] =

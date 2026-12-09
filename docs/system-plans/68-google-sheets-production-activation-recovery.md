@@ -156,3 +156,19 @@ git diff --check
 **เกณฑ์จบงานที่ค้าง:** Verification centre แสดงว่า sensitive scope ผ่านการตรวจ และครูที่ไม่ใช่ test user เชื่อม Google Sheets ใน Production ได้จริง การเผยแพร่ Branding อย่างเดียวไม่ใช่เกณฑ์นี้
 
 **ขอบเขตการพักงาน:** ยังไม่กดส่งคำขอตรวจ Data access เพิ่ม ไม่แก้โค้ดหรือ deploy จากบันทึกนี้ และไม่บันทึก OAuth secret/token ในแผน
+
+## สถานะพัฒนาระบบ Sheet ในห้องเรียน — 9 ธันวาคม 2569
+
+- [x] ปรับ export ให้เขียนข้อมูลแท็บมาตรฐานใน `values:batchUpdate` คำขอเดียว แทนการล้างก่อนแล้วค่อยเขียน
+- [x] ก่อน export ซ้ำ ตรวจ metadata revision และ Classroom ID; หากตรวจพบ Sheet ที่ยังไม่ได้นำเข้าหรือผูกกับคนละห้อง ให้หยุดก่อนเขียนทับ
+- [x] ขยาย import preview/draft ให้รองรับรายการที่มากกว่า 500 สูงสุด 5,000 รายการต่อ draft และไม่อนุญาตสร้าง draft จาก preview ที่ถูกตัดข้อมูล
+- [x] ปรับรายการ Diff และประวัติให้แสดงเป็นการ์ดบนมือถือ พร้อมตารางบนจอใหญ่ และแสดงสรุปจำนวนเพิ่ม/เปลี่ยน/ลบก่อน Apply
+- [x] `npm run predev` ผ่าน
+- [x] Google Sheets focused Vitest ผ่าน 14 ไฟล์ 54 tests
+- [x] `git diff --check` ผ่าน
+- [ ] `npm run check:google-sheets-pilot` ในเครื่องไม่ผ่านตามสภาพแวดล้อม: DATABASE_URL เป็น localhost, rollout flag/allowlist และ maintenance secret ไม่มี, app URL ไม่ใช่ HTTPS; ต้องรันใน environment ของ staging
+- [ ] `npm run check:i18n` จบด้วย exit code 0 แต่รายงาน hardcoded strings จำนวนมากใน repo ซึ่งอยู่นอกขอบเขตการแก้ครั้งนี้
+- [ ] ยังต้องทำ E2E ใน staging ด้วยบัญชีครูและ Sheet ทดสอบ รวมกรณี OAuth, import/apply และตรวจว่าการแก้คะแนนใน Sheet ถูกตรวจพบก่อน export
+- [ ] ยังต้องดำเนิน Google Data access verification สำหรับ sensitive `spreadsheets` scope และทดสอบ Production หลัง Google อนุมัติ
+
+**ข้อจำกัดของ export guard:** ตรวจการแก้ Sheet จาก `SourceRevision`/`JobKey` metadata; ไม่ใช่การเปรียบเทียบ checksum ของทุกเซลล์ จึงควรตรวจ manual QA ก่อนเปิดกว้าง

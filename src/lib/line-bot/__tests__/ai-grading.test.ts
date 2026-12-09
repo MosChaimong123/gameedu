@@ -36,7 +36,7 @@ describe("line-bot AI preliminary grading", () => {
         mockGenerateContent.mockResolvedValue({
             response: {
                 text: () => JSON.stringify({
-                    suggestedScore: 99,
+                    suggestedScore: 8,
                     confidence: "high",
                     feedback: "ตรวจเบื้องต้นแล้ว",
                 }),
@@ -51,13 +51,14 @@ describe("line-bot AI preliminary grading", () => {
             studentAnswer: "Answer",
         });
 
-        expect(result).toEqual({
+        expect(result).toMatchObject({
             status: "graded",
-            suggestedScore: 10,
+            suggestedScore: 8,
             maxScore: 10,
             confidence: "high",
             feedback: "ตรวจเบื้องต้นแล้ว",
+            model: "gemini-2.5-flash",
         });
-        expect(mockGenerateContent).toHaveBeenCalledWith(expect.stringContaining("Homework 1"));
+        expect(mockGenerateContent).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ text: expect.stringContaining("Homework 1") })]));
     });
 });

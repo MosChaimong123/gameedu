@@ -5,12 +5,11 @@ import { getStudentAccessSession } from "@/lib/auth/student-access-session";
 import { buildWebTextSubmissionContent, parseStudentTextSubmissionContent } from "@/lib/line-bot/submission-content";
 import { logAuditEvent } from "@/lib/security/audit-log";
 import { buildRateLimitKey, consumeRateLimit, createRateLimitResponse, getRequestClientIdentifier } from "@/lib/security/rate-limit";
-import { canUseLineFeature } from "@/lib/line-bot/plan-access";
 import { gradeLineTextSubmissionWithAi } from "@/lib/line-bot/ai-grading";
 import { parseGradingRubric } from "@/lib/grading-rubric";
 import { parseSubmissionFiles } from "@/lib/assignment-submission-files";
 import { getAssignmentFileRetentionDays } from "@/lib/storage/assignment-file-retention";
-import { verifyPrivateAssignmentFile } from "@/lib/storage/private-assignment-files";
+import { readPrivateAssignmentFile, verifyPrivateAssignmentFile } from "@/lib/storage/private-assignment-files";
 
 export async function POST(req: Request, { params }: { params: Promise<{ assignmentId: string }> }) {
   const { assignmentId } = await params;
@@ -39,11 +38,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ assignm
       where: { id: assignmentId, classId: accessSession.classId, visible: true },
       select: {
         id: true, name: true, description: true, type: true, maxScore: true, deadline: true, gradingRubric: true,
-        classroom: { select: { teacher: { select: { role: true, plan: true, planStatus: true, planExpiry: true } } } },
       },
     });
     if (!assignment) return createAppErrorResponse("NOT_FOUND", "ไม่พบงานนี้", 404);
-    if (assignment.type === "quiz" || assignment.type === "worksheet" || assignment.type === "checklist") {
+    if (assignment.type === "quiz" || assignment.type === "worksheet" || assignment.type === "checklist" || assignment.type === "score") {
       return createAppErrorResponse("INVALID_PAYLOAD", "งานประเภทนี้ต้องส่งผ่านหน้าแบบฝึกหรือรายการตรวจของงาน", 400);
     }
     const submittedAt = new Date();
@@ -56,6 +54,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ assignm
       select: { id: true, content: true, score: true, submittedAt: true },
     });
     const parsedExisting = parseStudentTextSubmissionContent(existing?.content);
+    const verifiedFileKeys = new Map<string, string>();
     for (const file of files) {
       const ledger = await db.assignmentSubmissionFile.findUnique({ where: { fileId: file.id } });
       if (!ledger || !ledger.storageKey || ledger.classId !== accessSession.classId
@@ -67,6 +66,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ assignm
       }
       const valid = await verifyPrivateAssignmentFile(ledger.storageKey, file.size, file.contentType).catch(() => false);
       if (!valid) return createAppErrorResponse("INVALID_PAYLOAD", "ไม่พบไฟล์แนบหรือไฟล์ไม่ตรงกับข้อมูล กรุณาแนบใหม่", 400);
+      verifiedFileKeys.set(file.id, ledger.storageKey);
     }
     if (body.requestId && parsedExisting?.requestId === body.requestId && existing) {
       const retainUntil = new Date(submittedAt.getTime() + getAssignmentFileRetentionDays() * 24 * 60 * 60 * 1000);
@@ -76,16 +76,22 @@ export async function POST(req: Request, { params }: { params: Promise<{ assignm
     const previousRevision = parseStudentTextSubmissionContent(existing?.content)?.revisions?.at(-1)?.revision
       ?? (existing?.content ? 1 : 0);
     const rubric = parseGradingRubric(assignment.gradingRubric, assignment.maxScore) ?? null;
-    const aiPreliminaryGrading = body.content.trim()
-      ? canUseLineFeature(assignment.classroom.teacher, "lineAiPreliminaryGrading")
-        ? await gradeLineTextSubmissionWithAi({
+    const studentAnswer = body.content.trim();
+    const aiPreliminaryGrading = assignment.type === "homework" && (studentAnswer || files.length > 0)
+      ? await (async () => {
+          try { return await gradeLineTextSubmissionWithAi({
           assignmentName: assignment.name,
           assignmentDescription: assignment.description,
           maxScore: assignment.maxScore,
-          studentAnswer: body.content.trim(),
+          studentAnswer,
           rubric,
-          })
-        : { status: "unavailable" as const, reason: "plan_limit" as const }
+          attachments: await Promise.all(files.map(async (file) => {
+            const key = verifiedFileKeys.get(file.id);
+            if (!key) throw new Error("VERIFIED_SUBMISSION_FILE_MISSING");
+            return { name: file.name, contentType: file.contentType, bytes: await readPrivateAssignmentFile(key) };
+          })),
+          }); } catch { return { status: "unavailable" as const, reason: "generation_failed" as const }; }
+        })()
       : { status: "unavailable" as const, reason: "not_requested" as const };
     const content = buildWebTextSubmissionContent(body.content.trim(), existing?.content, submittedAt.toISOString(), aiPreliminaryGrading, body.requestId as string | undefined, files);
     const submission = await db.assignmentSubmission.upsert({

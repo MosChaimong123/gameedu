@@ -12,6 +12,8 @@ const mockSendNotification = vi.fn();
 const mockParseQuizReviewModeFromRequest = vi.fn();
 const mockLogAuditEvent = vi.fn();
 const mockClassroomFindUnique = vi.fn();
+const mockClassroomFindFirst = vi.fn();
+const mockClassroomUpdate = vi.fn();
 const mockStudentFindMany = vi.fn();
 const mockStudentCreateMany = vi.fn();
 const mockStudentUpdate = vi.fn();
@@ -50,6 +52,7 @@ vi.mock("@/lib/security/audit-log", () => ({
 
 vi.mock("@/lib/db", () => ({
   db: {
+    $transaction: (callback: (tx: unknown) => unknown) => callback({ classroom: { findFirst: mockClassroomFindFirst, update: mockClassroomUpdate }, assignment: { create: mockAssignmentCreate } }),
     classroom: {
       findUnique: mockClassroomFindUnique,
     },
@@ -87,6 +90,8 @@ describe("classroom students and assignments auth contract", () => {
       students: [],
       assignments: [],
     });
+    mockClassroomFindFirst.mockResolvedValue({ academicConfig: null });
+    mockClassroomUpdate.mockResolvedValue({ id: "class-1" });
     mockStudentFindMany.mockResolvedValue([]);
     mockStudentCreateMany.mockResolvedValue({ count: 1 });
     mockStudentUpdate.mockResolvedValue({ id: "student-1" });

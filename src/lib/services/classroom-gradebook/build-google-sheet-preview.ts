@@ -98,7 +98,9 @@ export function buildGoogleSheetGradebookPreview({
       });
       return {
         studentId: student.id,
-        order: student.order,
+        // Roster order is zero-based internally; the exported Number column is
+        // a student-facing class number and should start at one.
+        order: student.order + 1,
         name: student.name,
         nickname: student.nickname,
         scores,

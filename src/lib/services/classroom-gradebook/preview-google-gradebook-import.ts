@@ -200,9 +200,9 @@ export async function previewGoogleGradebookImport(input: {
       remoteSourceRevision: metadata.get("SourceRevision") ?? null,
       lastExportedSourceRevision: workspace.workbook.lastSyncedSourceRevision,
       counts,
-      changes: changes.slice(0, 500),
-      issues: issues.slice(0, 500),
-      truncated: changes.length > 500 || issues.length > 500,
+      changes,
+      issues,
+      truncated: false,
       canApply: false,
     },
   };

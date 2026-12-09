@@ -10,7 +10,7 @@ const draftSchema = z.object({
   selected: z.array(z.object({
     studentId: z.string().trim().min(1).max(100),
     assignmentId: z.string().trim().min(1).max(100),
-  })).min(1).max(500),
+  })).min(1).max(5_000),
 });
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -31,6 +31,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (!result.ok) {
       const status = result.code === "CLASSROOM_NOT_FOUND" ? 404
         : result.code === "IMPORT_DIFF_STALE" ? 409
+          : result.code === "IMPORT_PREVIEW_TRUNCATED" ? 413
           : result.code === "GRADEBOOK_SHEET_SCHEMA_INVALID" || result.code === "GRADEBOOK_SHEET_IDENTITY_MISMATCH" ? 422
             : 400;
       return createAppErrorResponse("INVALID_PAYLOAD", result.code, status);
@@ -45,6 +46,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         draftId: result.draft.id,
         diffRevision: result.draft.diffRevision,
         changeCount: result.draft.changeCount,
+        selectedChanges: result.draft.selectedChanges,
         idempotent: result.idempotent,
       },
     });

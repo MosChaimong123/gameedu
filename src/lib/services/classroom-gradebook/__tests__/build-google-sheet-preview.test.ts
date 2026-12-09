@@ -46,6 +46,7 @@ describe("Google Sheet gradebook preview", () => {
     expect(preview.ready).toBe(true);
     expect(preview.columns.map((column) => column.assignmentId)).toEqual(["work-1", "check-1"]);
     expect(preview.rows.map((row) => row.studentId)).toEqual(["student-1", "student-2"]);
+    expect(preview.rows.map((row) => row.order)).toEqual([2, 3]);
     expect(preview.rows[0]).toEqual(expect.objectContaining({ weightedPercent: 100, gradeLabel: "A" }));
     expect(preview.rows[0].scores).toContainEqual({ assignmentId: "check-1", score: 10 });
   });

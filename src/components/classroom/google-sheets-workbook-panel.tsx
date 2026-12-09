@@ -95,6 +95,7 @@ type ImportDraft = {
   status: string;
   diffRevision: string;
   changeCount: number;
+  selectedChanges: { kind: "ADDED" | "CHANGED" | "DELETED" }[];
   expiresAt: string;
 };
 
@@ -743,9 +744,22 @@ export function GoogleSheetsWorkbookPanel({
           ) : null}
           {filteredDiff.changes.length > 0 ? (
             <div className="mt-3 max-h-72 overflow-auto rounded-lg border border-cyan-100 bg-white">
-              <table className="w-full min-w-[640px] text-left text-xs">
-                <thead className="sticky top-0 bg-slate-100 text-slate-600"><tr><th className="w-10 px-3 py-2"><span className="sr-only">{t("googleSheetsImportSelect")}</span></th><th className="px-3 py-2">{t("googleSheetsImportChangeType")}</th><th className="px-3 py-2">{t("studentName")}</th><th className="px-3 py-2">{t("googleSheetsImportAssignment")}</th><th className="px-3 py-2">{t("googleSheetsImportPreviousScore")}</th><th className="px-3 py-2">{t("googleSheetsImportSheetScore")}</th></tr></thead>
-                <tbody>{filteredDiff.changes.map((change) => {
+              <div className="space-y-2 p-2 sm:hidden">
+                {filteredDiff.changes.map((change) => {
+                  const key = importChangeKey(change);
+                  return <label key={key} className="flex gap-3 rounded-lg border border-slate-100 p-3 text-xs">
+                    <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-cyan-600" checked={selectedImportKeys.has(key)} onChange={(event) => toggleImportChange(key, event.target.checked)} aria-label={t("googleSheetsImportSelectRow", { student: change.studentName, assignment: change.assignmentName })} />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap justify-between gap-2 font-bold"><span className="truncate">{change.studentName}</span><span>{t(`googleSheetsImportKind${change.kind}`)}</span></span>
+                      <span className="mt-1 block truncate text-slate-600">{change.assignmentName}</span>
+                      <span className="mt-1 block text-slate-500">{change.previousScore ?? "-"} → {change.sheetScore ?? "-"} / {change.maxScore}</span>
+                    </span>
+                  </label>;
+                })}
+              </div>
+              <table className="hidden w-full min-w-[640px] text-left text-xs sm:table">
+                <thead className="sticky top-0 hidden bg-slate-100 text-slate-600 sm:table-header-group"><tr><th className="w-10 px-3 py-2"><span className="sr-only">{t("googleSheetsImportSelect")}</span></th><th className="px-3 py-2">{t("googleSheetsImportChangeType")}</th><th className="px-3 py-2">{t("studentName")}</th><th className="px-3 py-2">{t("googleSheetsImportAssignment")}</th><th className="px-3 py-2">{t("googleSheetsImportPreviousScore")}</th><th className="px-3 py-2">{t("googleSheetsImportSheetScore")}</th></tr></thead>
+                <tbody className="hidden sm:table-row-group">{filteredDiff.changes.map((change) => {
                   const key = importChangeKey(change);
                   return <tr key={key} className="border-t border-slate-100"><td className="px-3 py-2"><input type="checkbox" className="h-4 w-4 rounded border-slate-300 accent-cyan-600" checked={selectedImportKeys.has(key)} onChange={(event) => toggleImportChange(key, event.target.checked)} aria-label={t("googleSheetsImportSelectRow", { student: change.studentName, assignment: change.assignmentName })} /></td><td className="px-3 py-2 font-bold">{t(`googleSheetsImportKind${change.kind}`)}</td><td className="px-3 py-2">{change.studentName}</td><td className="px-3 py-2">{change.assignmentName}</td><td className="px-3 py-2">{change.previousScore ?? "-"}</td><td className="px-3 py-2">{change.sheetScore ?? "-"} / {change.maxScore}</td></tr>;
                 })}</tbody>
@@ -785,6 +799,12 @@ export function GoogleSheetsWorkbookPanel({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="font-black">{t("googleSheetsImportDraftReady", { count: importDraft.changeCount })}</p>
+                  <div className="mt-2 flex flex-wrap gap-2 font-bold" aria-label={t("googleSheetsImportSummaryLabel")}>
+                    {(["ADDED", "CHANGED", "DELETED"] as const).map((kind) => {
+                      const count = importDraft.selectedChanges.filter((change) => change.kind === kind).length;
+                      return <span key={kind} className="rounded-full bg-white px-2 py-1">{t(`googleSheetsImportKind${kind}`)}: {count}</span>;
+                    })}
+                  </div>
                   <p className="mt-1">{t("googleSheetsImportDraftExpires", { time: new Date(importDraft.expiresAt).toLocaleString(language === "th" ? "th-TH" : "en-US") })}</p>
                   <p className="mt-1 font-semibold">{t("googleSheetsImportDraftNoApply")}</p>
                 </div>
@@ -877,7 +897,14 @@ export function GoogleSheetsWorkbookPanel({
                     <div className="flex gap-1 text-[10px] font-bold"><span className="rounded-full bg-emerald-100 px-2 py-1 text-emerald-800">+{group.counts.added}</span><span className="rounded-full bg-blue-100 px-2 py-1 text-blue-800">~{group.counts.changed}</span><span className="rounded-full bg-rose-100 px-2 py-1 text-rose-800">-{group.counts.deleted}</span></div>
                   </div>
                   <div className="mt-2 max-h-56 overflow-auto rounded-md border border-slate-100">
-                    <table className="w-full min-w-[560px] text-left text-xs">
+                    <div className="space-y-2 p-2 sm:hidden">
+                      {group.changes.map((change) => <div key={change.id} className="rounded-lg border border-slate-100 p-3 text-xs">
+                        <div className="flex justify-between gap-2 font-bold"><span className="truncate">{change.studentName}</span><span>{t(`googleSheetsImportKind${change.changeKind}`)}</span></div>
+                        <p className="mt-1 truncate text-slate-600">{change.assignmentName}</p>
+                        <p className="mt-1 text-slate-500">{change.previousScore ?? "-"} → {change.newScore ?? "-"}</p>
+                      </div>)}
+                    </div>
+                    <table className="hidden w-full min-w-[560px] text-left text-xs sm:table">
                       <thead className="sticky top-0 bg-slate-100 text-slate-600"><tr><th className="px-3 py-2">{t("googleSheetsImportChangeType")}</th><th className="px-3 py-2">{t("studentName")}</th><th className="px-3 py-2">{t("googleSheetsImportAssignment")}</th><th className="px-3 py-2">{t("googleSheetsImportPreviousScore")}</th><th className="px-3 py-2">{t("googleSheetsImportHistoryNewScore")}</th></tr></thead>
                       <tbody>{group.changes.map((change) => <tr key={change.id} className="border-t border-slate-100"><td className="px-3 py-2 font-bold">{t(`googleSheetsImportKind${change.changeKind}`)}</td><td className="px-3 py-2">{change.studentName}</td><td className="px-3 py-2">{change.assignmentName}</td><td className="px-3 py-2">{change.previousScore ?? "-"}</td><td className="px-3 py-2">{change.newScore ?? "-"}</td></tr>)}</tbody>
                     </table>

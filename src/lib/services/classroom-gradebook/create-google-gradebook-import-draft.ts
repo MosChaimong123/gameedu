@@ -17,7 +17,7 @@ export async function createGoogleGradebookImportDraft(input: {
   selected: SelectedChangeKey[];
 }) {
   const uniqueKeys = [...new Set(input.selected.map(changeKey))].sort();
-  if (uniqueKeys.length === 0 || uniqueKeys.length !== input.selected.length || uniqueKeys.length > 500) {
+  if (uniqueKeys.length === 0 || uniqueKeys.length !== input.selected.length || uniqueKeys.length > 5_000) {
     return { ok: false as const, code: "IMPORT_SELECTION_INVALID" };
   }
 
@@ -26,6 +26,7 @@ export async function createGoogleGradebookImportDraft(input: {
     userId: input.userId,
   });
   if (!current.ok) return current;
+  if (current.preview.truncated) return { ok: false as const, code: "IMPORT_PREVIEW_TRUNCATED" };
   if (current.preview.diffRevision !== input.diffRevision) {
     return { ok: false as const, code: "IMPORT_DIFF_STALE", preview: current.preview };
   }

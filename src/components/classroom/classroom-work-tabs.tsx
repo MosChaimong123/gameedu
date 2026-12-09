@@ -5,13 +5,14 @@ import { useLanguage } from "@/components/providers/language-provider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ClassroomDashboard } from "./classroom-dashboard";
+import { ClassroomTable, type AssignmentWithChecklist } from "./classroom-table";
 import { ClassroomLessonsProgressTab } from "./classroom-lessons-progress-tab";
 import { ClassroomCoursesProgressTab } from "./classroom-courses-progress-tab";
 import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashboard/classroom-dashboard.types";
 
 type ClassroomWorkTabsProps = {
     classroom: ClassroomDashboardViewModel;
-    defaultSection: "assignments" | "lessons" | "courses";
+    defaultSection: "assignments" | "review" | "lessons" | "courses";
     coursesEnabled: boolean;
     highlightAssignmentId?: string | null;
     googleSheetsEnabled?: boolean;
@@ -58,6 +59,7 @@ export function ClassroomWorkTabs({
         >
             <TabsList className="h-auto w-full justify-start gap-1 overflow-x-auto rounded-xl border bg-slate-50 p-1">
                 <TabsTrigger value="assignments">{t("classroomWorkAssignments")}</TabsTrigger>
+                <TabsTrigger value="review">{t("classroomWorkReview")}</TabsTrigger>
                 <TabsTrigger value="lessons">{t("classroomWorkLessons")}</TabsTrigger>
                 {coursesEnabled && <TabsTrigger value="courses">{t("classroomWorkCourses")}</TabsTrigger>}
             </TabsList>
@@ -86,6 +88,14 @@ export function ClassroomWorkTabs({
                             </div>
                         </div>
                     }
+                />
+            </TabsContent>
+            <TabsContent value="review" className="mt-0">
+                <ClassroomTable
+                    classId={classroom.id}
+                    students={classroom.students}
+                    assignments={classroom.assignments as AssignmentWithChecklist[]}
+                    viewMode="review"
                 />
             </TabsContent>
             <TabsContent value="lessons" className="mt-0">

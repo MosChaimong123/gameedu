@@ -160,6 +160,11 @@ export function parseStudentTextSubmissionContent(
 function parseAiGrade(value: unknown): LineAiPreliminaryGradeResult {
     if (!value || typeof value !== "object") return { status: "unavailable", reason: "not_requested" };
     const grade = value as Record<string, unknown>;
+    if (grade.status === "unavailable") {
+        const reason = grade.reason;
+        if (reason === "missing_api_key" || reason === "invalid_response" || reason === "generation_failed"
+            || reason === "not_requested" || reason === "plan_limit") return { status: "unavailable", reason };
+    }
     if (grade.status !== "graded" || typeof grade.suggestedScore !== "number" || typeof grade.maxScore !== "number" || typeof grade.feedback !== "string") {
         return { status: "unavailable", reason: "invalid_response" };
     }

@@ -24,7 +24,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ ass
             select: { id: true, type: true, deadline: true },
         });
         if (!assignment) return createAppErrorResponse("NOT_FOUND", "ไม่พบงานนี้", 404);
-        if (["quiz", "worksheet", "checklist"].includes(assignment.type.toLowerCase())) return createAppErrorResponse("INVALID_PAYLOAD", "งานประเภทนี้ยังไม่รองรับการแนบไฟล์", 400);
+        if (["quiz", "worksheet", "checklist", "score"].includes(assignment.type.toLowerCase())) return createAppErrorResponse("INVALID_PAYLOAD", "งานประเภทนี้ยังไม่รองรับการแนบไฟล์", 400);
         if (assignment.deadline && assignment.deadline <= new Date()) return createAppErrorResponse("FORBIDDEN", "เลยกำหนดส่งแล้ว", 403);
 
         const formData = await request.formData();

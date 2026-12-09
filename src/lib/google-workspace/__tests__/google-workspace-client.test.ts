@@ -116,8 +116,7 @@ describe("Google Workspace API client", () => {
     const fetcher = vi.fn()
       .mockResolvedValueOnce(jsonResponse({ id: spreadsheetId, mimeType: "application/vnd.google-apps.spreadsheet", trashed: false, capabilities: { canEdit: true } }))
       .mockResolvedValueOnce(jsonResponse({ spreadsheetId, properties: { title: "Gradebook" }, sheets: [{ properties: { sheetId: 0, title: "Sheet1", index: 0 } }] }))
-      .mockResolvedValueOnce(jsonResponse({ replies: [] }))
-      .mockResolvedValueOnce(jsonResponse({}))
+      .mockResolvedValueOnce(jsonResponse({ values: [] }))
       .mockResolvedValueOnce(jsonResponse({ totalUpdatedCells: 20 }))
       .mockResolvedValueOnce(jsonResponse({ values: [["SourceRevision", "revision-1"], ["JobKey", "job-1"]] }));
     const { writeGoogleGradebookSnapshot } = await import("@/lib/google-workspace/google-workspace-client");
@@ -131,14 +130,37 @@ describe("Google Workspace API client", () => {
     }, fetcher);
 
     expect(result.verifiedSourceRevision).toBe("revision-1");
-    expect(fetcher).toHaveBeenCalledTimes(6);
+    expect(fetcher).toHaveBeenCalledTimes(5);
     const writeCall = fetcher.mock.calls.find((call) => String(call[0]).endsWith("/values:batchUpdate"));
     const writeBody = JSON.parse(String(writeCall?.[1]?.body));
     expect(writeBody.data.map((entry: { range: string }) => entry.range)).toEqual([
-      "'คะแนน'!A1",
-      "'รายการงาน'!A1",
-      "'ข้อมูลระบบ'!A1",
+      "'คะแนน'!A:ZZ",
+      "'รายการงาน'!A:ZZ",
+      "'ข้อมูลระบบ'!A:ZZ",
     ]);
+  });
+
+  it("does not overwrite a gradebook with local edits", async () => {
+    const spreadsheetId = "1abcdefghijklmnopqrstuvwxyzABCDE";
+    const jsonResponse = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({ id: spreadsheetId, mimeType: "application/vnd.google-apps.spreadsheet", trashed: false, capabilities: { canEdit: true } }))
+      .mockResolvedValueOnce(jsonResponse({ spreadsheetId, properties: { title: "Gradebook" }, sheets: ["คะแนน", "รายการงาน", "ข้อมูลระบบ"].map((title, index) => ({ properties: { sheetId: index, title, index } })) }))
+      .mockResolvedValueOnce(jsonResponse({ valueRanges: [
+        { values: [["StudentID"], ["student-1", 9]] },
+        { values: [["AssignmentID"]] },
+        { values: [["ClassroomID", "class-1"], ["SourceRevision", "old-revision"], ["JobKey", "old-job"]] },
+      ] }));
+    const { writeGoogleGradebookSnapshot } = await import("@/lib/google-workspace/google-workspace-client");
+    await expect(writeGoogleGradebookSnapshot("user-1", {
+      spreadsheetId,
+      sourceRevision: "revision-1",
+      jobKey: "job-1",
+      scores: [["StudentID"]],
+      assignments: [["AssignmentID"]],
+      metadata: [["ClassroomID", "class-1"], ["SourceRevision", "revision-1"], ["JobKey", "job-1"]],
+    }, fetcher)).rejects.toThrow("GRADEBOOK_SHEET_HAS_UNIMPORTED_CHANGES");
+    expect(fetcher).toHaveBeenCalledTimes(3);
   });
 
   it("reads only bounded standard gradebook ranges with unformatted values", async () => {

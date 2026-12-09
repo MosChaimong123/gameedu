@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getClassroomDashboardForTeacher } from "@/lib/services/classroom-dashboard/get-classroom-dashboard";
 
-const { mockClassroomFindUnique, mockLineStudentAccountLinkFindMany } = vi.hoisted(() => ({
+const { mockClassroomFindUnique, mockLineStudentAccountLinkFindMany, mockLineStudentBindingFindMany } = vi.hoisted(() => ({
   mockClassroomFindUnique: vi.fn(),
   mockLineStudentAccountLinkFindMany: vi.fn(),
+  mockLineStudentBindingFindMany: vi.fn(),
 }));
 
 vi.mock("@/lib/db", () => ({
@@ -14,6 +15,7 @@ vi.mock("@/lib/db", () => ({
     lineStudentAccountLink: {
       findMany: mockLineStudentAccountLinkFindMany,
     },
+    lineStudentBinding: { findMany: mockLineStudentBindingFindMany },
   },
 }));
 
@@ -21,6 +23,7 @@ describe("classroom dashboard access", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockLineStudentAccountLinkFindMany.mockResolvedValue([]);
+    mockLineStudentBindingFindMany.mockResolvedValue([]);
   });
 
   it("returns not_found when the classroom does not exist", async () => {
@@ -113,6 +116,7 @@ describe("classroom dashboard access", () => {
               linked: true,
               linkedAt: new Date("2026-06-03T04:00:00.000Z"),
               lineUserId: "Uline-user-1234",
+              displayName: null,
             },
           }),
         ],

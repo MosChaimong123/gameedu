@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import {
     BookOpen,
     BellRing,
@@ -63,6 +64,11 @@ export function StudentDashboardAssignmentsTab({
     onAssignmentFilterChange,
     onAssignmentSortToggle,
 }: StudentDashboardAssignmentsTabProps) {
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        const timer = window.setInterval(() => setNow(Date.now()), 15_000);
+        return () => window.clearInterval(timer);
+    }, []);
     const submissionMap = new Map<string, SubmissionRecord>(
         submissions.map((submission) => [submission.assignmentId, submission])
     );
@@ -121,7 +127,7 @@ export function StudentDashboardAssignmentsTab({
             isWorksheet: formType === "worksheet",
             deadlineAt,
             deadlineValid,
-            isDeadlinePast: Boolean(deadlineValid && deadlineAt! < new Date()),
+            isDeadlinePast: Boolean(deadlineValid && deadlineAt!.getTime() <= now),
             progressValue,
             maxValue,
             progress: (progressValue / maxValue) * 100,
@@ -466,13 +472,17 @@ export function StudentDashboardAssignmentsTab({
                                                 )}
                                             </div>
                                         ) : null}
-                                        {!isQuiz && !isWorksheet && !isChecklist ? (
+                                        {formType === "homework" || formType === "score" && assignment.type === "standard" ? (
                                             <div className="mt-4">
-                                                <Button asChild className="h-11 w-full rounded-xl font-black shadow-md">
-                                                    <Link href={`/student/access/assignments/${assignment.id}`}>
-                                                        {t(isDeadlinePast ? "studentDashViewSubmission" : "studentDashSubmitAssignment")}
-                                                    </Link>
-                                                </Button>
+                                                {isDeadlinePast && !submission?.hasStudentSubmission ? (
+                                                    <Button type="button" disabled className="h-11 w-full rounded-xl font-black">หมดเวลาส่งงาน</Button>
+                                                ) : (
+                                                    <Button asChild className="h-11 w-full rounded-xl font-black shadow-md">
+                                                        <Link href={`/student/access/assignments/${assignment.id}`}>
+                                                            {t(isDeadlinePast ? "studentDashViewSubmission" : "studentDashSubmitAssignment")}
+                                                        </Link>
+                                                    </Button>
+                                                )}
                                             </div>
                                         ) : null}
                                         {isChecklist && assignment.checklists && (

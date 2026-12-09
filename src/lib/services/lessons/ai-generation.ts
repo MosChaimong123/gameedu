@@ -22,7 +22,7 @@ export async function generateGeminiTextWithFallback(
         models?: string[]
     }
 ): Promise<
-    | { ok: true; raw: string }
+    | { ok: true; raw: string; model: string }
     | { ok: false; reason: "rate_limited"; lastError: unknown }
     | { ok: false; reason: "failed"; lastError: unknown }
 > {
@@ -35,7 +35,7 @@ export async function generateGeminiTextWithFallback(
         try {
             const model = genAI.getGenerativeModel({ model: modelName })
             const result = await model.generateContent(parts)
-            return { ok: true, raw: result.response.text() }
+            return { ok: true, raw: result.response.text(), model: modelName }
         } catch (error) {
             lastError = error
             const message = error instanceof Error ? error.message : ""

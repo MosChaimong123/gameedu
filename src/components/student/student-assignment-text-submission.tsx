@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, CheckCircle2, Loader2, Send } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -24,9 +24,15 @@ export function StudentAssignmentTextSubmission({ assignment, previousSubmission
   const [files, setFiles] = useState<AssignmentSubmissionFile[]>(previousSubmission?.files ?? []);
   const [fileError, setFileError] = useState<string | null>(null);
   const pendingRequest = useRef<{ requestId: string; payload: string } | null>(null);
-  const isDeadlinePast = assignment.deadline ? new Date(assignment.deadline).getTime() <= Date.now() : false;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const isDeadlinePast = assignment.deadline ? new Date(assignment.deadline).getTime() <= now : false;
 
   async function uploadFiles(fileList: FileList | null) {
+    if (assignment.deadline && new Date(assignment.deadline).getTime() <= Date.now()) { setNow(Date.now()); return; }
     if (!fileList?.length) return;
     const incoming = Array.from(fileList);
     if (files.length + incoming.length > MAX_SUBMISSION_FILES) {
@@ -54,6 +60,7 @@ export function StudentAssignmentTextSubmission({ assignment, previousSubmission
   }
 
   async function submit() {
+    if (assignment.deadline && new Date(assignment.deadline).getTime() <= Date.now()) { setNow(Date.now()); setError("เลยกำหนดส่งแล้ว"); return; }
     setSaving(true);
     setError(null);
     try {

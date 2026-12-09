@@ -115,6 +115,7 @@ export async function updateClassroomAssignment(
 
     if (
         explicitType === "score" ||
+        explicitType === "homework" ||
         explicitType === "checklist" ||
         explicitType === "standard"
     ) {

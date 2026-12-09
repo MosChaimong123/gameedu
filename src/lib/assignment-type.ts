@@ -1,11 +1,12 @@
 /** Form / API uses "score"; Prisma schema historically used "standard" for the same mode. */
-export type AssignmentFormType = "score" | "checklist" | "quiz" | "worksheet";
+export type AssignmentFormType = "score" | "checklist" | "homework" | "quiz" | "worksheet";
 
 export function dbAssignmentTypeToFormType(
   dbType: string | null | undefined
 ): AssignmentFormType {
   const t = String(dbType ?? "").toLowerCase().trim();
   if (t === "checklist") return "checklist";
+  if (t === "homework") return "homework";
   if (t === "quiz") return "quiz";
   if (t === "worksheet") return "worksheet";
   return "score";

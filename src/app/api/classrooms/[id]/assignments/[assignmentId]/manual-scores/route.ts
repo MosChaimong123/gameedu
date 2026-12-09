@@ -119,7 +119,7 @@ export async function POST(
                 const item = raw[index];
                 if (!item || typeof item !== "object") return createAppErrorResponse("INVALID_PAYLOAD", "คะแนนรายเกณฑ์ไม่ถูกต้อง", 400);
                 const value = item as Record<string, unknown>;
-                if (value.title !== criterion.title || value.maxScore !== criterion.points || typeof value.score !== "number" || !Number.isInteger(value.score) || value.score < 0 || value.score > criterion.points) {
+                if (value.title !== criterion.title || value.maxScore !== criterion.points || typeof value.score !== "number" || !Number.isFinite(value.score) || Math.abs(Math.round(value.score * (rubric.aiSettings?.allowDecimal ? 100 : 1)) - value.score * (rubric.aiSettings?.allowDecimal ? 100 : 1)) > 1e-6 || value.score < 0 || value.score > criterion.points) {
                     return createAppErrorResponse("INVALID_PAYLOAD", "คะแนนรายเกณฑ์ไม่ถูกต้อง", 400);
                 }
                 normalized.push({ title: criterion.title, score: value.score, maxScore: criterion.points });

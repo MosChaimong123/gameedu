@@ -27,7 +27,6 @@ import {
     removeStudentManagerRosterStudent,
     resolveStudentManagerEditStudent,
     sortStudentManagerRoster,
-    updateStudentManagerRosterStudent,
 } from "./student-manager-dialog.helpers";
 
 type StudentWithSubmissions = Student & { submissions: { score: number }[] };
@@ -51,6 +50,20 @@ interface StudentManagerDialogProps {
 
 const emptyEntry = (): StudentEntry => ({ name: "", nickname: "" });
 
+function parsePastedStudentRows(text: string): StudentEntry[] {
+    const rows = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    return rows.map((line) => {
+        const cells = line.includes("\t") ? line.split("\t").map((value) => value.trim()) : line.split(",").map((value) => value.trim());
+        const isIndex = (value: string) => /^\d{1,4}$/.test(value);
+        // Excel rosters often contain number, student code, and name columns.
+        // Use the rightmost non-empty text cell as the name in that layout.
+        const nameIndex = cells.length >= 3 && isIndex(cells[0]) ? cells.length - 1 : 0;
+        const name = cells[nameIndex] ?? "";
+        const nickname = cells.length === 2 && nameIndex === 0 ? cells[1] : "";
+        return { name: name.slice(0, 120), nickname: nickname.slice(0, 80) };
+    }).filter((row) => row.name && !/^ชื่อ(?:-นามสกุล)?$|^name$/i.test(row.name));
+}
+
 export function StudentManagerDialog({
     classId,
     theme,
@@ -72,6 +85,7 @@ export function StudentManagerDialog({
     const [searchTerm, setSearchTerm] = useState(initialSearchTerm ?? "");
     const [editName, setEditName] = useState("");
     const [editNickname, setEditNickname] = useState("");
+    const [editOrder, setEditOrder] = useState("");
     const [addRows, setAddRows] = useState<StudentEntry[]>([emptyEntry()]);
 
     const activeEditStudent = resolveStudentManagerEditStudent(
@@ -98,6 +112,7 @@ export function StudentManagerDialog({
         setPanelMode("edit");
         setEditName(target.name);
         setEditNickname(target.nickname ?? "");
+        setEditOrder(String(target.order + 1));
     }, [open, initialSearchTerm, initialStudentId, initialStudents]);
 
     const resolveMutationFailureDescription = (error: unknown, fallbackKey: string) => {
@@ -110,6 +125,7 @@ export function StudentManagerDialog({
         setPanelMode("edit");
         setEditName(student.name);
         setEditNickname(student.nickname ?? "");
+        setEditOrder(String(student.order + 1));
     };
 
     const showAddForm = () => {
@@ -125,20 +141,30 @@ export function StudentManagerDialog({
 
     const saveStudent = async () => {
         if (!activeEditStudent || !editName.trim()) return;
+        const requestedNumber = Number(editOrder);
+        if (!Number.isInteger(requestedNumber) || requestedNumber < 1 || requestedNumber > localStudents.length) {
+            toast({ title: t("studentOrderInvalid"), variant: "destructive" });
+            return;
+        }
         setLoading(true);
         try {
             const response = await fetch(`/api/classrooms/${classId}/students/${activeEditStudent.id}`, {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ name: editName.trim(), nickname: editNickname.trim() || null, auditContext }),
+                body: JSON.stringify({ name: editName.trim(), nickname: editNickname.trim() || null, order: requestedNumber - 1, auditContext }),
             });
             if (!response.ok) {
                 throw new Error(await getLocalizedErrorMessageFromResponse(response, "toastStudentProfileSaveFailDesc", t, language));
             }
-            const next = updateStudentManagerRosterStudent(localStudents, activeEditStudent.id, {
-                name: editName.trim(),
-                nickname: editNickname.trim() || null,
-            });
+            const reordered = [...localStudents].sort((left, right) => left.order - right.order);
+            const movedIndex = reordered.findIndex((student) => student.id === activeEditStudent.id);
+            const [moved] = reordered.splice(movedIndex, 1);
+            reordered.splice(requestedNumber - 1, 0, moved);
+            const next = reordered.map((student, order) => ({
+                ...student,
+                order,
+                ...(student.id === activeEditStudent.id ? { name: editName.trim(), nickname: editNickname.trim() || null } : {}),
+            }));
             setLocalStudents(next);
             onChanged(next);
             toast({ title: t("toastStudentProfileSaveSuccessTitle"), description: t("toastStudentProfileSaveSuccessDesc") });
@@ -201,6 +227,20 @@ export function StudentManagerDialog({
         setAddRows((current) => current.map((row, rowIndex) => rowIndex === index ? { ...row, [field]: value } : row));
     };
 
+    const handlePasteStudentRows = (event: React.ClipboardEvent<HTMLInputElement>) => {
+        const pasted = event.clipboardData.getData("text");
+        if (!/[\r\n]/.test(pasted) && !pasted.includes("\t")) return;
+        const rows = parsePastedStudentRows(pasted);
+        if (rows.length < 2 && !pasted.includes("\t")) return;
+        event.preventDefault();
+        const activeIndex = Number(event.currentTarget.dataset.rowIndex);
+        setAddRows((current) => {
+            const next = [...current];
+            next.splice(activeIndex, 1, ...rows);
+            return next;
+        });
+    };
+
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent size="wide" className="flex h-[min(calc(100dvh-32px),52rem)] flex-col gap-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl">
@@ -253,7 +293,7 @@ export function StudentManagerDialog({
                                 <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
                                     <div className="space-y-2"><Label htmlFor="student-manager-name">{t("studentLegalNameLabel")}</Label><Input id="student-manager-name" value={editName} onChange={(event) => setEditName(event.target.value)} placeholder={t("studentLegalNamePlaceholder")} className="h-11" maxLength={120} /></div>
                                     <div className="space-y-2"><Label htmlFor="student-manager-nickname">{t("studentNicknameFieldLabel")}</Label><Input id="student-manager-nickname" value={editNickname} onChange={(event) => setEditNickname(event.target.value)} placeholder={t("studentNicknameFieldPlaceholder")} className="h-11" maxLength={80} /></div>
-                                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4"><p className="text-xs font-semibold text-slate-500">{t("studentOrderLabel")}</p><p className="mt-1 font-bold tabular-nums text-slate-800">{String(activeEditStudent.order + 1).padStart(2, "0")}</p></div>
+                                    <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4"><Label htmlFor="student-manager-order">{t("studentOrderLabel")}</Label><Input id="student-manager-order" type="number" min={1} max={localStudents.length} step={1} value={editOrder} onChange={(event) => setEditOrder(event.target.value)} className="h-11 bg-white" /><p className="text-xs text-slate-500">{t("studentOrderEditHint", { count: localStudents.length })}</p></div>
                                 </div>
                                 <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-200 bg-slate-50 p-4 sm:flex-row sm:justify-end sm:p-5">
                                     <Button type="button" variant="outline" className="min-h-11" onClick={closePanel} disabled={loading}>{t("cancel")}</Button>
@@ -267,7 +307,7 @@ export function StudentManagerDialog({
                                     {addRows.map((row, index) => (
                                         <div key={index} className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-[32px_minmax(0,1fr)_minmax(0,1fr)_40px] sm:items-end">
                                             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-700">{index + 1}</span>
-                                            <div className="space-y-1.5"><Label htmlFor={`new-student-name-${index}`}>{t("addStudentColFullName")}</Label><Input id={`new-student-name-${index}`} value={row.name} onChange={(event) => updateAddRow(index, "name", event.target.value)} placeholder={t("addStudentFullNamePlaceholder")} className="h-11 bg-white" maxLength={120} /></div>
+                                            <div className="space-y-1.5"><Label htmlFor={`new-student-name-${index}`}>{t("addStudentColFullName")}</Label><Input id={`new-student-name-${index}`} data-row-index={index} onPaste={handlePasteStudentRows} value={row.name} onChange={(event) => updateAddRow(index, "name", event.target.value)} placeholder={t("addStudentFullNamePlaceholder")} className="h-11 bg-white" maxLength={120} /></div>
                                             <div className="space-y-1.5"><Label htmlFor={`new-student-nickname-${index}`}>{t("addStudentColNickname")}</Label><Input id={`new-student-nickname-${index}`} value={row.nickname} onChange={(event) => updateAddRow(index, "nickname", event.target.value)} placeholder={t("addStudentNicknamePlaceholder")} className="h-11 bg-white" maxLength={80} /></div>
                                             <Button type="button" variant="ghost" size="icon" className="h-10 w-10 text-slate-500 hover:bg-rose-50 hover:text-rose-700" aria-label={t("addStudentRemoveRowAria")} onClick={() => setAddRows((current) => current.length === 1 ? [emptyEntry()] : current.filter((_, rowIndex) => rowIndex !== index))}><Trash2 className="h-4 w-4" /></Button>
                                         </div>

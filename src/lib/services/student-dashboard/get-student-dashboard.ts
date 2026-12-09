@@ -180,6 +180,7 @@ export async function getStudentDashboard(
         classroom: classroomRecord,
         history: historyRecords,
         submissions: submissions.map((submission) => ({
+            hasStudentSubmission: Boolean(parseStudentTextSubmissionContent(submission.content)),
             ...submission,
             teacherFeedback: parseStudentTextSubmissionContent(submission.content)?.teacherReview?.feedback ?? null,
         })) as SubmissionRecord[],

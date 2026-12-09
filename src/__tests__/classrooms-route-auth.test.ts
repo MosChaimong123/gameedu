@@ -13,6 +13,7 @@ const {
   mockClassroomCount,
   mockClassroomCreate,
   mockClassroomFindUnique,
+  mockClassroomFindFirst,
   mockClassroomDelete,
   mockUpdateClassroomBasics,
 } = vi.hoisted(() => {
@@ -32,6 +33,7 @@ const {
     mockClassroomCount: vi.fn(),
     mockClassroomCreate: vi.fn(),
     mockClassroomFindUnique: vi.fn(),
+    mockClassroomFindFirst: vi.fn(),
     mockClassroomDelete: vi.fn(),
     mockUpdateClassroomBasics: vi.fn(),
   };
@@ -56,6 +58,7 @@ vi.mock("@/lib/db", () => ({
       count: mockClassroomCount,
       create: mockClassroomCreate,
       findUnique: mockClassroomFindUnique,
+      findFirst: mockClassroomFindFirst,
       delete: mockClassroomDelete,
     },
   },
@@ -90,6 +93,7 @@ describe("classrooms route auth contract", () => {
       name: "Math",
       teacherId: "teacher-1",
     });
+    mockClassroomFindFirst.mockResolvedValue(null);
     mockClassroomDelete.mockResolvedValue({
       id: "class-1",
       name: "Math",

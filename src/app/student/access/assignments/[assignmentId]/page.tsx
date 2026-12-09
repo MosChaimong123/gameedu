@@ -28,7 +28,7 @@ export default async function StudentAssignmentSubmissionPage({
   if (!assignment) notFound();
   if (assignment.type === "quiz") redirect(`/student/access/quiz/${assignment.id}`);
   if (assignment.type === "worksheet") redirect(`/student/access/worksheet/${assignment.id}`);
-  if (assignment.type === "checklist") redirect("/student/access");
+  if (assignment.type === "checklist" || assignment.type === "score") redirect("/student/access");
 
   const submission = await db.assignmentSubmission.findUnique({
     where: { studentId_assignmentId: { studentId: accessSession.studentId, assignmentId } },
@@ -54,7 +54,10 @@ export default async function StudentAssignmentSubmissionPage({
         files: parsedSubmission.files ?? [],
         reviewedResult: parsedSubmission.teacherReview ? {
           score: submission!.score,
-          feedback: parsedSubmission.teacherReview.feedback ?? null,
+          feedback: parsedSubmission.teacherReview.feedback
+            || ((assignment.gradingRubric as { aiSettings?: { showFeedbackToStudent?: boolean } } | null)?.aiSettings?.showFeedbackToStudent
+              && parsedSubmission.aiPreliminaryReview && parsedSubmission.aiPreliminaryReview.status !== "rejected"
+              && parsedSubmission.aiPreliminaryGrading.status === "graded" ? parsedSubmission.aiPreliminaryGrading.feedback : null),
           reviewedAt: parsedSubmission.teacherReview.reviewedAt,
         } : null,
       } : submission?.content ? {

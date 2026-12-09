@@ -244,6 +244,24 @@ export async function writeGoogleGradebookSnapshot(
 ) {
   const current = await getGoogleSpreadsheetMetadata(userId, input.spreadsheetId, fetcher);
   const existingTitles = new Set(current.spreadsheet.sheets.map((sheet) => sheet.title));
+  const inputMetadata = new Map(input.metadata.flatMap((row) =>
+    typeof row[0] === "string" ? [[row[0], String(row[1] ?? "")]] : []
+  ));
+  const hasStandardTabs = Object.values(GRADEBOOK_SHEET_TABS).every((title) => existingTitles.has(title));
+  if (hasStandardTabs) {
+    const currentSnapshot = await readGoogleGradebookSnapshot(userId, input.spreadsheetId, fetcher);
+    const currentMetadata = new Map(currentSnapshot.metadata.flatMap((row) =>
+      typeof row[0] === "string" ? [[row[0], String(row[1] ?? "")]] : []
+    ));
+    if (currentMetadata.get("ClassroomID") && currentMetadata.get("ClassroomID") !== inputMetadata.get("ClassroomID")) {
+      throw new Error("GRADEBOOK_SHEET_IDENTITY_MISMATCH");
+    }
+    const hasLocalEdits = currentSnapshot.scores.length > 0 && (
+      currentMetadata.get("SourceRevision") !== input.sourceRevision ||
+      currentMetadata.get("JobKey") !== input.jobKey
+    );
+    if (hasLocalEdits) throw new Error("GRADEBOOK_SHEET_HAS_UNIMPORTED_CHANGES");
+  }
   const missingTitles = Object.values(GRADEBOOK_SHEET_TABS).filter((title) => !existingTitles.has(title));
   if (missingTitles.length > 0) {
     await googleRequest(
@@ -259,13 +277,8 @@ export async function writeGoogleGradebookSnapshot(
     );
   }
 
-  const ranges = Object.values(GRADEBOOK_SHEET_TABS).map((title) => `'${title}'!A:ZZ`);
-  await googleRequest(
-    userId,
-    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(input.spreadsheetId)}/values:batchClear`,
-    { method: "POST", body: JSON.stringify({ ranges }) },
-    fetcher
-  );
+  // Replace standard tabs in one API request so a successful clear cannot be
+  // followed by a failed write that leaves the gradebook empty.
   await googleRequest(
     userId,
     `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(input.spreadsheetId)}/values:batchUpdate`,
@@ -275,9 +288,9 @@ export async function writeGoogleGradebookSnapshot(
         valueInputOption: "RAW",
         includeValuesInResponse: false,
         data: [
-          { range: `'${GRADEBOOK_SHEET_TABS.scores}'!A1`, majorDimension: "ROWS", values: input.scores },
-          { range: `'${GRADEBOOK_SHEET_TABS.assignments}'!A1`, majorDimension: "ROWS", values: input.assignments },
-          { range: `'${GRADEBOOK_SHEET_TABS.metadata}'!A1`, majorDimension: "ROWS", values: input.metadata },
+          { range: `'${GRADEBOOK_SHEET_TABS.scores}'!A:ZZ`, majorDimension: "ROWS", values: input.scores },
+          { range: `'${GRADEBOOK_SHEET_TABS.assignments}'!A:ZZ`, majorDimension: "ROWS", values: input.assignments },
+          { range: `'${GRADEBOOK_SHEET_TABS.metadata}'!A:ZZ`, majorDimension: "ROWS", values: input.metadata },
         ],
       }),
     },

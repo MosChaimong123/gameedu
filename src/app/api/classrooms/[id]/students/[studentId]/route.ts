@@ -57,15 +57,42 @@ export async function PATCH(
         const nextAvatar = body.avatar !== undefined ? body.avatar : existingStudent.avatar;
         const nextOrder = body.order !== undefined ? body.order : existingStudent.order;
 
-        const student = await db.student.update({
-            where: { id: studentId },
-            data: {
-                ...(body.name !== undefined && { name: body.name }),
-                ...(body.nickname !== undefined && { nickname: body.nickname }),
-                ...(body.avatar !== undefined && { avatar: body.avatar }),
-                ...(body.order !== undefined && { order: body.order }),
+        let student;
+        if (body.order !== undefined) {
+            if (!Number.isInteger(body.order) || body.order < 0) {
+                return createAppErrorResponse("INVALID_PAYLOAD", "Student number must be a non-negative integer", 400);
             }
-        });
+            const roster = await db.student.findMany({
+                where: { classId: id },
+                orderBy: [{ order: "asc" }, { id: "asc" }],
+                select: { id: true, order: true },
+            });
+            const currentIndex = roster.findIndex((entry) => entry.id === studentId);
+            if (currentIndex < 0) return createAppErrorResponse("NOT_FOUND", NOT_FOUND_MESSAGE, 404);
+            const [moved] = roster.splice(currentIndex, 1);
+            const targetIndex = Math.min(body.order, roster.length);
+            roster.splice(targetIndex, 0, moved);
+            const updates = roster.map((entry, order) => db.student.update({
+                where: { id: entry.id },
+                data: {
+                    order,
+                    ...(entry.id === studentId && body.name !== undefined ? { name: body.name } : {}),
+                    ...(entry.id === studentId && body.nickname !== undefined ? { nickname: body.nickname } : {}),
+                    ...(entry.id === studentId && body.avatar !== undefined ? { avatar: body.avatar } : {}),
+                },
+            }));
+            const updatedStudents = await db.$transaction(updates);
+            student = updatedStudents.find((entry) => entry.id === studentId);
+        } else {
+            student = await db.student.update({
+                where: { id: studentId },
+                data: {
+                    ...(body.name !== undefined && { name: body.name }),
+                    ...(body.nickname !== undefined && { nickname: body.nickname }),
+                    ...(body.avatar !== undefined && { avatar: body.avatar }),
+                },
+            });
+        }
 
         const changes: Record<string, { before: unknown; after: unknown }> = {};
         if (existingStudent.name !== nextName) {

@@ -105,7 +105,7 @@ interface ClassroomTableProps {
     onAttendanceChange?: (studentId: string, status: AttendanceStatus) => void;
     /** Scroll to and briefly highlight this assignment (desktop column or mobile card block). */
     highlightAssignmentId?: string | null;
-    viewMode?: "full" | "attendance" | "behavior";
+    viewMode?: "full" | "attendance" | "behavior" | "review";
     assignmentEmptyMessage?: string;
 }
 
@@ -183,6 +183,17 @@ export function ClassroomTable({
         (studentId: string, assignmentId: string) => submissionMap[studentId]?.[assignmentId] ?? null,
         [submissionMap]
     );
+
+    const pendingHomeworkReviews = useMemo(() => assignments.flatMap((assignment) => {
+        const assignmentType = dbAssignmentTypeToFormType(assignment.type);
+        if (assignmentType === "checklist" || assignmentType === "quiz" || assignmentType === "worksheet") return [];
+        return sortedStudents.flatMap((student) => {
+            const submission = getLiveSubmission(student.id, assignment.id);
+            const content = parseStudentTextSubmissionContent(submission?.content);
+            if (!submission || !content || content.teacherReview || content.aiPreliminaryReview) return [];
+            return [{ assignment, student, submission, content }];
+        });
+    }), [assignments, getLiveSubmission, sortedStudents]);
 
     const refreshableAssignments = useMemo(
         () =>
@@ -481,6 +492,36 @@ export function ClassroomTable({
         }
     };
 
+    const handleRetryAiReview = async (studentId: string, assignmentId: string, submissionId: string): Promise<boolean> => {
+        try {
+            const res = await fetch(`/api/classrooms/${classId}/assignments/${assignmentId}/ai-review`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ submissionId }),
+            });
+            if (!res.ok) throw new Error("AI_REVIEW_FAILED");
+            const data = await res.json() as { content: string };
+            setSubmissionMap((prev) => {
+                const current = prev[studentId]?.[assignmentId];
+                if (!current) return prev;
+                return { ...prev, [studentId]: { ...prev[studentId], [assignmentId]: { ...current, content: data.content } } };
+            });
+            return true;
+        } catch {
+            return false;
+        }
+    };
+
+    const handleSaveHomeworkRubric = async (assignmentId: string, criteria: Array<{ title: string; description: string; points: number }>): Promise<boolean> => {
+        try {
+            const res = await fetch(`/api/classrooms/${classId}/assignments/${assignmentId}`, {
+                method: "PATCH", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ gradingRubric: { version: 1, criteria } }),
+            });
+            return res.ok;
+        } catch { return false; }
+    };
+
     const handleRefreshAllSubmissions = async () => {
         if (refreshingSubmissions || refreshableAssignments.length === 0 || sortedStudents.length === 0) return;
         setRefreshingSubmissions(true);
@@ -637,7 +678,34 @@ export function ClassroomTable({
 
     return (
         <div className="flex h-full min-h-0 flex-col gap-3">
-            {worksheetReviewSummary.submitted > 0 ? (
+            {viewMode === "review" && pendingHomeworkReviews.length > 0 && (
+                <section className="rounded-2xl border border-violet-200 bg-violet-50 p-4" aria-label="การบ้านรอตรวจ">
+                    <h3 className="font-bold text-violet-900">การบ้านรอตรวจ ({pendingHomeworkReviews.length})</h3>
+                    <div className="mt-3 flex flex-wrap gap-3">
+                        {pendingHomeworkReviews.map(({ assignment, student, submission, content }) => (
+                            <div key={submission.id} className="min-w-52 rounded-xl border border-violet-200 bg-white p-3">
+                                <p className="font-semibold text-slate-900">{student.name}</p>
+                                <p className="text-xs text-slate-600">{assignment.name}</p>
+                                <div className="mt-2">
+                                    <LineSubmissionReviewHint
+                                        content={content}
+                                        submissionId={submission.id}
+                                        currentScore={scores[student.id]?.[assignment.id] ?? 0}
+                                        maxScore={assignment.maxScore}
+                                        rubric={assignment.gradingRubric as { version?: number; criteria?: Array<{ title: string; description: string; points: number }> } | null}
+                                        applying={savingLineAiReview === `${student.id}-${assignment.id}`}
+                                        onRetryAi={assignment.type === "homework" && content.submittedVia === "web"
+                                            ? () => handleRetryAiReview(student.id, assignment.id, submission.id) : undefined}
+                                        onSaveRubric={assignment.type === "homework" ? (criteria) => handleSaveHomeworkRubric(assignment.id, criteria) : undefined}
+                                        onReviewAction={(action, score, feedback, criteria) => handleApplyLineAiScore(student.id, assignment.id, score, assignment.maxScore, action, feedback, criteria)}
+                                    />
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+            )}
+            {viewMode === "review" && worksheetReviewSummary.submitted > 0 ? (
                 <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <div>
@@ -715,7 +783,10 @@ export function ClassroomTable({
                 </div>
             ) : null}
 
-        <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-sm shadow-sm">
+        {viewMode === "review" && pendingHomeworkReviews.length === 0 && pendingWorksheetReviews.length === 0 && (
+            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-600">{t("classroomReviewEmpty")}</div>
+        )}
+        {viewMode !== "review" && <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-sm shadow-sm">
             {refreshableAssignments.length > 0 && sortedStudents.length > 0 ? (
                 <div className="flex shrink-0 justify-end border-b border-slate-200 bg-slate-50/70 px-3 py-2">
                     <Button
@@ -850,7 +921,7 @@ export function ClassroomTable({
                                                     {a.description.trim()}
                                                 </p>
                                             ) : null}
-                                            {formType === "score" && (
+                                            {(formType === "score" || formType === "homework") && (
                                                 (() => {
                                                     const lineSubmission = parseStudentTextSubmissionContent(
                                                         getLiveSubmission(student.id, a.id)?.content
@@ -893,19 +964,7 @@ export function ClassroomTable({
                                                                      <span className="text-amber-700">{t("classroomScoreUnsaved")}</span>
                                                                  ) : null}
                                                              </div>
-                                                            {lineSubmission ? (
-                                                                <LineSubmissionReviewHint
-                                                                    content={lineSubmission}
-                                                                    submissionId={getLiveSubmission(student.id, a.id)?.id}
-                                                                    currentScore={scores[student.id]?.[a.id] ?? 0}
-                                                                    maxScore={a.maxScore}
-                                                                    rubric={a.gradingRubric as { version?: number; criteria?: Array<{ title: string; description: string; points: number }> } | null}
-                                                                    applying={savingLineAiReview === `${student.id}-${a.id}`}
-                                                                    onReviewAction={(action, score, feedback) =>
-                                                                        handleApplyLineAiScore(student.id, a.id, score, a.maxScore, action, feedback)
-                                                                    }
-                                                                />
-                                                            ) : null}
+                                                            {lineSubmission && <span className="text-xs text-slate-500">{t("classroomReviewSubmitted")}</span>}
                                                         </div>
                                                     );
                                                 })()
@@ -1195,7 +1254,7 @@ export function ClassroomTable({
                                 </TableCell>}
                                 {viewMode === "full" && assignments.map((a) => (
                                     <TableCell key={a.id} className="text-center p-1 border-r">
-                                        {dbAssignmentTypeToFormType(a.type) === "score" && (
+                                        {(dbAssignmentTypeToFormType(a.type) === "score" || dbAssignmentTypeToFormType(a.type) === "homework") && (
                                             (() => {
                                                 const lineSubmission = parseStudentTextSubmissionContent(
                                                     getLiveSubmission(student.id, a.id)?.content
@@ -1216,20 +1275,7 @@ export function ClassroomTable({
                                                                 if (e.key === "Enter") e.currentTarget.blur();
                                                             }}
                                                         />
-                                                        {lineSubmission ? (
-                                                            <LineSubmissionReviewHint
-                                                                content={lineSubmission}
-                                                                submissionId={getLiveSubmission(student.id, a.id)?.id}
-                                                                currentScore={scores[student.id]?.[a.id] ?? 0}
-                                                                maxScore={a.maxScore}
-                                                                rubric={a.gradingRubric as { version?: number; criteria?: Array<{ title: string; description: string; points: number }> } | null}
-                                                                compact
-                                                                applying={savingLineAiReview === `${student.id}-${a.id}`}
-                                                                onReviewAction={(action, score, feedback) =>
-                                                                    handleApplyLineAiScore(student.id, a.id, score, a.maxScore, action, feedback)
-                                                                }
-                                                            />
-                                                        ) : null}
+                                                        {lineSubmission && <span className="text-[10px] text-slate-500">{t("classroomReviewSubmitted")}</span>}
                                                     </div>
                                                 );
                                             })()
@@ -1398,7 +1444,7 @@ export function ClassroomTable({
                 </Table>
                 </div>
             </div>
-        </div>
+        </div>}
         </div>
     );
 }

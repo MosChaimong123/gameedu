@@ -20,6 +20,7 @@ export interface AssignmentRecord {
 export interface SubmissionRecord {
     assignmentId: string;
     score: number;
+    hasStudentSubmission?: boolean;
     teacherFeedback?: string | null;
     submittedAt?: Date | string;
     attemptStartedAt?: Date | string | null;

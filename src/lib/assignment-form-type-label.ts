@@ -6,6 +6,7 @@ export function assignmentFormTypeLabel(
     formType: AssignmentFormType
 ): string {
     if (formType === "checklist") return t("assignmentFormTypeChecklist");
+    if (formType === "homework") return t("assignmentFormTypeHomework");
     if (formType === "quiz") return t("assignmentFormTypeQuiz");
     if (formType === "worksheet") return t("assignmentFormTypeWorksheet");
     return t("assignmentFormTypeScore");

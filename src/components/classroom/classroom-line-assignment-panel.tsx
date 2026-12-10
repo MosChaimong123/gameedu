@@ -1713,7 +1713,7 @@ export function ClassroomLineAssignmentPanel({
 
                                 {connectedGroupCount > 0 ? (
                                     <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-                                        <p className="font-bold">เชื่อมอยู่แล้ว {connectedGroupCount} กลุ่ม</p>
+                                        <p className="font-bold">ห้อง {classroom.name} เชื่อม LINE แล้ว {connectedGroupCount} กลุ่ม</p>
                                         <ul className="mt-2 space-y-1">
                                             {classroom.lineBotGroups.map((group) => (
                                                 <li key={group.id} className="flex flex-wrap items-center justify-between gap-2">

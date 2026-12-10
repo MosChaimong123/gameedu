@@ -26,6 +26,10 @@ export default async function MyClassroomsPage() {
             _count: {
                 select: { students: true }
             },
+            lineBotGroups: {
+                where: { isActive: true },
+                select: { id: true, name: true, lineGroupId: true },
+            },
         },
         orderBy: {
             createdAt: 'desc'
@@ -54,6 +58,7 @@ export default async function MyClassroomsPage() {
                             key={c.id}
                             classroom={c}
                             studentCount={c._count.students}
+                            lineGroups={c.lineBotGroups}
                         />
                     ))}
                 </div>

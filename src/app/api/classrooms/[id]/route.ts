@@ -73,6 +73,17 @@ export async function DELETE(
         if (!beforeDelete) return createAppErrorResponse("NOT_FOUND", NOT_FOUND_MESSAGE, 404);
 
         const classroom = await db.$transaction(async (tx) => {
+            // Removing students via the classroom cascade would SetNull these
+            // authors first. Multiple reactions/votes can then collide on their
+            // compound unique indexes before the classroom's boards are removed.
+            const studentIds = (await tx.student.findMany({
+                where: { classId: id },
+                select: { id: true },
+            })).map((student) => student.id);
+            if (studentIds.length > 0) {
+                await tx.boardReaction.deleteMany({ where: { authorStudentId: { in: studentIds } } });
+                await tx.boardPollVote.deleteMany({ where: { authorStudentId: { in: studentIds } } });
+            }
             await tx.gradebookScoreChange.deleteMany({ where: { classroomId: id } });
             await tx.studentAccessSession.deleteMany({ where: { classId: id } });
             await tx.oMRQuiz.deleteMany({ where: { classId: id } });

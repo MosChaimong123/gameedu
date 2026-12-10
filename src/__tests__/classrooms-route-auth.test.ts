@@ -15,6 +15,10 @@ const {
   mockClassroomFindUnique,
   mockClassroomFindFirst,
   mockClassroomDelete,
+  mockClassroomTransaction,
+  mockStudentFindMany,
+  mockBoardReactionDeleteMany,
+  mockBoardPollVoteDeleteMany,
   mockUpdateClassroomBasics,
 } = vi.hoisted(() => {
   class InvalidClassroomBasicUpdateError extends Error {
@@ -35,6 +39,10 @@ const {
     mockClassroomFindUnique: vi.fn(),
     mockClassroomFindFirst: vi.fn(),
     mockClassroomDelete: vi.fn(),
+    mockClassroomTransaction: vi.fn(),
+    mockStudentFindMany: vi.fn(),
+    mockBoardReactionDeleteMany: vi.fn(),
+    mockBoardPollVoteDeleteMany: vi.fn(),
     mockUpdateClassroomBasics: vi.fn(),
   };
 });
@@ -61,7 +69,12 @@ vi.mock("@/lib/db", () => ({
       findFirst: mockClassroomFindFirst,
       delete: mockClassroomDelete,
     },
+    $transaction: mockClassroomTransaction,
   },
+}));
+
+vi.mock("@/lib/storage/cleanup-assignment-files", () => ({
+  cleanupAssignmentSubmissionFiles: vi.fn().mockResolvedValue({ failed: 0 }),
 }));
 
 vi.mock("@/lib/services/classroom-settings/update-classroom-basics", () => {
@@ -233,7 +246,6 @@ describe("classrooms route auth contract", () => {
   });
 
   it("returns not found when deleting a classroom that no longer exists", async () => {
-    mockClassroomDelete.mockRejectedValueOnce({ code: "P2025" });
     const { DELETE } = await import("@/app/api/classrooms/[id]/route");
 
     const response = await DELETE(
@@ -246,5 +258,46 @@ describe("classrooms route auth contract", () => {
       code: "NOT_FOUND",
       message: "Not found",
     });
+  });
+
+  it("removes student board reactions and votes before cascading classroom deletion", async () => {
+    mockClassroomFindFirst.mockResolvedValueOnce({ id: "class-1", assignments: [] });
+    mockStudentFindMany.mockResolvedValueOnce([{ id: "student-1" }, { id: "student-2" }]);
+    mockBoardReactionDeleteMany.mockResolvedValueOnce({ count: 2 });
+    mockBoardPollVoteDeleteMany.mockResolvedValueOnce({ count: 2 });
+    const deleteMany = vi.fn().mockResolvedValue({ count: 0 });
+    const tx = {
+      student: { findMany: mockStudentFindMany },
+      boardReaction: { deleteMany: mockBoardReactionDeleteMany },
+      boardPollVote: { deleteMany: mockBoardPollVoteDeleteMany },
+      gradebookScoreChange: { deleteMany },
+      studentAccessSession: { deleteMany },
+      oMRQuiz: { deleteMany },
+      economyTransaction: { deleteMany },
+      negamonLiveBattleRewardClaim: { deleteMany },
+      arQuestRewardClaim: { deleteMany },
+      lineStudentBinding: { deleteMany },
+      lineStudentAccountLink: { deleteMany },
+      lineStudentLinkCode: { deleteMany },
+      lineTeacherLinkCode: { deleteMany },
+      lineAssignmentReminderDelivery: { deleteMany },
+      classroomLineReminderSetting: { deleteMany },
+      lineBotGroup: { deleteMany },
+      classroom: { delete: mockClassroomDelete },
+    };
+    mockClassroomTransaction.mockImplementationOnce((callback: (client: typeof tx) => Promise<unknown>) => callback(tx));
+    mockClassroomDelete.mockImplementationOnce(async () => {
+      expect(mockBoardReactionDeleteMany).toHaveBeenCalledWith({ where: { authorStudentId: { in: ["student-1", "student-2"] } } });
+      expect(mockBoardPollVoteDeleteMany).toHaveBeenCalledWith({ where: { authorStudentId: { in: ["student-1", "student-2"] } } });
+      return { id: "class-1", name: "Math" };
+    });
+    const { DELETE } = await import("@/app/api/classrooms/[id]/route");
+    const response = await DELETE(
+      new Request("http://localhost/api/classrooms/class-1", { method: "DELETE" }),
+      makeRouteParams({ id: "class-1" })
+    );
+    expect(response.status).toBe(200);
+    expect(mockClassroomTransaction).toHaveBeenCalledTimes(1);
+    expect(mockClassroomFindFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "class-1", teacherId: "teacher-1" } }));
   });
 });

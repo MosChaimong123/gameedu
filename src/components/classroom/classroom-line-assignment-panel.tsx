@@ -1499,20 +1499,30 @@ export function ClassroomLineAssignmentPanel({
         try {
             const result = await sendClassroomLineReminder(classroom.id);
             setLastBulkResult(result);
+            const hasOutstandingSubmissions = result.missingSubmissionSlots > 0;
+            const hasDeliveryFailures = (result.failedCount ?? 0) > 0;
             toast({
                 title:
                     result.sentCount > 0
                         ? "ส่งสรุปงานค้างทั้งห้องแล้ว"
                         : connectedGroupCount === 0
                           ? "ห้องนี้ยังไม่ได้ผูก LINE"
-                          : "ยังไม่มีข้อความถูกส่ง",
+                          : !hasOutstandingSubmissions
+                            ? "ไม่มีนักเรียนค้างส่ง"
+                            : hasDeliveryFailures
+                              ? "ส่งข้อความเตือนไม่สำเร็จ"
+                              : "ส่งข้อความเตือนไปแล้ววันนี้",
                 description:
                     result.sentCount > 0
                         ? `ส่งไป ${result.lineGroupCount} กลุ่ม ครอบคลุม ${result.assignmentCount} งาน`
                         : connectedGroupCount === 0
                           ? "ผูกกลุ่ม LINE ก่อน จึงจะส่งทวงงานทั้งห้องได้"
-                          : "ตรวจสอบการเชื่อมต่อ LINE ของห้องนี้อีกครั้ง",
-                variant: result.sentCount > 0 ? "default" : "destructive",
+                          : !hasOutstandingSubmissions
+                            ? "ตอนนี้ไม่มีงานที่นักเรียนยังไม่ได้ส่ง จึงไม่มีข้อความให้ส่ง"
+                            : hasDeliveryFailures
+                              ? `ส่งไม่สำเร็จ ${result.failedCount} กลุ่ม ตรวจสอบการเชื่อมต่อ LINE แล้วลองอีกครั้ง`
+                              : "ระบบส่งเตือนงานค้างของวันนี้ไปแล้ว จึงไม่ส่งข้อความซ้ำ",
+                variant: result.sentCount > 0 || !hasOutstandingSubmissions ? "default" : "destructive",
             });
         } catch (error) {
             toast({
@@ -1606,16 +1616,18 @@ export function ClassroomLineAssignmentPanel({
                         </Button>
                     ) : (
                         <>
-                            <Button
-                                type="button"
-                                size="sm"
-                                className="h-9 rounded-full bg-[#000000] text-white hover:opacity-85"
-                                onClick={() => void handleBulkReminder()}
-                                disabled={bulkSending || !lineReminderUnlocked}
-                            >
-                                <MessageCircleMore className="mr-1.5 h-4 w-4" />
-                                {bulkSending ? "กำลังส่ง..." : "เตือนงานค้างทั้งห้อง"}
-                            </Button>
+                            {missingSubmissionSlots > 0 && (
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    className="h-9 rounded-full bg-[#000000] text-white hover:opacity-85"
+                                    onClick={() => void handleBulkReminder()}
+                                    disabled={bulkSending || !lineReminderUnlocked}
+                                >
+                                    <MessageCircleMore className="mr-1.5 h-4 w-4" />
+                                    {bulkSending ? "กำลังส่ง..." : "เตือนงานค้างทั้งห้อง"}
+                                </Button>
+                            )}
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                     <Button type="button" variant="outline" size="icon" className="h-9 w-9 rounded-full" aria-label="เมนู LINE เพิ่มเติม">

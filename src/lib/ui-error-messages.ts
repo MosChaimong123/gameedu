@@ -21,6 +21,7 @@ const DEFAULT_THAI_ERROR_MESSAGES: Record<AppErrorCode, string> = {
     AUTH_REQUIRED: "กรุณาเข้าสู่ระบบก่อนดำเนินการต่อ",
     FORBIDDEN: "คุณไม่มีสิทธิ์ทำรายการนี้",
     INVALID_LOGIN_CODE: "ไม่พบรหัสเข้าใช้งานนี้ กรุณาตรวจสอบอีกครั้ง",
+    STUDENT_SESSION_MISMATCH: "ข้อมูลห้องเรียนเปลี่ยนแล้ว กรุณากลับไปรายการห้องและเปิดห้องนี้อีกครั้ง",
     LOGIN_CODE_ALREADY_LINKED: "รหัสนี้ถูกเชื่อมกับบัญชีอื่นแล้ว",
     ALREADY_IN_CLASSROOM: "บัญชีนี้อยู่ในห้องเรียนนี้แล้ว",
     RATE_LIMITED: "คุณลองหลายครั้งเกินไป โปรดรอสักครู่แล้วลองใหม่",

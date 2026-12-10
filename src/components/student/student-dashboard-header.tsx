@@ -109,7 +109,7 @@ export function StudentDashboardHeader({
                     ) : null}
                     {currentUserId && !student.userId && <SyncAccountButton loginCode={code} />}
                     {currentUserId && student.userId === currentUserId ? (
-                        <StudentLineLinkDialog loginCode={code} />
+                        <StudentLineLinkDialog loginCode={code} studentId={student.id} />
                     ) : null}
                     {notificationTray}
                     <LanguageToggle className="border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white" />

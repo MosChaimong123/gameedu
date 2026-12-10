@@ -139,6 +139,50 @@ describe("student LINE self-linking", () => {
         });
     });
 
+    it("keeps LINE status separate for two classrooms owned by the same account", async () => {
+        mockStudentFindFirst
+            .mockResolvedValueOnce({
+                id: "student-1", name: "Somchai", loginCode: "S12345", userId: "user-1",
+                classroom: { id: "classroom-1", name: "Math" },
+            })
+            .mockResolvedValueOnce({
+                id: "student-2", name: "Somchai", loginCode: "S67890", userId: "user-1",
+                classroom: { id: "classroom-2", name: "Science" },
+            });
+        mockAccountLinkFindUnique
+            .mockResolvedValueOnce({ createdAt: new Date("2026-06-03T12:55:00.000Z") })
+            .mockResolvedValueOnce(null);
+        mockLinkCodeFindFirst.mockResolvedValue({
+            code: "483921", expiresAt: new Date("2026-06-03T13:10:00.000Z"), consumedAt: null,
+        });
+
+        const { getStudentLineLinkSnapshot } = await import("@/lib/line-bot/student-linking");
+        const now = new Date("2026-06-03T13:00:00.000Z");
+        const math = await getStudentLineLinkSnapshot({ userId: "user-1", loginCode: "S12345", expectedStudentId: "student-1", now });
+        const science = await getStudentLineLinkSnapshot({ userId: "user-1", loginCode: "S67890", expectedStudentId: "student-2", now });
+
+        expect(math.ok && math.snapshot.linked).toBe(true);
+        expect(science.ok && science.snapshot.linked).toBe(false);
+        expect(mockAccountLinkFindUnique).toHaveBeenNthCalledWith(2, expect.objectContaining({
+            where: { userId_classroomId: { userId: "user-1", classroomId: "classroom-2" } },
+        }));
+    });
+
+    it("rejects a stale classroom page before showing another student's LINE status", async () => {
+        mockStudentFindFirst.mockResolvedValue({
+            id: "student-2", name: "Somchai", loginCode: "S67890", userId: "user-1",
+            classroom: { id: "classroom-2", name: "Science" },
+        });
+
+        const { getStudentLineLinkSnapshot } = await import("@/lib/line-bot/student-linking");
+        const result = await getStudentLineLinkSnapshot({
+            userId: "user-1", loginCode: "S67890", expectedStudentId: "student-1",
+        });
+
+        expect(result).toEqual({ ok: false, reason: "SESSION_MISMATCH" });
+        expect(mockAccountLinkFindUnique).not.toHaveBeenCalled();
+    });
+
     it("consumes a valid link code and creates account + binding records", async () => {
         mockLinkCodeFindUnique.mockResolvedValue({
             id: "code-1",

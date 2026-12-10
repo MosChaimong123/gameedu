@@ -66,7 +66,7 @@ export type StudentLineLinkSnapshot =
 
 export type StudentLineLinkSnapshotResult =
     | { ok: true; snapshot: StudentLineLinkSnapshot }
-    | { ok: false; reason: "NOT_FOUND" | "FORBIDDEN" };
+    | { ok: false; reason: "NOT_FOUND" | "FORBIDDEN" | "SESSION_MISMATCH" };
 
 export type ConsumeStudentLineLinkCodeResult =
     | {
@@ -82,6 +82,7 @@ export type ConsumeStudentLineLinkCodeResult =
 export async function getStudentLineLinkSnapshot(input: {
     userId: string;
     loginCode: string;
+    expectedStudentId?: string;
     now?: Date;
     rotateExpiredCode?: boolean;
 }): Promise<StudentLineLinkSnapshotResult> {
@@ -92,6 +93,9 @@ export async function getStudentLineLinkSnapshot(input: {
     }
     if (!target.userId || target.userId !== input.userId) {
         return { ok: false, reason: "FORBIDDEN" };
+    }
+    if (input.expectedStudentId && target.studentId !== input.expectedStudentId) {
+        return { ok: false, reason: "SESSION_MISMATCH" };
     }
 
     const existingLink = await db.lineStudentAccountLink.findUnique({

@@ -1,7 +1,6 @@
 "use client";
 
 import { useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { BookOpen, ClipboardList, LogOut, PanelsTopLeft, PlayCircle, Star, Trophy } from "lucide-react";
@@ -160,7 +159,7 @@ export function StudentHomeContent({
                                                         : "/student/access";
                                                     const href = `/student/home/access/${record.id}?next=${encodeURIComponent(destination)}`;
                                                     return (
-                                                        <Link
+                                                        <a
                                                             key={a.id}
                                                             href={href}
                                                             className="flex items-center justify-between rounded-xl border border-purple-100 bg-purple-50 p-3 transition-colors hover:bg-purple-100"
@@ -200,7 +199,7 @@ export function StudentHomeContent({
                                                                     <ClipboardList className="h-5 w-5 text-purple-500" />
                                                                 )}
                                                             </div>
-                                                        </Link>
+                                                        </a>
                                                     );
                                                 })}
                                             </div>
@@ -230,12 +229,12 @@ export function StudentHomeContent({
                                         </div>
                                     )}
 
-                                    <Link
+                                    <a
                                         href={`/student/home/access/${record.id}?next=${encodeURIComponent("/student/access")}`}
                                         className="block w-full rounded-xl border border-dashed border-slate-200 py-1 text-center text-xs font-bold text-slate-400 transition-colors hover:border-purple-200 hover:text-purple-600"
                                     >
                                         {t("studentHomeOpenProfile")}
-                                    </Link>
+                                    </a>
                                 </div>
                             </div>
                         );

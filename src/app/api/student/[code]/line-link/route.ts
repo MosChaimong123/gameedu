@@ -21,17 +21,22 @@ export async function GET(
     }
 
     const { code } = await context.params;
+    const query = new URL(req.url).searchParams;
 
     try {
         const result = await getStudentLineLinkSnapshot({
             userId,
             loginCode: code,
-            rotateExpiredCode: new URL(req.url).searchParams.get("refresh") === "1",
+            expectedStudentId: query.get("studentId") ?? undefined,
+            rotateExpiredCode: query.get("refresh") === "1",
         });
 
         if (!result.ok) {
             if (result.reason === "FORBIDDEN") {
                 return createAppErrorResponse("FORBIDDEN", FORBIDDEN_MESSAGE, 403);
+            }
+            if (result.reason === "SESSION_MISMATCH") {
+                return createAppErrorResponse("STUDENT_SESSION_MISMATCH", "Open this classroom again from your student home", 409);
             }
             return createAppErrorResponse("INVALID_LOGIN_CODE", "Student not found", 404);
         }

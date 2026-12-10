@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,6 +37,7 @@ type StudentLineLinkSnapshot =
 
 interface StudentLineLinkDialogProps {
     loginCode: string;
+    studentId: string;
     className?: string;
 }
 
@@ -43,6 +45,7 @@ const POLL_INTERVAL_MS = 8000;
 
 export function StudentLineLinkDialog({
     loginCode,
+    studentId,
     className,
 }: StudentLineLinkDialogProps) {
     const { t, language } = useLanguage();
@@ -50,18 +53,27 @@ export function StudentLineLinkDialog({
     const [open, setOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [snapshot, setSnapshot] = useState<StudentLineLinkSnapshot | null>(null);
+    const [sessionMismatch, setSessionMismatch] = useState(false);
 
     const fetchSnapshot = useCallback(async (refreshCode = false) => {
         setIsLoading(true);
         try {
-            const response = await fetch(`/api/student/${encodeURIComponent(loginCode)}/line-link${refreshCode ? "?refresh=1" : ""}`, {
+            const query = new URLSearchParams({ studentId });
+            if (refreshCode) query.set("refresh", "1");
+            const response = await fetch(`/api/student/${encodeURIComponent(loginCode)}/line-link?${query}`, {
                 method: "GET",
                 cache: "no-store",
             });
             const payload = await response.json().catch(() => null);
+            if (response.status === 409) {
+                setSnapshot(null);
+                setSessionMismatch(true);
+                return;
+            }
             if (!response.ok) {
                 throw new Error(payload?.error?.message ?? "request_failed");
             }
+            setSessionMismatch(false);
             setSnapshot(payload as StudentLineLinkSnapshot);
         } catch {
             toast({
@@ -72,7 +84,7 @@ export function StudentLineLinkDialog({
         } finally {
             setIsLoading(false);
         }
-    }, [loginCode, t, toast]);
+    }, [loginCode, studentId, t, toast]);
 
     useEffect(() => {
         if (!open) return;
@@ -177,7 +189,14 @@ export function StudentLineLinkDialog({
                         </Badge>
                     </div>
 
-                    {isLoading && !snapshot ? (
+                    {sessionMismatch ? (
+                        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
+                            <p>{language === "th" ? "ข้อมูลห้องเรียนเปลี่ยนแล้ว กรุณากลับไปรายการห้องและเปิดห้องนี้อีกครั้ง" : "Your classroom session changed. Open this classroom again from your student home."}</p>
+                            <Link href="/student/home" className="mt-3 inline-block font-bold underline underline-offset-2">
+                                {t("studentDashBackHome")}
+                            </Link>
+                        </div>
+                    ) : isLoading && !snapshot ? (
                         <div className="flex min-h-44 items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-slate-50 text-slate-500">
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                             {t("studentLineLinkLoading")}

@@ -96,7 +96,7 @@ type ImportDraft = {
   status: string;
   diffRevision: string;
   changeCount: number;
-  selectedChanges: { kind: "ADDED" | "CHANGED" | "DELETED" }[];
+  selectedCounts: { ADDED: number; CHANGED: number; DELETED: number };
   expiresAt: string;
 };
 
@@ -378,8 +378,12 @@ export function GoogleSheetsWorkbookPanel({
         return;
       }
       if (!response.ok) throw new Error("import_draft_failed");
-      const body = await response.json() as { draft: ImportDraft };
-      setImportDraft(body.draft);
+      const body = await response.json() as { draft: Omit<ImportDraft, "selectedCounts"> };
+      const selectedCounts = { ADDED: 0, CHANGED: 0, DELETED: 0 };
+      importPreview.changes.forEach((change) => {
+        if (selectedImportKeys.has(importChangeKey(change))) selectedCounts[change.kind] += 1;
+      });
+      setImportDraft({ ...body.draft, selectedCounts });
       toast({ title: t("googleSheetsImportDraftCreated") });
     } catch {
       toast({ title: t("googleSheetsImportDraftFailed"), variant: "destructive" });
@@ -802,7 +806,7 @@ export function GoogleSheetsWorkbookPanel({
                   <p className="font-black">{t("googleSheetsImportDraftReady", { count: importDraft.changeCount })}</p>
                   <div className="mt-2 flex flex-wrap gap-2 font-bold" aria-label={t("googleSheetsImportSummaryLabel")}>
                     {(["ADDED", "CHANGED", "DELETED"] as const).map((kind) => {
-                      const count = importDraft.selectedChanges.filter((change) => change.kind === kind).length;
+                      const count = importDraft.selectedCounts[kind];
                       return <span key={kind} className="rounded-full bg-white px-2 py-1">{t(`googleSheetsImportKind${kind}`)}: {count}</span>;
                     })}
                   </div>

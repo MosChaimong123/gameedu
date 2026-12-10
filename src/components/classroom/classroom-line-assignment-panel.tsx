@@ -1386,15 +1386,16 @@ export function ClassroomLineAssignmentPanel({
     }
 
     async function handleUnbindGroup(groupId: string) {
-        if (!window.confirm("ยกเลิกการเชื่อมกลุ่ม LINE นี้กับห้องเรียนหรือไม่?")) return;
+        if (!window.confirm(`ยกเลิกการเชื่อมกลุ่ม LINE กับห้อง “${classroom.name}” หรือไม่? ระบบจะแจ้งในกลุ่มและล้างการจับคู่นักเรียนของกลุ่มนี้`)) return;
         setUnbindingGroupId(groupId);
         setBindingError(null);
         try {
             const response = await fetch(`/api/classrooms/${classroom.id}/line-groups/${groupId}`, { method: "DELETE" });
             if (!response.ok) throw new Error("ยกเลิกการเชื่อมกลุ่ม LINE ไม่สำเร็จ");
+            const result = await response.json() as { groupNotified: boolean };
             await onRefreshBindingStatus();
             void loadBindingCommand();
-            toast({ title: "ยกเลิกการเชื่อมกลุ่ม LINE แล้ว" });
+            toast({ title: "ยกเลิกการเชื่อมกลุ่ม LINE แล้ว", description: result.groupNotified ? "บอทแจ้งในกลุ่มแล้ว" : "บอทแจ้งในกลุ่มไม่สำเร็จ กรุณาแจ้งสมาชิกด้วยตนเอง" });
         } catch (error) {
             setBindingError(error instanceof Error ? error.message : "ยกเลิกการเชื่อมกลุ่ม LINE ไม่สำเร็จ");
         } finally {

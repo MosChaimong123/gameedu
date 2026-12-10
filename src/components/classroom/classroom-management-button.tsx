@@ -39,12 +39,15 @@ export function ClassroomManagementButton({ classroom }: { classroom: ClassroomB
     setLoading(true);
     try {
       const response = await fetch(`/api/classrooms/${classId}`, { method: "DELETE" });
-      if (!response.ok) throw new Error();
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null) as { error?: { code?: string; message?: string } } | null;
+        throw new Error(payload?.error?.code ? `${payload.error.code}: ${payload.error.message ?? ""} (HTTP ${response.status})` : `HTTP ${response.status}`);
+      }
       toast({ title: "ลบห้องเรียนแล้ว" });
       setDeleteOpen(false);
       router.push("/dashboard/classrooms");
       router.refresh();
-    } catch { toast({ title: "ลบห้องเรียนไม่สำเร็จ", variant: "destructive" }); }
+    } catch (error) { toast({ title: "ลบห้องเรียนไม่สำเร็จ", description: error instanceof Error ? error.message : undefined, variant: "destructive" }); }
     finally { setLoading(false); }
   };
 

@@ -65,15 +65,28 @@ export async function DELETE(
     }
 
     try {
+        const where = session.user.role === "ADMIN" ? { id } : { id, teacherId: session.user.id as string };
         const beforeDelete = await db.classroom.findFirst({
-            where: { id, teacherId: session.user.id as string },
+            where,
             select: { id: true, assignments: { select: { id: true, submissions: { select: { studentId: true, content: true } } } } },
         });
-        const classroom = await db.classroom.delete({
-            where: {
-                id,
-                teacherId: session.user.id as string,
-            },
+        if (!beforeDelete) return createAppErrorResponse("NOT_FOUND", NOT_FOUND_MESSAGE, 404);
+
+        const classroom = await db.$transaction(async (tx) => {
+            await tx.gradebookScoreChange.deleteMany({ where: { classroomId: id } });
+            await tx.studentAccessSession.deleteMany({ where: { classId: id } });
+            await tx.oMRQuiz.deleteMany({ where: { classId: id } });
+            await tx.economyTransaction.deleteMany({ where: { classId: id } });
+            await tx.negamonLiveBattleRewardClaim.deleteMany({ where: { classId: id } });
+            await tx.arQuestRewardClaim.deleteMany({ where: { classId: id } });
+            await tx.lineStudentBinding.deleteMany({ where: { classroomId: id } });
+            await tx.lineStudentAccountLink.deleteMany({ where: { classroomId: id } });
+            await tx.lineStudentLinkCode.deleteMany({ where: { classroomId: id } });
+            await tx.lineTeacherLinkCode.deleteMany({ where: { classroomId: id } });
+            await tx.lineAssignmentReminderDelivery.deleteMany({ where: { classroomId: id } });
+            await tx.classroomLineReminderSetting.deleteMany({ where: { classroomId: id } });
+            await tx.lineBotGroup.deleteMany({ where: { classroomId: id } });
+            return tx.classroom.delete({ where });
         });
 
         if (beforeDelete) {
@@ -105,7 +118,9 @@ export async function DELETE(
         ) {
             return createAppErrorResponse("NOT_FOUND", NOT_FOUND_MESSAGE, 404);
         }
-        return createAppErrorResponse("INTERNAL_ERROR", INTERNAL_ERROR_MESSAGE, 500);
+        const prismaCode = typeof error === "object" && error !== null && "code" in error &&
+            typeof error.code === "string" && /^P\d{4}$/.test(error.code) ? error.code : null;
+        return createAppErrorResponse("INTERNAL_ERROR", prismaCode ? `${INTERNAL_ERROR_MESSAGE} (${prismaCode})` : INTERNAL_ERROR_MESSAGE, 500);
     }
 }
 

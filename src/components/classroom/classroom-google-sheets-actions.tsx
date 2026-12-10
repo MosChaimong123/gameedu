@@ -13,6 +13,7 @@ import {
 import { useLanguage } from "@/components/providers/language-provider";
 import { useToast } from "@/components/ui/use-toast";
 import { GoogleSheetsWorkbookPanel } from "./google-sheets-workbook-panel";
+import { getGoogleSheetsSyncFailure } from "@/lib/google-workspace/google-sheets-sync-messages";
 
 type GradebookWorkspace = {
     workbook: null | { url: string };
@@ -56,7 +57,12 @@ export function ClassroomGoogleSheetsActions({ classId }: { classId: string }) {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ sourceRevision: current.preview.sourceRevision }),
             });
-            if (!response.ok) throw new Error("sync_failed");
+            if (!response.ok) {
+                const failure = await getGoogleSheetsSyncFailure(response, t);
+                if (failure.stale) await loadWorkspace();
+                toast({ title: failure.message, variant: "destructive" });
+                return;
+            }
             await loadWorkspace();
             toast({ title: t("googleSheetsSyncSucceeded") });
         } catch {

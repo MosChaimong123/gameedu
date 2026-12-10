@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/select";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useToast } from "@/components/ui/use-toast";
+import { getGoogleSheetsSyncFailure } from "@/lib/google-workspace/google-sheets-sync-messages";
 
 type WorkbookWorkspace = {
   workbook: null | {
@@ -293,12 +294,12 @@ export function GoogleSheetsWorkbookPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ sourceRevision }),
       });
-      if (response.status === 409) {
-        toast({ title: t("googleSheetsSyncStale"), variant: "destructive" });
-        await loadWorkspace();
+      if (!response.ok) {
+        const failure = await getGoogleSheetsSyncFailure(response, t);
+        toast({ title: failure.message, variant: "destructive" });
+        if (failure.stale) await loadWorkspace();
         return;
       }
-      if (!response.ok) throw new Error("sync_failed");
       await loadWorkspace();
       toast({ title: t("googleSheetsSyncSucceeded") });
     } catch {

@@ -160,10 +160,33 @@ async function processSyncJob(input: {
       jobKey: input.jobKey,
       syncedAt,
     });
+    const previousJob = current.workbook.syncRevision > 0
+      ? await db.gradebookSheetSyncJob.findFirst({
+          where: {
+            workbookId: input.workbookId,
+            targetRevision: current.workbook.syncRevision,
+            status: "SUCCEEDED",
+          },
+        })
+      : null;
+    const previousResult = previousJob?.result as { syncedAt?: string } | null | undefined;
+    const previousExport = previousJob && previousResult?.syncedAt
+      ? {
+          sourceRevision: previousJob.sourceRevision,
+          jobKey: previousJob.idempotencyKey,
+          ...snapshotMatrices(previousJob.snapshot as GradebookPreview, {
+            sourceRevision: previousJob.sourceRevision,
+            targetRevision: previousJob.targetRevision,
+            jobKey: previousJob.idempotencyKey,
+            syncedAt: previousResult.syncedAt,
+          }),
+        }
+      : undefined;
     const remote = await writeGoogleGradebookSnapshot(input.userId, {
       spreadsheetId: current.workbook.spreadsheetId,
       sourceRevision: input.sourceRevision,
       jobKey: input.jobKey,
+      previousExport,
       ...matrices,
     });
     const completedAt = new Date();

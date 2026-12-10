@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mockGetWorkspace = vi.fn();
 const mockWriteSnapshot = vi.fn();
 const mockJobFindUnique = vi.fn();
+const mockJobFindFirst = vi.fn();
 const mockJobCreate = vi.fn();
 const mockJobUpdate = vi.fn();
 const mockJobUpdateMany = vi.fn();
@@ -20,6 +21,7 @@ vi.mock("@/lib/db", () => ({
   db: {
     gradebookSheetSyncJob: {
       findUnique: mockJobFindUnique,
+      findFirst: mockJobFindFirst,
       create: mockJobCreate,
       update: mockJobUpdate,
       updateMany: mockJobUpdateMany,
@@ -81,6 +83,7 @@ describe("confirmed Google gradebook sync", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetWorkspace.mockResolvedValue(workspace);
+    mockJobFindFirst.mockResolvedValue(null);
     mockJobCreate.mockResolvedValue({
       id: "job-1",
       status: "PENDING",
@@ -142,5 +145,32 @@ describe("confirmed Google gradebook sync", () => {
 
     expect(result).toEqual(expect.objectContaining({ ok: true, idempotent: true }));
     expect(mockWriteSnapshot).not.toHaveBeenCalled();
+  });
+
+  it("sends the last successful snapshot as the overwrite guard", async () => {
+    const updatedWorkspace = {
+      ...workspace,
+      workbook: { ...workspace.workbook, syncRevision: 1, lastSyncedSourceRevision: "old-revision" },
+    };
+    mockGetWorkspace.mockResolvedValue(updatedWorkspace);
+    mockJobFindFirst.mockResolvedValue({
+      sourceRevision: "old-revision",
+      idempotencyKey: "old-job",
+      targetRevision: 1,
+      snapshot: preview,
+      result: { syncedAt: "2026-11-29T00:00:00Z" },
+    });
+    mockJobFindUnique.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: "job-1", status: "SUCCEEDED", sourceRevision });
+    const { confirmGoogleGradebookSync } = await import("@/lib/services/classroom-gradebook/sync-google-gradebook");
+    const result = await confirmGoogleGradebookSync({ classroomId: "class-1", userId: "teacher-1", sourceRevision });
+    expect(result.ok).toBe(true);
+    expect(mockJobFindFirst).toHaveBeenCalledWith({ where: { workbookId: "workbook-1", targetRevision: 1, status: "SUCCEEDED" } });
+    expect(mockWriteSnapshot).toHaveBeenCalledWith("teacher-1", expect.objectContaining({
+      previousExport: expect.objectContaining({
+        sourceRevision: "old-revision",
+        jobKey: "old-job",
+        scores: expect.arrayContaining([["StudentID", "Number", "Name", "Nickname", "Work", "WeightedPercent", "Grade", "MissingCount"]]),
+      }),
+    }));
   });
 });

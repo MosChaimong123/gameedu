@@ -117,6 +117,9 @@ describe("Google Workspace API client", () => {
       .mockResolvedValueOnce(jsonResponse({ id: spreadsheetId, mimeType: "application/vnd.google-apps.spreadsheet", trashed: false, capabilities: { canEdit: true } }))
       .mockResolvedValueOnce(jsonResponse({ spreadsheetId, properties: { title: "Gradebook" }, sheets: [{ properties: { sheetId: 0, title: "Sheet1", index: 0 } }] }))
       .mockResolvedValueOnce(jsonResponse({ values: [] }))
+      .mockResolvedValueOnce(jsonResponse({ id: spreadsheetId, mimeType: "application/vnd.google-apps.spreadsheet", trashed: false, capabilities: { canEdit: true } }))
+      .mockResolvedValueOnce(jsonResponse({ spreadsheetId, properties: { title: "Gradebook" }, sheets: ["Sheet1", "คะแนน", "รายการงาน", "ข้อมูลระบบ"].map((title, index) => ({ properties: { sheetId: index, title, index } })) }))
+      .mockResolvedValueOnce(jsonResponse({ replies: [{}] }))
       .mockResolvedValueOnce(jsonResponse({ totalUpdatedCells: 20 }))
       .mockResolvedValueOnce(jsonResponse({ values: [["SourceRevision", "revision-1"], ["JobKey", "job-1"]] }));
     const { writeGoogleGradebookSnapshot } = await import("@/lib/google-workspace/google-workspace-client");
@@ -130,7 +133,13 @@ describe("Google Workspace API client", () => {
     }, fetcher);
 
     expect(result.verifiedSourceRevision).toBe("revision-1");
-    expect(fetcher).toHaveBeenCalledTimes(5);
+    expect(fetcher).toHaveBeenCalledTimes(8);
+    const hideCall = fetcher.mock.calls.find((call) => String(call[1]?.body).includes("updateDimensionProperties"));
+    expect(JSON.parse(String(hideCall?.[1]?.body)).requests[0].updateDimensionProperties).toEqual({
+      range: { sheetId: 1, dimension: "COLUMNS", startIndex: 0, endIndex: 1 },
+      properties: { hiddenByUser: true },
+      fields: "hiddenByUser",
+    });
     const writeCall = fetcher.mock.calls.find((call) => String(call[0]).endsWith("/values:batchUpdate"));
     const writeBody = JSON.parse(String(writeCall?.[1]?.body));
     expect(writeBody.data.map((entry: { range: string }) => entry.range)).toEqual([
@@ -159,6 +168,68 @@ describe("Google Workspace API client", () => {
       scores: [["StudentID"]],
       assignments: [["AssignmentID"]],
       metadata: [["ClassroomID", "class-1"], ["SourceRevision", "revision-1"], ["JobKey", "job-1"]],
+    }, fetcher)).rejects.toThrow("GRADEBOOK_SHEET_HAS_UNIMPORTED_CHANGES");
+    expect(fetcher).toHaveBeenCalledTimes(3);
+  });
+
+  it("allows a new export when the sheet still matches the previous export", async () => {
+    const spreadsheetId = "1abcdefghijklmnopqrstuvwxyzABCDE";
+    const jsonResponse = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({ id: spreadsheetId, mimeType: "application/vnd.google-apps.spreadsheet", trashed: false, capabilities: { canEdit: true } }))
+      .mockResolvedValueOnce(jsonResponse({ spreadsheetId, properties: { title: "Gradebook" }, sheets: ["คะแนน", "รายการงาน", "ข้อมูลระบบ"].map((title, index) => ({ properties: { sheetId: index, title, index } })) }))
+      .mockResolvedValueOnce(jsonResponse({ valueRanges: [
+        { values: [["StudentID", "Name"], ["student-1", "Alpha"]] },
+        { values: [["AssignmentID"]] },
+        { values: [["ClassroomID", "class-1"], ["SourceRevision", "old-revision"], ["JobKey", "old-job"]] },
+      ] }))
+      .mockResolvedValueOnce(jsonResponse({ replies: [{}] }))
+      .mockResolvedValueOnce(jsonResponse({ totalUpdatedCells: 20 }))
+      .mockResolvedValueOnce(jsonResponse({ values: [["SourceRevision", "new-revision"], ["JobKey", "new-job"]] }));
+    const { writeGoogleGradebookSnapshot } = await import("@/lib/google-workspace/google-workspace-client");
+    const result = await writeGoogleGradebookSnapshot("user-1", {
+      spreadsheetId,
+      sourceRevision: "new-revision",
+      jobKey: "new-job",
+      previousExport: {
+        sourceRevision: "old-revision",
+        jobKey: "old-job",
+        scores: [["StudentID", "Name"], ["student-1", "Alpha"]],
+        assignments: [["AssignmentID"]],
+      },
+      scores: [["StudentID", "Name"], ["student-1", "Alpha"], ["student-2", "Beta"]],
+      assignments: [["AssignmentID"]],
+      metadata: [["ClassroomID", "class-1"], ["SourceRevision", "new-revision"], ["JobKey", "new-job"]],
+    }, fetcher);
+    expect(result.verifiedSourceRevision).toBe("new-revision");
+    expect(fetcher).toHaveBeenCalledTimes(6);
+  });
+
+  it("blocks a new export when a teacher changed a score but the sheet metadata is unchanged", async () => {
+    const spreadsheetId = "1abcdefghijklmnopqrstuvwxyzABCDE";
+    const jsonResponse = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({ id: spreadsheetId, mimeType: "application/vnd.google-apps.spreadsheet", trashed: false, capabilities: { canEdit: true } }))
+      .mockResolvedValueOnce(jsonResponse({ spreadsheetId, properties: { title: "Gradebook" }, sheets: ["คะแนน", "รายการงาน", "ข้อมูลระบบ"].map((title, index) => ({ properties: { sheetId: index, title, index } })) }))
+      .mockResolvedValueOnce(jsonResponse({ valueRanges: [
+        { values: [["StudentID", "Score"], ["student-1", 9]] },
+        { values: [["AssignmentID"]] },
+        { values: [["ClassroomID", "class-1"], ["SourceRevision", "old-revision"], ["JobKey", "old-job"]] },
+      ] }));
+    const { writeGoogleGradebookSnapshot } = await import("@/lib/google-workspace/google-workspace-client");
+    await expect(writeGoogleGradebookSnapshot("user-1", {
+      spreadsheetId,
+      sourceRevision: "new-revision",
+      jobKey: "new-job",
+      previousExport: {
+        sourceRevision: "old-revision",
+        jobKey: "old-job",
+        scores: [["StudentID", "Score"], ["student-1", 8]],
+        assignments: [["AssignmentID"]],
+      },
+      scores: [["StudentID", "Score"], ["student-1", 10]],
+      assignments: [["AssignmentID"]],
+      metadata: [["ClassroomID", "class-1"], ["SourceRevision", "new-revision"], ["JobKey", "new-job"]],
     }, fetcher)).rejects.toThrow("GRADEBOOK_SHEET_HAS_UNIMPORTED_CHANGES");
     expect(fetcher).toHaveBeenCalledTimes(3);
   });

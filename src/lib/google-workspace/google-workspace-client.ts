@@ -236,6 +236,12 @@ export async function writeGoogleGradebookSnapshot(
     spreadsheetId: string;
     sourceRevision: string;
     jobKey: string;
+    previousExport?: {
+      sourceRevision: string;
+      jobKey: string;
+      scores?: (string | number | null)[][];
+      assignments?: (string | number | null)[][];
+    };
     scores: (string | number | null)[][];
     assignments: (string | number | null)[][];
     metadata: (string | number | null)[][];
@@ -256,9 +262,20 @@ export async function writeGoogleGradebookSnapshot(
     if (currentMetadata.get("ClassroomID") && currentMetadata.get("ClassroomID") !== inputMetadata.get("ClassroomID")) {
       throw new Error("GRADEBOOK_SHEET_IDENTITY_MISMATCH");
     }
+    const matchesExport = (actual: (string | number | boolean | null)[][], expected: (string | number | null)[][]) => {
+      const normalize = (rows: (string | number | boolean | null)[][]) => rows.map((row) => {
+        const cells = row.map((value) => value == null ? "" : String(value));
+        while (cells.at(-1) === "") cells.pop();
+        return cells;
+      });
+      return JSON.stringify(normalize(actual)) === JSON.stringify(normalize(expected));
+    };
     const hasLocalEdits = currentSnapshot.scores.length > 0 && (
-      currentMetadata.get("SourceRevision") !== input.sourceRevision ||
-      currentMetadata.get("JobKey") !== input.jobKey
+      !input.previousExport ||
+      currentMetadata.get("SourceRevision") !== input.previousExport.sourceRevision ||
+      currentMetadata.get("JobKey") !== input.previousExport.jobKey ||
+      (input.previousExport.scores && !matchesExport(currentSnapshot.scores, input.previousExport.scores)) ||
+      (input.previousExport.assignments && !matchesExport(currentSnapshot.assignments, input.previousExport.assignments))
     );
     if (hasLocalEdits) throw new Error("GRADEBOOK_SHEET_HAS_UNIMPORTED_CHANGES");
   }
@@ -276,6 +293,25 @@ export async function writeGoogleGradebookSnapshot(
       fetcher
     );
   }
+
+  // Keep the stable matching key for imports, but remove it from the teacher's view.
+  const scoresSheet = missingTitles.includes(GRADEBOOK_SHEET_TABS.scores)
+    ? (await getGoogleSpreadsheetMetadata(userId, input.spreadsheetId, fetcher)).spreadsheet.sheets.find((sheet) => sheet.title === GRADEBOOK_SHEET_TABS.scores)
+    : current.spreadsheet.sheets.find((sheet) => sheet.title === GRADEBOOK_SHEET_TABS.scores);
+  if (!scoresSheet) throw new Error("GOOGLE_GRADEBOOK_TABS_MISSING");
+  await googleRequest(
+    userId,
+    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(input.spreadsheetId)}:batchUpdate`,
+    {
+      method: "POST",
+      body: JSON.stringify({ requests: [{ updateDimensionProperties: {
+        range: { sheetId: scoresSheet.id, dimension: "COLUMNS", startIndex: 0, endIndex: 1 },
+        properties: { hiddenByUser: true },
+        fields: "hiddenByUser",
+      } }] }),
+    },
+    fetcher
+  );
 
   // Replace standard tabs in one API request so a successful clear cannot be
   // followed by a failed write that leaves the gradebook empty.

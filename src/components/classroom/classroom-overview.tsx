@@ -68,6 +68,14 @@ export function ClassroomOverview({ classroom, googleSheetsEnabled = false }: Cl
         0
     );
     const missingSubmissions = Math.max(submissionSlots - submittedSlots, 0);
+    const missingByAssignment = visibleAssignments.map((assignment) => {
+        const submittedStudentIds = new Set(classroom.students.flatMap((student) =>
+            student.submissions.some((submission) => submission.assignmentId === assignment.id) ? [student.id] : []
+        ));
+        const missingStudents = classroom.students.filter((student) => !submittedStudentIds.has(student.id));
+        return { assignment, missingStudents };
+    }).filter((item) => item.missingStudents.length > 0)
+        .sort((left, right) => right.missingStudents.length - left.missingStudents.length || left.assignment.name.localeCompare(right.assignment.name, "th"));
     const pendingReview = classroom.students.reduce(
         (sum, student) => sum + student.submissions.filter((submission) => submission.submittedAt && submission.score === null).length,
         0
@@ -133,7 +141,7 @@ export function ClassroomOverview({ classroom, googleSheetsEnabled = false }: Cl
                         {upcomingAssignments.slice(0, 3).map((assignment) => (
                             <div key={`upcoming-${assignment.id}`} className="flex items-start gap-3 rounded-xl bg-indigo-50 p-3 text-indigo-900"><CalendarDays className="mt-0.5 h-5 w-5 shrink-0" /><span>{t("classroomOverviewUpcomingAssignment", { name: assignment.name, time: formatDate(assignment.deadline, language) || "–" })}</span></div>
                         ))}
-                        {missingSubmissions > 0 ? <div className="flex items-start gap-3 rounded-xl bg-amber-50 p-3 text-amber-900"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" /><span>{t("classroomOverviewMissingSubmissions", { count: missingSubmissions })}</span></div> : null}
+                        {missingSubmissions > 0 ? <div className="flex items-start gap-3 rounded-xl bg-amber-50 p-3 text-amber-900"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" /><div className="min-w-0 flex-1"><p>{t("classroomOverviewMissingSubmissions", { count: missingSubmissions })}</p><ol className="mt-2 space-y-2 text-sm">{missingByAssignment.map(({ assignment, missingStudents }) => <li key={`missing-${assignment.id}`} className="rounded-lg bg-white/70 p-2"><p className="font-bold">{assignment.name} · {missingStudents.length} คน</p><p className="mt-1 break-words">{missingStudents.map((student) => student.nickname || student.name).join(", ")}</p></li>)}</ol></div></div> : null}
                         {pendingReview > 0 ? <div className="flex items-start gap-3 rounded-xl bg-sky-50 p-3 text-sky-900"><Clock3 className="mt-0.5 h-5 w-5 shrink-0" /><span>{t("classroomOverviewPendingReviews", { count: pendingReview })}</span></div> : null}
                         {missingSubmissions === 0 && pendingReview === 0 && overdueAssignments.length === 0 && upcomingAssignments.length === 0 ? <div className="flex items-center gap-3 rounded-xl bg-emerald-50 p-3 text-emerald-900"><CheckCircle2 className="h-5 w-5" />{t("analyticsNoAttentionNeeded")}</div> : null}
                     </div>

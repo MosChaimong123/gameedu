@@ -179,7 +179,7 @@ describe("Google Workspace API client", () => {
       .mockResolvedValueOnce(jsonResponse({ id: spreadsheetId, mimeType: "application/vnd.google-apps.spreadsheet", trashed: false, capabilities: { canEdit: true } }))
       .mockResolvedValueOnce(jsonResponse({ spreadsheetId, properties: { title: "Gradebook" }, sheets: ["คะแนน", "รายการงาน", "ข้อมูลระบบ"].map((title, index) => ({ properties: { sheetId: index, title, index } })) }))
       .mockResolvedValueOnce(jsonResponse({ valueRanges: [
-        { values: [["StudentID", "Name"], ["student-1", "Alpha"]] },
+        { values: [["StudentID", "Name"], ["student-1", "Alpha"], ["student-2", "Beta"]] },
         { values: [["AssignmentID"]] },
         { values: [["ClassroomID", "class-1"], ["SourceRevision", "old-revision"], ["JobKey", "old-job"]] },
       ] }))
@@ -194,15 +194,21 @@ describe("Google Workspace API client", () => {
       previousExport: {
         sourceRevision: "old-revision",
         jobKey: "old-job",
-        scores: [["StudentID", "Name"], ["student-1", "Alpha"]],
+        scores: [["StudentID", "Name"], ["student-1", "Alpha"], ["student-2", "Beta"]],
         assignments: [["AssignmentID"]],
       },
-      scores: [["StudentID", "Name"], ["student-1", "Alpha"], ["student-2", "Beta"]],
+      scores: [["StudentID", "Name"], ["student-1", "Alpha"]],
       assignments: [["AssignmentID"]],
       metadata: [["ClassroomID", "class-1"], ["SourceRevision", "new-revision"], ["JobKey", "new-job"]],
     }, fetcher);
     expect(result.verifiedSourceRevision).toBe("new-revision");
     expect(fetcher).toHaveBeenCalledTimes(6);
+    const writeCall = fetcher.mock.calls.find((call) => String(call[0]).endsWith("/values:batchUpdate"));
+    expect(JSON.parse(String(writeCall?.[1]?.body)).data[0].values).toEqual([
+      ["StudentID", "Name"],
+      ["student-1", "Alpha"],
+      ["", ""],
+    ]);
   });
 
   it("blocks a new export when a teacher changed a score but the sheet metadata is unchanged", async () => {

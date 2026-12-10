@@ -253,9 +253,11 @@ export async function writeGoogleGradebookSnapshot(
   const inputMetadata = new Map(input.metadata.flatMap((row) =>
     typeof row[0] === "string" ? [[row[0], String(row[1] ?? "")]] : []
   ));
+  let existingSnapshot: Awaited<ReturnType<typeof readGoogleGradebookSnapshot>> | null = null;
   const hasStandardTabs = Object.values(GRADEBOOK_SHEET_TABS).every((title) => existingTitles.has(title));
   if (hasStandardTabs) {
     const currentSnapshot = await readGoogleGradebookSnapshot(userId, input.spreadsheetId, fetcher);
+    existingSnapshot = currentSnapshot;
     const currentMetadata = new Map(currentSnapshot.metadata.flatMap((row) =>
       typeof row[0] === "string" ? [[row[0], String(row[1] ?? "")]] : []
     ));
@@ -313,8 +315,21 @@ export async function writeGoogleGradebookSnapshot(
     fetcher
   );
 
-  // Replace standard tabs in one API request so a successful clear cannot be
-  // followed by a failed write that leaves the gradebook empty.
+  // Explicit empty strings clear cells left by students or assignments removed
+  // since the previous export, without a separate destructive clear request.
+  const replaceValues = (
+    next: (string | number | null)[][],
+    previous: (string | number | boolean | null)[][] = []
+  ) => {
+    const previousWidth = Math.max(0, ...previous.map((row) => row.length));
+    return Array.from({ length: Math.max(next.length, previous.length) }, (_, index) => {
+      const row = [...(next[index] ?? [])];
+      while (row.length < previousWidth) row.push("");
+      return row;
+    });
+  };
+
+  // Replace all three tabs in one API request, including cells that became stale.
   await googleRequest(
     userId,
     `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(input.spreadsheetId)}/values:batchUpdate`,
@@ -324,9 +339,9 @@ export async function writeGoogleGradebookSnapshot(
         valueInputOption: "RAW",
         includeValuesInResponse: false,
         data: [
-          { range: `'${GRADEBOOK_SHEET_TABS.scores}'!A:ZZ`, majorDimension: "ROWS", values: input.scores },
-          { range: `'${GRADEBOOK_SHEET_TABS.assignments}'!A:ZZ`, majorDimension: "ROWS", values: input.assignments },
-          { range: `'${GRADEBOOK_SHEET_TABS.metadata}'!A:ZZ`, majorDimension: "ROWS", values: input.metadata },
+          { range: `'${GRADEBOOK_SHEET_TABS.scores}'!A:ZZ`, majorDimension: "ROWS", values: replaceValues(input.scores, existingSnapshot?.scores) },
+          { range: `'${GRADEBOOK_SHEET_TABS.assignments}'!A:ZZ`, majorDimension: "ROWS", values: replaceValues(input.assignments, existingSnapshot?.assignments) },
+          { range: `'${GRADEBOOK_SHEET_TABS.metadata}'!A:ZZ`, majorDimension: "ROWS", values: replaceValues(input.metadata, existingSnapshot?.metadata) },
         ],
       }),
     },

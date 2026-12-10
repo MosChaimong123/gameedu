@@ -15,6 +15,7 @@ import { normalizeClassroomPageQuery } from "./classroom-page-query";
 import { isCoursesUiEnabled } from "@/lib/courses-ui-enabled";
 import { ClassroomPageTabs } from "./classroom-page-tabs";
 import { isGoogleSheetsGradebookEnabledForClass } from "@/lib/google-workspace/google-sheets-rollout";
+import { getLineGroupName } from "@/lib/line-bot/client";
 
 interface ClassroomPageProps {
     params: Promise<{
@@ -61,7 +62,13 @@ export default async function ClassroomPage(props: ClassroomPageProps) {
         return redirect("/dashboard/classrooms");
     }
 
-    const classroom = classroomResult.classroom;
+    const classroom = {
+        ...classroomResult.classroom,
+        lineBotGroups: await Promise.all(classroomResult.classroom.lineBotGroups.map(async (group) => ({
+            ...group,
+            name: await getLineGroupName(group.lineGroupId) ?? group.name,
+        }))),
+    };
 
     return (
         <div className="flex min-h-[calc(100dvh-6rem)] flex-col">

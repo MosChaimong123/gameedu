@@ -111,3 +111,13 @@ export async function getLineUserDisplayName(userId: string): Promise<string | n
         return null;
     }
 }
+
+/** Look up the current group name. LINE may deny access after the bot leaves. */
+export async function getLineGroupName(groupId: string): Promise<string | null> {
+    try {
+        const summary = await getLineMessagingClient().getGroupSummary(groupId);
+        return summary.groupName?.trim() || null;
+    } catch {
+        return null;
+    }
+}

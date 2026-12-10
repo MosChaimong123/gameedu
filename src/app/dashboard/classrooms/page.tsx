@@ -8,6 +8,7 @@ import { Users } from "lucide-react";
 import { formatTranslation } from "@/lib/format-translation";
 import { getRequestLanguage } from "@/lib/request-language";
 import { isTeacherOrAdmin } from "@/lib/role-guards";
+import { getLineGroupName } from "@/lib/line-bot/client";
 
 export default async function MyClassroomsPage() {
     const session = await auth();
@@ -35,6 +36,10 @@ export default async function MyClassroomsPage() {
             createdAt: 'desc'
         }
     });
+    const lineNames = new Map(await Promise.all(classrooms.flatMap((room) => room.lineBotGroups).map(async (group) => [
+        group.id,
+        await getLineGroupName(group.lineGroupId) ?? group.name,
+    ] as const)));
 
     return (
         <div className="mx-auto w-full max-w-[1600px] space-y-8">
@@ -58,7 +63,7 @@ export default async function MyClassroomsPage() {
                             key={c.id}
                             classroom={c}
                             studentCount={c._count.students}
-                            lineGroups={c.lineBotGroups}
+                            lineGroups={c.lineBotGroups.map((group) => ({ ...group, name: lineNames.get(group.id) ?? null }))}
                         />
                     ))}
                 </div>

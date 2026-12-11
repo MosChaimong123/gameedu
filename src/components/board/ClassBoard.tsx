@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { Plus, Layout, RefreshCw, MessageSquare } from "lucide-react";
-import { io, Socket } from "socket.io-client";
 
 import { useLanguage } from "@/components/providers/language-provider";
 import { Button } from "@/components/ui/button";
@@ -25,19 +24,12 @@ type CreatedPost = {
 
 type BoardPost = BoardPostCardData;
 
-type ClassroomSocketEvent = {
-    type: string;
-    data: unknown;
-};
-
 interface ClassBoardProps {
     classId: string;
     studentId?: string;
     userId?: string;
     isTeacher?: boolean;
 }
-
-let socket: Socket;
 
 export function ClassBoard({ classId, studentId, userId, isTeacher }: ClassBoardProps) {
     const { t } = useLanguage();
@@ -68,43 +60,15 @@ export function ClassBoard({ classId, studentId, userId, isTeacher }: ClassBoard
 
     useEffect(() => {
         fetchBoard();
-
-        socket = io(window.location.origin, {
-            path: "/socket.io",
-            addTrailingSlash: false,
-        });
-
-        socket.emit("join-classroom", classId);
-
-        socket.on("classroom-event", (event: ClassroomSocketEvent) => {
-            if (event.type === "BOARD_UPDATE") {
-                fetchBoard(true);
-            }
-        });
-
-        return () => {
-            socket.emit("leave-classroom", classId);
-            socket.disconnect();
-        };
     }, [classId, fetchBoard]);
 
     const handlePostCreated = (newPost: CreatedPost) => {
         setPosts((prev) => (prev.some((post) => post.id === newPost.id) ? prev : prev));
-        socket.emit("classroom-update", {
-            classId,
-            type: "BOARD_UPDATE",
-            data: { postId: newPost.id },
-        });
         fetchBoard(true);
     };
 
     const handleUpdate = () => {
         fetchBoard(true);
-        socket.emit("classroom-update", {
-            classId,
-            type: "BOARD_UPDATE",
-            data: { action: "interaction" },
-        });
     };
 
     if (loading) {

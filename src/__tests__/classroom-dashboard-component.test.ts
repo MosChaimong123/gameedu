@@ -5,7 +5,6 @@ import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashb
 
 const mockUseLanguage = vi.fn();
 const mockUseToast = vi.fn();
-const mockUseSocket = vi.fn();
 const mockUseSound = vi.fn();
 
 const mockUseDashboardState = vi.fn();
@@ -25,10 +24,6 @@ vi.mock("@/components/providers/language-provider", () => ({
 
 vi.mock("@/components/ui/use-toast", () => ({
   useToast: mockUseToast,
-}));
-
-vi.mock("@/components/providers/socket-provider", () => ({
-  useSocket: mockUseSocket,
 }));
 
 vi.mock("use-sound", () => ({
@@ -147,7 +142,6 @@ describe("classroom dashboard component", () => {
       },
     });
     mockUseToast.mockReturnValue({ toast: vi.fn() });
-    mockUseSocket.mockReturnValue({ socket: {}, isConnected: true });
     mockUseSound.mockReturnValue([vi.fn()]);
 
     mockUseDashboardState.mockReturnValue({
@@ -236,11 +230,11 @@ describe("classroom dashboard component", () => {
     );
 
     expect(toolbarPropsSpy).toHaveBeenCalledTimes(1);
-    const toolbarProps = toolbarPropsSpy.mock.calls[0][0] as { isConnected: boolean };
+    const toolbarProps = toolbarPropsSpy.mock.calls[0][0] as Record<string, unknown>;
 
     expect(toolbarProps).not.toHaveProperty("viewMode");
     expect(toolbarProps).not.toHaveProperty("onSelectViewMode");
-    expect(toolbarProps.isConnected).toBe(true);
+    expect(toolbarProps).not.toHaveProperty("isConnected");
     expect(toolbarProps).not.toHaveProperty("gamificationToolbarMode");
 
     expect(toolbarProps).not.toHaveProperty("onEnterAttendanceMode");

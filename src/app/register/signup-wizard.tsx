@@ -8,13 +8,15 @@ import { Button } from "@/components/ui/button"
 import { useLanguage } from "@/components/providers/language-provider"
 import { useAuthProvidersStatus } from "@/lib/auth/use-auth-providers-status"
 import { signInWithGoogleRole } from "@/lib/auth/google-sign-in-client"
+import { getLocalizedAuthErrorMessage } from "@/lib/ui-error-messages"
 
 type Role = "STUDENT" | "TEACHER"
 
 export default function SignupWizard({ presetRole = null }: { presetRole?: Role | null }) {
-    const { t } = useLanguage()
+    const { t, language } = useLanguage()
     const searchParams = useSearchParams()
     const callbackUrl = searchParams.get("callbackUrl")
+    const urlError = searchParams.get("error")
     const [role, setRole] = useState<Role | null>(presetRole)
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState("")
@@ -42,7 +44,7 @@ export default function SignupWizard({ presetRole = null }: { presetRole?: Role 
             </div>
             {role && googleEnabled && <Button type="button" disabled={busy || loading} onClick={startSignup} className="h-11 w-full rounded-xl bg-brand-pink font-bold text-white">{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{t("signupWithGoogle")}</Button>}
             {role && !loading && !googleEnabled && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-center text-sm text-amber-800">{t("signupGoogleOnlyUnavailable")}</p>}
-            {error && <p role="alert" aria-live="assertive" className="text-center text-sm text-red-600">{error}</p>}
+            {(error || urlError) && <p role="alert" aria-live="assertive" className="text-center text-sm text-red-600">{error || getLocalizedAuthErrorMessage(urlError, language, t)}</p>}
             <p className="text-center text-xs text-slate-500">{t("signupLegalPrefix")} <Link href="/terms" className="font-semibold underline">{t("signupLegalTerms")}</Link> {t("signupLegalAnd")} <Link href="/privacy" className="font-semibold underline">{t("signupLegalPrivacy")}</Link>{t("signupLegalSuffix")}</p>
         </div>
     )

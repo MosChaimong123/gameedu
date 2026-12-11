@@ -40,8 +40,6 @@ Fill these in Render before the first successful boot:
 | `NEXTAUTH_SECRET` | Recommended | Keep equal to `AUTH_SECRET` unless you intentionally separate them |
 | `NEXTAUTH_URL` | Yes | Public app URL, e.g. `https://gamedu-app.onrender.com` |
 | `NEXT_PUBLIC_APP_URL` | Yes | Same public URL as above |
-| `NEXT_PUBLIC_SOCKET_URL` | Yes | Same origin as the app on Render |
-| `SOCKET_IO_CORS_ORIGIN` | Recommended | Same public app URL(s), comma-separated if you truly have multiple front-end origins (see §9) |
 | `ADMIN_SECRET` | Yes | Required for admin account bootstrap/protected admin flows |
 | `AUTH_TRUST_HOST` | Yes | Set to `true` behind Render proxy |
 
@@ -136,20 +134,6 @@ Check:
 2. **Class code only:** `https://<your-domain>/student` → enter a valid code → `/student/{CODE}` dashboard loads (no Google)
 3. **Invalid code:** wrong code → redirect to `/student?error=invalid_code` (not Configuration)
 4. **Google (optional):** `https://<your-domain>/login?audience=student` → Continue with Google only if `providers-status` reports `google: true`
-
-### Socket connection issues
-
-Check:
-- `NEXT_PUBLIC_SOCKET_URL` equals the public app URL
-- `SOCKET_IO_CORS_ORIGIN` (or `NEXTAUTH_URL` / `NEXT_PUBLIC_APP_URL` fallback) lists every origin users actually open in the browser. You can set a single canonical URL such as `https://www.example.com`: the server expands an automatic **www ↔ apex** pair for standard apex domains (e.g. also allows `https://example.com`). For two unrelated domains, use a comma-separated list.
-- On boot, confirm the log line `[startup] socketIoCors=...` lists the origins you expect.
-- the app is deployed as a `Web Service`, not a static site
-
-**Behind Cloudflare (or another reverse proxy):**
-
-- WebSockets must be allowed on the route to Render (Cloudflare proxy normally supports this).
-- Use SSL/TLS mode compatible with your Render setup (often **Full** or **Full (strict)**).
-- Ensure no Page Rule, WAF rule, or Transform blocks or strips requests to `/socket.io` or the WebSocket upgrade.
 
 ### Prisma errors after first deploy
 

@@ -14,8 +14,6 @@ import { StudentDashboardSidebar } from "./student-dashboard-sidebar";
 import { StudentDashboardMainTabs } from "./student-dashboard-main-tabs";
 import { StudentDashboardUrlParamsHandler } from "./student-dashboard-url-params-handler";
 import { saveStudentIdentity } from "@/lib/player-session";
-import { useSocket } from "@/components/providers/socket-provider";
-import { useClassroomPresence } from "@/components/classroom/use-classroom-presence";
 
 const NotificationTray = dynamic(
   () => import("@/components/dashboard/notification-tray").then((m) => m.NotificationTray),
@@ -39,7 +37,6 @@ export function StudentDashboardClient({
   civilizationIdleEnabled,
 }: StudentDashboardClientProps) {
   const { t, language } = useLanguage();
-  const { socket, isConnected } = useSocket();
   const dateLocale = language === "th" ? th : enUS;
   const [activeTab, setActiveTab] = useState("assignments");
   const [assignmentFilter, setAssignmentFilter] = useState<"all" | "pending" | "completed">("all");
@@ -53,14 +50,6 @@ export function StudentDashboardClient({
     currentUserId && student.userId && currentUserId === student.userId
   );
 
-  useClassroomPresence({
-    classroomId: classroom.id,
-    socket,
-    isConnected,
-    studentId: student.id,
-    studentCode: student.loginCode,
-    leaveOnUnmount: true,
-  });
 
   const groupedHistory = useMemo(() => {
     const groups: Record<string, HistoryRecord[]> = {};

@@ -56,8 +56,6 @@ describe("classroom dashboard toolbar", () => {
       React.createElement(ClassroomDashboardToolbar, {
         t: (key: string) => key,
         classroom: baseClassroom,
-        onlineStudentIds: new Set<string>(),
-        isConnected: true,
         mobileToolbarOpen: true,
         onToggleMobileToolbar: vi.fn(),
         onOpenTimer: vi.fn(),

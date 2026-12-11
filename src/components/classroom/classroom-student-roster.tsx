@@ -16,7 +16,6 @@ type StatusFilter = "all" | "linked" | "unlinked" | "line-linked" | "line-unlink
 
 interface ClassroomStudentRosterProps {
     students: Student[];
-    onlineStudentIds: Set<string>;
     isSelectMultiple: boolean;
     selectedStudentIds: string[];
     onManageRoster?: () => void;
@@ -26,7 +25,6 @@ interface ClassroomStudentRosterProps {
 
 export function ClassroomStudentRoster({
     students,
-    onlineStudentIds,
     isSelectMultiple,
     selectedStudentIds,
     onManageRoster,
@@ -119,7 +117,6 @@ export function ClassroomStudentRoster({
                 <>
                     <div className="space-y-3 p-3 md:hidden">
                         {visibleStudents.map((student, index) => {
-                            const isOnline = onlineStudentIds.has(student.id);
                             const isSelected = selectedStudentIds.includes(student.id);
                             return (
                                 <article
@@ -141,7 +138,6 @@ export function ClassroomStudentRoster({
                                                 <span className="block truncate text-xs text-slate-500">{student.nickname}</span>
                                             ) : null}
                                         </span>
-                                        <span aria-hidden="true" className={cn("h-2.5 w-2.5 rounded-full", isOnline ? "bg-emerald-500" : "bg-slate-300")} />
                                     </div>
                                     {googleIdentity(student) || lineIdentity(student) ? <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
                                         {googleIdentity(student) ? <div className="rounded-xl bg-slate-50 px-3 py-2"><span className="block text-slate-400">Google</span><span className="block break-all font-bold text-slate-700">{googleIdentity(student)}</span></div> : null}

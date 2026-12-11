@@ -8,9 +8,7 @@ normalizePublicUrlEnvsInProcess();
 import * as Sentry from "@sentry/nextjs";
 import { scrubSentryEvent } from "./src/lib/observability/sentry-pii";
 
-// Custom-server boot path: instrumentation.ts is also called by Next, but
-// Socket.IO handlers run before the Next request pipeline takes over, so we
-// initialize Sentry here too. Sentry's SDK is a no-op without DSN.
+// Initialize Sentry on the custom-server boot path. The SDK is a no-op without DSN.
 if (process.env.SENTRY_DSN && !Sentry.getClient()) {
     const tracesSampleRate = (() => {
         const raw = process.env.SENTRY_TRACES_SAMPLE_RATE?.trim();
@@ -32,12 +30,10 @@ if (process.env.SENTRY_DSN && !Sentry.getClient()) {
     });
 }
 
-import { createServer, type IncomingHttpHeaders } from "node:http";
+import { createServer } from "node:http";
 import next from "next";
-import { Server } from "socket.io";
-import { resolveSocketIoCorsOrigin } from "./src/lib/socket-io-cors";
 import { ensureOperationalIndexes } from "./src/lib/ops/mongo-admin";
-import { resolveAuditLogSink, resolveAuthSecret, resolveRateLimitStore, validateServerEnv } from "./src/lib/env";
+import { resolveAuditLogSink, resolveRateLimitStore, validateServerEnv } from "./src/lib/env";
 import { startLineReminderScheduler } from "./src/lib/line-bot/reminder-scheduler";
 import { startLineWebhookScheduler } from "./src/lib/line-bot/webhook-scheduler";
 import { getLineConfigurationReadiness, isLineBotEnabled } from "./src/lib/line-bot/config";
@@ -62,59 +58,7 @@ app.prepare().then(async () => {
     }
     await ensureOperationalIndexes();
 
-    const httpServer = createServer((req, res) => {
-        if (req.url?.startsWith("/socket.io")) {
-            return;
-        }
-        handler(req, res);
-    });
-    const io = new Server(httpServer, {
-        path: "/socket.io",
-        addTrailingSlash: false,
-        cors: { origin: resolveSocketIoCorsOrigin() },
-        // Single-CPU tuning: per-message compression burns CPU on every emit —
-        // with a full classroom broadcasting rosters/scores that dominates the
-        // event loop. Disable it (Render already gzips at its proxy for polling).
-        perMessageDeflate: false,
-        httpCompression: false,
-        // Fewer heartbeats across many sockets = less periodic event-loop work.
-        pingInterval: 25000,
-        pingTimeout: 60000,
-    });
-
-    io.on("connection", (socket) => {
-        socket.on("error", (err) => {
-            console.error("[socket.io] connection error", err);
-            Sentry.captureException(err, {
-                tags: { component: "socket.io", scope: "connection" },
-            });
-        });
-    });
-    io.engine.on("connection_error", (err: unknown) => {
-        // Engine.IO attaches `req` to the error; logging the raw object spams logs / Sentry.
-        const e = err as {
-            message?: string;
-            code?: string | number;
-            context?: unknown;
-            req?: { url?: string; method?: string; headers?: IncomingHttpHeaders };
-        };
-        const originHeader = e.req?.headers?.origin;
-        const origin = Array.isArray(originHeader) ? originHeader[0] : originHeader;
-        const summary = {
-            message: e.message ?? (err instanceof Error ? err.message : String(err)),
-            code: e.code,
-            context: e.context,
-            method: e.req?.method,
-            url: e.req?.url,
-            origin: typeof origin === "string" ? origin : undefined,
-        };
-        console.error("[socket.io] engine connection_error", summary);
-        Sentry.captureMessage(`socket.io engine: ${summary.message}`, {
-            level: "warning",
-            tags: { component: "socket.io", scope: "engine", code: String(summary.code ?? "") },
-            extra: summary,
-        });
-    });
+    const httpServer = createServer(handler);
 
     httpServer
         .once("error", (err) => {
@@ -127,13 +71,9 @@ app.prepare().then(async () => {
         })
         .listen(port, () => {
             const appUrl = env.NEXT_PUBLIC_APP_URL ?? env.NEXTAUTH_URL ?? `http://${hostname}:${port}`;
-            const socketCorsOrigin = resolveSocketIoCorsOrigin();
             console.log(`> Ready on http://${hostname}:${port}`);
             console.log(
                 `[startup] appUrl=${appUrl} rateLimitStore=${resolveRateLimitStore()} auditLogSink=${resolveAuditLogSink()}`
-            );
-            console.log(
-                `[startup] socketIoCors=${Array.isArray(socketCorsOrigin) ? socketCorsOrigin.join(",") : String(socketCorsOrigin)} readyPath=/api/ready healthPath=/api/health`
             );
             // Start the in-app LINE auto-reminder scheduler. No-op when the LINE
             // bot is disabled or when relying on an external cron (see

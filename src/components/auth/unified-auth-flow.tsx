@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import LoginForm from "@/app/login/login-form";
 import SignupWizard from "@/app/register/signup-wizard";
 import { isPublicSignupEnabledClient } from "@/lib/auth/signup-policy-client";
+import { getLocalizedAuthErrorMessage } from "@/lib/ui-error-messages";
 
 function RolePickCard({
     icon,
@@ -42,10 +43,11 @@ function RolePickCard({
 export function UnifiedAuthFlow() {
     const router = useRouter();
     const searchParams = useSearchParams();
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
 
     const mode = searchParams.get("mode");
     const callbackUrl = searchParams.get("callbackUrl");
+    const authError = searchParams.get("error");
     const audienceRaw = searchParams.get("audience");
     const audience =
         audienceRaw === "teacher" ? "teacher" : audienceRaw === "student" ? "student" : null;
@@ -76,6 +78,7 @@ export function UnifiedAuthFlow() {
         return (
             <AuthSplitLayout mode="login">
                 <div className="space-y-6">
+                    {authError ? <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{getLocalizedAuthErrorMessage(authError, language, t)}</p> : null}
                     <div className="space-y-1 text-center">
                         <h3 className="text-lg font-bold text-slate-800">{t("authEntryTitle")}</h3>
                         <p className="text-sm text-slate-500">{t("authEntrySubtitle")}</p>

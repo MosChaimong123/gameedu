@@ -24,7 +24,6 @@ import {
 } from "@/components/ui/dialog";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useToast } from "@/components/ui/use-toast";
-import { useSocket } from "@/components/providers/socket-provider";
 import useSound from "use-sound";
 import { fetchClassroomDashboard } from "@/lib/classroom-dashboard-actions";
 import {
@@ -35,7 +34,6 @@ import { useClassroomDashboardState } from "./use-classroom-dashboard-state";
 import { useClassroomAttendanceFlow } from "./use-classroom-attendance-flow";
 import { useClassroomDashboardUiState } from "./use-classroom-dashboard-ui-state";
 import { useClassroomPointsFlow } from "./use-classroom-points-flow";
-import { useClassroomPresence } from "./use-classroom-presence";
 import { useClassroomSelectionFlow } from "./use-classroom-selection-flow";
 import type { AssignmentWithChecklist } from "./classroom-table";
 import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashboard/classroom-dashboard.types";
@@ -84,7 +82,6 @@ export function ClassroomDashboard({
         highlightAssignmentId
     );
     const { toast } = useToast();
-    const { socket, isConnected } = useSocket();
     const {
         classroom,
         setClassroom,
@@ -158,18 +155,11 @@ export function ClassroomDashboard({
     // Sound Effects
     const [playDing] = useSound("/sounds/ding.mp3");
     const [playThud] = useSound("/sounds/thud.mp3");
-    const onlineStudentIds = useClassroomPresence({
-        classroomId: classroom.id,
-        socket,
-        isConnected,
-    });
     const { awardPoints, resetPoints } = useClassroomPointsFlow({
         classroomId: classroom.id,
         selectedStudent: selectedStudent as never,
         selectedStudentIds,
         isSelectMultiple,
-        socket,
-        isConnected,
         playDing,
         playThud,
         setClassroom,
@@ -294,8 +284,6 @@ export function ClassroomDashboard({
                 <ClassroomDashboardToolbar
                     t={t}
                     classroom={classroom}
-                    onlineStudentIds={onlineStudentIds}
-                    isConnected={isConnected}
                     mobileToolbarOpen={mobileToolbarOpen}
                     onToggleMobileToolbar={() => setMobileToolbarOpen((open) => !open)}
                     onOpenTimer={() => setShowTimer(true)}
@@ -444,7 +432,6 @@ export function ClassroomDashboard({
                             (!isSelectMultiple || groupFilter === "all" || visibleStudentIds.includes(student.id)) &&
                             (!normalizedStudentLookup || studentLookupMatchedIds.has(student.id))
                     )}
-                    onlineStudentIds={onlineStudentIds}
                     isSelectMultiple={isSelectMultiple}
                     selectedStudentIds={selectedStudentIds}
                     onManageRoster={() => { setManageStudentId(null); setShowStudentManager(true); }}

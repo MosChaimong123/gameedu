@@ -1133,6 +1133,8 @@
   "authStudentCodePrimaryTitle": "มีรหัสห้องอยู่แล้ว? ไปหน้านักเรียนก่อน",
   "authStudentLoginHint": "ใส่รหัสจากครูที่หน้านักเรียน ไม่จำเป็นต้องใช้ Google เว้นแต่โรงเรียนขอให้สมัครบัญชีนักเรียน",
   "loginAuthErrorOAuthNotConfigured": "ล็อกอิน Google ยังไม่เปิดบนเซิร์ฟเวอร์นี้ ใช้รหัสห้องที่หน้านักเรียน หรือล็อกอินด้วยอีเมลและรหัสผ่าน",
+  "loginAuthErrorOAuthDenied": "เข้าสู่ระบบด้วย Google ไม่สำเร็จ บัญชีใหม่ต้องใช้อีเมล @gmail.com ที่ยืนยันแล้ว กรุณาเริ่มใหม่จากหน้าสมัครสมาชิก",
+  "loginAuthErrorOAuthCallback": "การเข้าสู่ระบบด้วย Google หมดเวลาหรือไม่สำเร็จ กรุณาเริ่มใหม่",
   "loginGoogleUnavailable": "ล็อกอิน Google ไม่พร้อมชั่วคราว ใช้อีเมลและรหัสผ่านแทน",
   "loginGoogleUnavailableStudent": "ล็อกอิน Google ไม่พร้อม ใส่รหัสห้องที่หน้านักเรียนแทน:",
   "authStudentCodeCta": "เปิดหน้านักเรียน (ใส่รหัสห้อง)",

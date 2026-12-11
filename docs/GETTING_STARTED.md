@@ -68,9 +68,8 @@ npm run dev
 
 The app runs at **http://localhost:3000**.
 
-> **Why not `next dev`?** GameEdu uses a custom server (`run-server.cjs`) that attaches
-> Socket.io to the same HTTP server for real-time games. `npm run dev` compiles
-> `server.ts` first (`predev` hook) then starts this custom server.
+> **Why not `next dev`?** GameEdu uses a custom server (`run-server.cjs`) for HTTP
+> startup tasks. `npm run dev` compiles `server.ts` first (`predev` hook), then starts it.
 
 ---
 
@@ -203,7 +202,6 @@ For deploy configuration see [../RENDER_DEPLOYMENT.md](../RENDER_DEPLOYMENT.md) 
 | `prisma generate` error on install | Check `DATABASE_URL` is set; run `npx prisma generate` manually |
 | `NEXTAUTH_URL` mismatch | Must match the **exact** public origin — no trailing slash |
 | Google OAuth redirect fails | Set `NEXT_PUBLIC_APP_URL` to the **HTTPS** origin, not localhost |
-| Socket.io not connecting | `NEXT_PUBLIC_SOCKET_URL` must match the app origin |
 | Can't create ADMIN account | Check `ADMIN_SECRET` matches `.env.local` |
 | Type errors on `npm run dev` | Run `npx tsc --noEmit` to see exact errors before starting |
 

@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import "./globals.css";
-import { SocketProvider } from "@/components/providers/socket-provider";
 import { LanguageProvider } from "@/components/providers/language-provider";
 import { AccessibilityProvider } from "@/components/providers/accessibility-provider";
 import { AuthProvider } from "@/components/providers/auth-provider";
@@ -36,12 +35,10 @@ export default async function RootLayout({
         <AuthProvider>
             <AccessibilityProvider>
               <LanguageProvider initialLanguage={initialLanguage}>
-                <SocketProvider>
-                  <SoundProvider>
-                    {children}
-                    <Toaster />
-                  </SoundProvider>
-                </SocketProvider>
+                <SoundProvider>
+                  {children}
+                  <Toaster />
+                </SoundProvider>
               </LanguageProvider>
             </AccessibilityProvider>
         </AuthProvider>

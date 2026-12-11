@@ -32,7 +32,6 @@ const requiredFiles = [
   "src/app/api/health/route.ts",
   "src/app/api/ready/route.ts",
   "src/lib/env.ts",
-  "src/lib/socket-io-cors.ts",
   "src/constants/plan-limits.ts",
   "src/lib/plan/plan-access.ts",
   "src/app/api/webhooks/stripe/route.ts",
@@ -73,8 +72,6 @@ if (exists(".env.example")) {
     "NEXTAUTH_SECRET",
     "AUTH_SECRET",
     "AUTH_TRUST_HOST",
-    "NEXT_PUBLIC_SOCKET_URL",
-    "SOCKET_IO_CORS_ORIGIN",
     "RATE_LIMIT_STORE",
     "AUDIT_LOG_SINK",
     "ADMIN_SECRET",
@@ -114,11 +111,6 @@ if (exists("src/app/api/ready/route.ts")) {
   check("ready route pings operational DB", includes("src/app/api/ready/route.ts", "pingOperationalDb"));
 }
 
-if (exists("src/lib/socket-io-cors.ts")) {
-  check("socket CORS warns on wildcard in production", includes("src/lib/socket-io-cors.ts", "SOCKET_IO_CORS_ORIGIN=* in production is insecure"));
-  check("socket CORS falls back to production app URL", includes("src/lib/socket-io-cors.ts", "NEXT_PUBLIC_APP_URL"));
-}
-
 if (exists("src/app/api/webhooks/stripe/route.ts")) {
   check("stripe webhook verifies signature", includes("src/app/api/webhooks/stripe/route.ts", "constructEvent"));
   check("stripe webhook claims event idempotency", includes("src/app/api/webhooks/stripe/route.ts", "claimStripeWebhookEvent"));
@@ -136,14 +128,11 @@ if (validateEnv) {
     "AUTH_SECRET",
     "NEXTAUTH_URL",
     "NEXT_PUBLIC_APP_URL",
-    "NEXT_PUBLIC_SOCKET_URL",
-    "SOCKET_IO_CORS_ORIGIN",
     "ADMIN_SECRET",
   ]) {
     check(`runtime env set: ${key}`, Boolean(process.env[key]));
   }
   check("mock Thai billing not enabled", process.env.BILLING_THAI_PROVIDER !== "mock");
-  check("Socket CORS is not wildcard", process.env.SOCKET_IO_CORS_ORIGIN !== "*");
 } else {
   check("runtime env validation skipped", true, "Set CHECK_PHASE1_ENV=1 to validate local/prod-like env variables.");
 }

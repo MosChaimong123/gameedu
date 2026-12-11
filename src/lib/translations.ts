@@ -4013,6 +4013,8 @@ const englishPack = {
             "Enter your teacher’s code on the student portal. You do not need Google unless your school asked you to create a student account.",
         loginAuthErrorOAuthNotConfigured:
             "Google sign-in is not available on this server. Use your class code at the student portal, or sign in with email and password.",
+        loginAuthErrorOAuthDenied: "Google sign-in could not be completed. New accounts need a verified @gmail.com address. Start again from the sign-up page.",
+        loginAuthErrorOAuthCallback: "Google sign-in expired or could not be completed. Please start again.",
         loginGoogleUnavailable: "Google sign-in is temporarily unavailable. Use email and password.",
         loginGoogleUnavailableStudent:
             "Google sign-in is not available. Enter your class code on the student portal instead:",

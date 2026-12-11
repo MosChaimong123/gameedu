@@ -65,8 +65,8 @@ export default function LoginForm({ audience }: LoginFormProps) {
     }, [pendingVerify]);
 
     React.useEffect(() => {
-        if (urlAuthError === "oauth_not_configured") {
-            setErrorMsg(getLocalizedAuthErrorMessage("oauth_not_configured", language, t));
+        if (urlAuthError === "oauth_not_configured" || urlAuthError === "oauth_access_denied" || urlAuthError === "oauth_callback_failed" || urlAuthError === "AccessDenied" || urlAuthError === "CallbackRouteError") {
+            setErrorMsg(getLocalizedAuthErrorMessage(urlAuthError, language, t));
             return;
         }
         if (urlAuthError === "role_required") {

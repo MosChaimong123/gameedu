@@ -278,6 +278,12 @@ export function getLocalizedAuthErrorMessage(
     if (error === "oauth_not_configured" || error.includes("oauth_not_configured")) {
         return t("loginAuthErrorOAuthNotConfigured");
     }
+    if (error === "oauth_access_denied" || error === "AccessDenied") {
+        return t("loginAuthErrorOAuthDenied");
+    }
+    if (error === "oauth_callback_failed" || error === "CallbackRouteError") {
+        return t("loginAuthErrorOAuthCallback");
+    }
     if (language === "th") {
         return getThaiErrorMessageFromAuthResult(error);
     }

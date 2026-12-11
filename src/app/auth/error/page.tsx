@@ -12,6 +12,14 @@ export default async function AuthErrorPage({ searchParams }: AuthErrorPageProps
         redirect("/login?error=oauth_not_configured");
     }
 
+    if (error === "AccessDenied") {
+        redirect("/login?error=oauth_access_denied");
+    }
+
+    if (error === "CallbackRouteError") {
+        redirect("/login?error=oauth_callback_failed");
+    }
+
     if (error) {
         redirect(`/login?error=${encodeURIComponent(error)}`);
     }

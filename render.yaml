@@ -1,7 +1,7 @@
 # GameEdu Render Blueprint
 # https://dashboard.render.com/blueprint/new — เลือก repo นี้
 #
-# Stack: Next.js 16 + custom server (dist/server.js) + Socket.IO + Prisma (MongoDB)
+# Stack: Next.js 16 + custom HTTP server (dist/server.js) + Prisma (MongoDB)
 #
 # Deploy สำเร็จได้จริง:
 # - build บังคับลง devDependencies (มี prisma CLI สำหรับ postinstall / build)
@@ -46,10 +46,6 @@ services:
       - key: NEXTAUTH_URL
         sync: false
       - key: NEXT_PUBLIC_APP_URL
-        sync: false
-      - key: NEXT_PUBLIC_SOCKET_URL
-        sync: false
-      - key: SOCKET_IO_CORS_ORIGIN
         sync: false
       - key: ADMIN_SECRET
         sync: false

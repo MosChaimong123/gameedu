@@ -26,8 +26,6 @@ Open: [New Blueprint (this repo)](https://dashboard.render.com/blueprint/new?rep
 | `NEXTAUTH_SECRET` | Yes | Can match `AUTH_SECRET` |
 | `NEXTAUTH_URL` | Yes | `https://<your-service>.onrender.com` (no trailing slash) |
 | `NEXT_PUBLIC_APP_URL` | Yes | Same public HTTPS URL as above |
-| `NEXT_PUBLIC_SOCKET_URL` | Yes | Same origin as the app (Socket.io on same host) |
-| `SOCKET_IO_CORS_ORIGIN` | Recommended | Same URL, or comma-separated origins if you add more frontends |
 | `ADMIN_SECRET` | Yes | Required to register the first admin user |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional | Google sign-in credentials |
 | `GOOGLE_SHEETS_CLIENT_ID` / `GOOGLE_SHEETS_CLIENT_SECRET` | Required for Sheets OAuth | Dedicated Google OAuth client for Sheets; keep separate from Google sign-in. Legacy shared credentials remain fallback during migration. |

@@ -28,8 +28,6 @@ interface ClassroomDashboardToolbarProps {
     showStudentActions?: boolean;
     t: (key: string, params?: Record<string, string | number>) => string;
     classroom: ClassroomDashboardViewModel;
-    onlineStudentIds: Set<string>;
-    isConnected: boolean;
     mobileToolbarOpen: boolean;
     onToggleMobileToolbar: () => void;
     onOpenTimer: () => void;
@@ -42,8 +40,6 @@ export function ClassroomDashboardToolbar({
     showStudentActions = true,
     t,
     classroom,
-    onlineStudentIds,
-    isConnected,
     mobileToolbarOpen,
     onToggleMobileToolbar,
     onOpenTimer,
@@ -52,7 +48,6 @@ export function ClassroomDashboardToolbar({
     onOpenStudentManager,
 }: ClassroomDashboardToolbarProps) {
     const totalStudents = classroom.students.length;
-    const onlineCount = classroom.students.filter((student) => onlineStudentIds.has(student.id)).length;
     const googleLinkedCount = classroom.students.filter((student) => Boolean(student.userId)).length;
     const lineLinkedCount = classroom.students.filter((student) => student.lineLink?.linked).length;
     const roomIdentity = buildClassroomRoomIdentity(classroom);
@@ -81,10 +76,6 @@ export function ClassroomDashboardToolbar({
                                 {t("studentsCount", { count: totalStudents })}
                             </span>
                             <span className="inline-flex items-center gap-1.5">
-                                <span className="h-2 w-2 rounded-full bg-emerald-500" title={t("classroomStudentsOnlineLabel")} />
-                                {t("classroomStudentsOnlineCount", { count: onlineCount })}
-                            </span>
-                            <span className="inline-flex items-center gap-1.5">
                                 <Mail className="h-3.5 w-3.5" />
                                 {t("classroomGoogleLinkedCount", { count: googleLinkedCount, total: totalStudents })}
                             </span>
@@ -92,12 +83,6 @@ export function ClassroomDashboardToolbar({
                                 <MessageCircle className="h-3.5 w-3.5" />
                                 {t("classroomLineLinkedCount", { count: lineLinkedCount, total: totalStudents })}
                             </span>
-                            <span
-                                className={`h-2 w-2 rounded-full ${
-                                    isConnected ? "bg-green-400" : "bg-red-400"
-                                }`}
-                                title={isConnected ? t("connected") : t("disconnected")}
-                            />
                         </div>
                     </div>
                 </div>

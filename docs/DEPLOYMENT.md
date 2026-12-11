@@ -1,8 +1,7 @@
 # Deployment Guide
 
-GameEdu deploys as a single **Render Web Service** (Node.js) — Next.js 16 + a custom
-server (`run-server.cjs`) that attaches Socket.io on the same HTTP port. Everything
-ships as one process on one origin.
+GameEdu deploys as a single **Render Web Service** (Node.js) — Next.js 16 served by a
+custom HTTP server (`run-server.cjs`). The app and API ship as one process on one origin.
 
 > **Quick start:** if you just want to deploy from the Blueprint, jump to
 > [§2 Deploy via Blueprint](#2-deploy-via-blueprint).
@@ -15,8 +14,6 @@ ships as one process on one origin.
 Browser
   ├── HTTP(S) ──► Render Web Service (run-server.cjs)
   │                   ├── Next.js App Router (pages + API routes)
-  │                   └── Socket.io (real-time games, same port)
-  └── WebSocket ──► same Render Web Service
                          │
                          ▼
                   MongoDB Atlas (external)
@@ -24,7 +21,7 @@ Browser
 
 | Component | Where it runs |
 |-----------|--------------|
-| App + API + Socket.io | Render Web Service (Node) |
+| App + API | Render Web Service (Node) |
 | Database | MongoDB Atlas (external, you provision) |
 | File uploads | Cloudflare R2 (optional, falls back to local disk) |
 | Payments | Stripe (external) |
@@ -69,7 +66,6 @@ Pre-deploy: npx prisma db push
 | `NEXTAUTH_SECRET` | same as `AUTH_SECRET` | Keep equal to `AUTH_SECRET` |
 | `NEXTAUTH_URL` | `https://your-app.onrender.com` | Exact public HTTPS URL — no trailing slash |
 | `NEXT_PUBLIC_APP_URL` | `https://your-app.onrender.com` | Same as `NEXTAUTH_URL` |
-| `NEXT_PUBLIC_SOCKET_URL` | `https://your-app.onrender.com` | Same origin (Socket.io same-host) |
 | `ADMIN_SECRET` | any secret string | Required to create the first ADMIN account |
 | `AUTH_TRUST_HOST` | `true` | Required behind Render's reverse proxy |
 
@@ -77,7 +73,6 @@ Pre-deploy: npx prisma db push
 
 | Variable | Notes |
 |----------|-------|
-| `SOCKET_IO_CORS_ORIGIN` | Public app URL(s) — defaults to `NEXTAUTH_URL` if unset |
 | `RATE_LIMIT_STORE` | `auto` → uses MongoDB in production, memory in dev |
 | `TRUSTED_PROXY_HOPS` | `1` on Render; selects the rightmost untrusted `X-Forwarded-For` address |
 | `AUDIT_LOG_SINK` | `auto` → `both` (DB + console) in production |
@@ -215,7 +210,6 @@ npm run build         # smoke-check the build
 | App boots locally, fails on Render | Missing `DATABASE_URL` / `AUTH_SECRET` / `NEXTAUTH_URL` | Check Render env vars |
 | Login callback error | `NEXTAUTH_URL` has trailing slash or wrong origin | Remove trailing slash; match exact public URL |
 | Google sign-in shows `error=Configuration` | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` missing or wrong redirect URI | Check Google Console + env vars |
-| Socket.io not connecting | `NEXT_PUBLIC_SOCKET_URL` wrong or CORS origin mismatch | Set `SOCKET_IO_CORS_ORIGIN` to exact public URL |
 | Prisma errors after deploy | Schema not pushed | Run `npx prisma db push` manually |
 | `[auth] Google OAuth disabled` in logs | OAuth env vars missing | Set both `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` |
 | Student login code not working | `NEXT_PUBLIC_APP_URL` uses `0.0.0.0` or internal port | Must be the public HTTPS URL |

@@ -20,14 +20,13 @@ type JoinRequest = {
 type Props = {
     classroom: ClassroomDashboardViewModel;
     students: ClassroomDashboardViewModel["students"];
-    onlineStudentIds: Set<string>;
     isSelectMultiple: boolean;
     selectedStudentIds: string[];
     onManageRoster: () => void;
     onReviewed: () => Promise<void>;
 };
 
-export function ClassroomStudentsWorkspace({ classroom, students, onlineStudentIds, isSelectMultiple, selectedStudentIds, onManageRoster, onReviewed }: Props) {
+export function ClassroomStudentsWorkspace({ classroom, students, isSelectMultiple, selectedStudentIds, onManageRoster, onReviewed }: Props) {
     const { language } = useLanguage();
     const th = language === "th";
     const { toast } = useToast();
@@ -81,7 +80,7 @@ export function ClassroomStudentsWorkspace({ classroom, students, onlineStudentI
             <button type="button" aria-pressed={section === "roster"} onClick={() => setSection("roster")} className={`min-h-10 flex-1 rounded-xl px-3 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${section === "roster" ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm" : "text-slate-600 hover:bg-indigo-50 hover:text-indigo-800"}`}>{th ? "รายชื่อ" : "Roster"}</button>
             <button type="button" aria-pressed={section === "requests"} onClick={() => { setSection("requests"); void loadRequests(); }} className={`min-h-10 flex-1 rounded-xl px-3 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${section === "requests" ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm" : "text-slate-600 hover:bg-indigo-50 hover:text-indigo-800"}`}>{th ? "คำขอเข้าห้อง" : "Join requests"} {requests.length > 0 ? `(${requests.length})` : ""}</button>
         </div>
-        {section === "roster" ? <ClassroomStudentRoster students={students} onlineStudentIds={onlineStudentIds} isSelectMultiple={isSelectMultiple} selectedStudentIds={selectedStudentIds} onManageRoster={onManageRoster} onUnlinkStudent={setUnlinkId} toolbarActions={<ClassroomJoinCodeDialog classId={classroom.id} />} /> : (
+        {section === "roster" ? <ClassroomStudentRoster students={students} isSelectMultiple={isSelectMultiple} selectedStudentIds={selectedStudentIds} onManageRoster={onManageRoster} onUnlinkStudent={setUnlinkId} toolbarActions={<ClassroomJoinCodeDialog classId={classroom.id} />} /> : (
             <section className={`${CLASSROOM_PANEL_CLASS} space-y-2 p-4`}>
                 {requests.length === 0 ? <p className="py-10 text-center text-sm text-slate-500">{th ? "ไม่มีคำขอที่รอยืนยัน" : "No pending requests"}</p> : requests.map((entry) => <div key={entry.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3">
                     <div className="min-w-0 break-words"><p className="font-bold">{String(entry.student.order + 1).padStart(2, "0")} · {entry.student.name}</p><p className="text-sm text-slate-600">Google: {entry.user.name || "—"} · {entry.user.email || "—"}</p></div>

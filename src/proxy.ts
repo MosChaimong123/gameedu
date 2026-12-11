@@ -50,6 +50,6 @@ export const config = {
   matcher: [
     "/api/student/:path*",
     "/api/classrooms/:path*",
-    "/((?!api|_next/static|_next/image|socket.io|favicon.ico|.*\\.png$).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|.*\\.png$).*)",
   ],
 };

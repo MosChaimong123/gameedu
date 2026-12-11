@@ -1,8 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
 import type { Student } from "@prisma/client";
-import type { Socket } from "socket.io-client";
 import {
     awardBehaviorPoints,
     resetBehaviorPoints,
@@ -30,21 +28,11 @@ function resolveDashboardErrorMessage(
     return normalized;
 }
 
-type ClassroomSocketPayload = {
-    type: string;
-    data: {
-        studentId?: string;
-        behaviorPoints?: number;
-    };
-};
-
 type UseClassroomPointsFlowArgs = {
     classroomId: string;
     selectedStudent: Student | null;
     selectedStudentIds: string[];
     isSelectMultiple: boolean;
-    socket: Socket | null;
-    isConnected: boolean;
     playDing: () => void;
     playThud: () => void;
     setClassroom: React.Dispatch<React.SetStateAction<ClassroomDashboardViewModel>>;
@@ -58,8 +46,6 @@ export function useClassroomPointsFlow({
     selectedStudent,
     selectedStudentIds,
     isSelectMultiple,
-    socket,
-    isConnected,
     playDing,
     playThud,
     setClassroom,
@@ -67,31 +53,6 @@ export function useClassroomPointsFlow({
     toast,
     t,
 }: UseClassroomPointsFlowArgs) {
-    useEffect(() => {
-        if (!socket || !isConnected) return;
-
-        const handleUpdate = (payload: ClassroomSocketPayload) => {
-            if (payload.type !== "POINT_UPDATE") return;
-
-            const { studentId, behaviorPoints } = payload.data;
-            if (studentId === undefined || behaviorPoints === undefined) return;
-
-            playDing();
-            setClassroom((prev) => ({
-                ...prev,
-                students: prev.students.map((student) =>
-                    student.id === studentId ? { ...student, behaviorPoints } : student
-                ),
-            }));
-        };
-
-        socket.on("classroom-event", handleUpdate);
-
-        return () => {
-            socket.off("classroom-event", handleUpdate);
-        };
-    }, [socket, isConnected, classroomId, playDing, setClassroom]);
-
     const awardPoints = async (skillId: string, weight: number) => {
         const targetStudentIds = isSelectMultiple
             ? selectedStudentIds
@@ -127,18 +88,6 @@ export function useClassroomPointsFlow({
                 });
 
             applyUpdatedStudentPoints(result.updatedStudents);
-
-            result.updatedStudents.forEach((student) => {
-                socket?.emit("classroom-update", {
-                    classId: classroomId,
-                    type: "POINT_UPDATE",
-                    data: {
-                        studentId: student.id,
-                        behaviorPoints: student.behaviorPoints,
-                        skillId,
-                    },
-                });
-            });
 
             return true;
         } catch (error) {

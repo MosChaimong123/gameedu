@@ -11,6 +11,9 @@ const mockCredentialsProvider = vi.fn((config) => ({ id: "credentials", ...confi
 const mockPrismaAdapter = vi.fn(() => ({ name: "prisma-adapter" }));
 const mockRegisterAuthSession = vi.fn();
 const mockValidateAuthSession = vi.fn();
+const mockLogAuditEvent = vi.fn();
+
+vi.mock("@/lib/security/audit-log", () => ({ logAuditEvent: mockLogAuditEvent }));
 
 vi.mock("@/lib/db", () => ({
   db: {
@@ -102,9 +105,15 @@ describe("auth core callbacks", () => {
     mockCookieGet.mockReturnValue({ value: encodeOAuthRoleIntent("TEACHER", "test-auth-secret", "login") });
     await expect(signIn?.({ user: { email: "new@gmail.com" }, account, profile: { email: "new@gmail.com", email_verified: true } } as never)).resolves.toBe(true);
     await expect(signIn?.({ user: { email: "teacher@school.edu" }, account, profile: { email: "teacher@school.edu", email_verified: true } } as never)).resolves.toBe(false);
+    expect(mockLogAuditEvent).toHaveBeenLastCalledWith(expect.objectContaining({ reason: "google_signup_email_domain" }));
     await expect(signIn?.({ user: { email: "teacher@gmail.com" }, account, profile: { email: "teacher@gmail.com", email_verified: false } } as never)).resolves.toBe(false);
+    expect(mockLogAuditEvent).toHaveBeenLastCalledWith(expect.objectContaining({ reason: "google_signup_email_unverified" }));
     mockCookieGet.mockReturnValue(undefined);
     await expect(signIn?.({ user: { email: "new@gmail.com" }, account, profile: { email: "new@gmail.com", email_verified: true } } as never)).resolves.toBe(false);
+    expect(mockLogAuditEvent).toHaveBeenLastCalledWith(expect.objectContaining({ reason: "google_signup_intent_missing" }));
+    mockCookieGet.mockReturnValue({ value: "invalid" });
+    await expect(signIn?.({ user: { email: "new@gmail.com" }, account, profile: { email: "new@gmail.com", email_verified: true } } as never)).resolves.toBe(false);
+    expect(mockLogAuditEvent).toHaveBeenLastCalledWith(expect.objectContaining({ reason: "google_signup_intent_invalid_or_expired" }));
     expect(OAUTH_ROLE_INTENT_COOKIE).toBe("gamedu_oauth_role_intent");
   });
 

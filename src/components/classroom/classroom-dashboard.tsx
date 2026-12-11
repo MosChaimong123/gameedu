@@ -44,6 +44,7 @@ import { dbAssignmentTypeToFormType } from "@/lib/assignment-type";
 import { isAssignmentDeadlinePast } from "@/lib/datetime-local";
 import { ClassroomGoogleSheetsActions } from "./classroom-google-sheets-actions";
 import { ClassroomStudentsWorkspace } from "./classroom-students-workspace";
+import { CLASSROOM_PRIMARY_BUTTON_CLASS, CLASSROOM_SECONDARY_BUTTON_CLASS } from "./classroom-ui";
 
 interface ClassroomDashboardProps {
     classroom: ClassroomDashboardViewModel;
@@ -312,7 +313,7 @@ export function ClassroomDashboard({
                         <p className="mt-1 text-sm text-slate-600">{t("classroomBehaviorWorkspaceDesc")}</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        <Button type="button" variant="outline" className="min-h-11" onClick={() => setIsSelectMultiple(true)}>
+                        <Button type="button" variant="outline" className={CLASSROOM_SECONDARY_BUTTON_CLASS} onClick={() => setIsSelectMultiple(true)}>
                             <CheckSquare className="mr-2 h-4 w-4" />
                             {t("selectMultipleStudents")}
                         </Button>
@@ -335,10 +336,10 @@ export function ClassroomDashboard({
                         <div className="mt-4 flex flex-wrap items-end justify-between gap-4 border-t border-slate-100 pt-4">
                             {workFilters}
                             <div className="flex flex-wrap items-center gap-2">
-                            <Button type="button" className="min-h-11" onClick={() => setShowAddAssignment(true)}>
+                            <Button type="button" className={CLASSROOM_PRIMARY_BUTTON_CLASS} onClick={() => setShowAddAssignment(true)}>
                                 <Plus className="mr-2 h-4 w-4" />{t("classroomWorkCreateClasswork")}
                             </Button>
-                            <Button asChild type="button" variant="outline" className="min-h-11">
+                            <Button asChild type="button" variant="outline" className={CLASSROOM_SECONDARY_BUTTON_CLASS}>
                                 <Link href={`/dashboard/lessons?assignClassId=${classroom.id}`}>
                                     <BookOpen className="mr-2 h-4 w-4" />{t("classroomWorkManageLessons")}
                                 </Link>
@@ -361,7 +362,7 @@ export function ClassroomDashboard({
                         <h2 className="font-black text-sky-950">{t("classroomAttendanceWorkspaceTitle")}</h2>
                         <p className="text-sm text-sky-800">{t("classroomAttendanceWorkspaceDesc")}</p>
                     </div>
-                    <Button type="button" onClick={enterAttendanceMode}>
+                    <Button type="button" className={CLASSROOM_PRIMARY_BUTTON_CLASS} onClick={enterAttendanceMode}>
                         <ClipboardCheck className="mr-2 h-4 w-4" />{t("takeAttendance")}
                     </Button>
                 </div>

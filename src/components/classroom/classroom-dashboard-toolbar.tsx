@@ -1,6 +1,5 @@
 "use client";
 
-import { type CSSProperties } from "react";
 import {
     ChevronDown,
     ChevronUp,
@@ -22,8 +21,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { StudentLoginsDialog } from "./student-logins-dialog";
 import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashboard/classroom-dashboard.types";
-import { getThemeAccentColor } from "@/lib/classroom-utils";
 import { buildClassroomRoomIdentity } from "@/lib/classroom-room-identity";
+import { CLASSROOM_SECONDARY_BUTTON_CLASS } from "./classroom-ui";
 
 interface ClassroomDashboardToolbarProps {
     showStudentActions?: boolean;
@@ -56,21 +55,16 @@ export function ClassroomDashboardToolbar({
     const onlineCount = classroom.students.filter((student) => onlineStudentIds.has(student.id)).length;
     const googleLinkedCount = classroom.students.filter((student) => Boolean(student.userId)).length;
     const lineLinkedCount = classroom.students.filter((student) => student.lineLink?.linked).length;
-    const toolbarAccent = getThemeAccentColor(classroom.theme);
     const roomIdentity = buildClassroomRoomIdentity(classroom);
-    const toolbarChromeStyle = {
-        "--toolbar-accent": toolbarAccent,
-    } as CSSProperties;
 
     return (
         <div
-            className="mb-6 flex flex-col overflow-hidden rounded-[22px] border border-[#d9d9dd] bg-white shadow-sm"
-            style={toolbarChromeStyle}
+            className="mb-6 flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
         >
             {/* Header */}
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#f2f2f2] bg-[#fafafa] px-6 py-5">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-slate-50 px-6 py-5">
                 <div className="flex items-center gap-4">
-                    <div className="flex h-14 w-14 flex-col items-center justify-center rounded-[16px] border border-[#e5e7eb] bg-white text-center shadow-sm">
+                    <div className="flex h-14 w-14 flex-col items-center justify-center rounded-xl border border-slate-200 bg-white text-center shadow-sm">
                         <span className="text-lg font-black leading-none text-slate-900">{roomIdentity.primary}</span>
                         <span className="mt-1 max-w-12 truncate text-[9px] font-bold text-slate-400">{roomIdentity.secondary}</span>
                     </div>
@@ -108,7 +102,7 @@ export function ClassroomDashboardToolbar({
                     </div>
                 </div>
 
-                <div className="rounded-2xl border border-[#e5e7eb] bg-white p-1 sm:shrink-0 sm:rounded-full">
+                <div className="rounded-xl border border-slate-200 bg-white p-1 sm:shrink-0">
                     <div className="flex flex-wrap items-center justify-end gap-1 sm:gap-0.5">
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -116,7 +110,7 @@ export function ClassroomDashboardToolbar({
                                     type="button"
                                     variant="ghost"
                                     size="sm"
-                                    className="h-11 min-h-[44px] rounded-full px-3 text-sm font-medium text-[#212121] shadow-none hover:text-[color:var(--toolbar-accent)]"
+                                    className={`${CLASSROOM_SECONDARY_BUTTON_CLASS} gap-2`}
                                 >
                                     <Timer className="mr-2 h-4 w-4" />
                                     {t("classroomToolsMenu")}
@@ -148,7 +142,7 @@ export function ClassroomDashboardToolbar({
             <button
                 type="button"
                 onClick={onToggleMobileToolbar}
-                className="flex w-full items-center justify-center gap-2 border-b border-[#f2f2f2] bg-white py-3 text-sm font-medium text-[#93939f] transition-colors hover:text-[color:var(--toolbar-accent)] active:bg-[#fafafa] touch-manipulation lg:hidden"
+                className="flex min-h-10 w-full items-center justify-center gap-2 border-b border-slate-200 bg-white py-3 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-950 active:bg-slate-100 touch-manipulation lg:hidden"
                 aria-expanded={mobileToolbarOpen}
             >
                 {mobileToolbarOpen ? (
@@ -161,15 +155,15 @@ export function ClassroomDashboardToolbar({
 
             {/* Toolbar sections */}
             <div className={`w-full flex-wrap bg-white ${mobileToolbarOpen ? "flex" : "max-lg:hidden"}`}>
-                {showStudentActions && <div className="flex flex-grow flex-col justify-center border-r border-b border-[#f2f2f2] px-5 py-4 sm:flex-grow-0">
-                    <p className="mb-2.5 text-xs font-normal uppercase tracking-[0.28px] text-[#93939f]">
+                {showStudentActions && <div className="flex flex-grow flex-col justify-center border-r border-b border-slate-200 px-5 py-4 sm:flex-grow-0">
+                    <p className="mb-2.5 text-xs font-bold text-slate-500">
                         {t("toolbarSectionStudents")}
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
                         <Button
                             variant="outline"
                             size="sm"
-                            className="h-9 min-h-[44px] rounded-full border-[#d9d9dd] bg-white px-3 text-sm font-medium leading-snug text-[#212121] shadow-none hover:border-[color:var(--toolbar-accent)] hover:text-[color:var(--toolbar-accent)] touch-manipulation lg:h-8 lg:min-h-0"
+                            className={CLASSROOM_SECONDARY_BUTTON_CLASS}
                             onClick={onOpenStudentManager}
                         >
                             <UserCog className="mr-1.5 h-4 w-4" />

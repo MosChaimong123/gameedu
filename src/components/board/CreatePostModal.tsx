@@ -26,6 +26,7 @@ import {
     type BoardUploadProgress,
 } from "@/lib/board-upload-client";
 import type { AppErrorCode } from "@/lib/api-error";
+import { CLASSROOM_PRIMARY_BUTTON_CLASS } from "@/components/classroom/classroom-ui";
 
 type CreatedPost = {
     id: string;
@@ -1023,7 +1024,7 @@ export function CreatePostModal({
                     <Button 
                         onClick={handleSubmit} 
                         disabled={isSubmitting || (type === 'link' && !linkUrl.trim()) || (type === 'youtube' && !youtubeUrl.trim())}
-                        className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold rounded-xl px-6 shadow-lg shadow-purple-200 hover:shadow-xl transition-all active:scale-95"
+                        className={`${CLASSROOM_PRIMARY_BUTTON_CLASS} gap-2`}
                     >
                         {isSubmitting ? (
                             <div className="flex items-center gap-2">

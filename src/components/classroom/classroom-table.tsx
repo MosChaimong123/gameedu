@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { CLASSROOM_PANEL_CLASS } from "./classroom-ui";
 import { useToast } from "@/components/ui/use-toast";
 import { useLanguage } from "@/components/providers/language-provider";
 import { AlertCircle, AlertTriangle, Check, CheckCircle2, History, Loader2, RotateCcw } from "lucide-react";
@@ -784,9 +785,9 @@ export function ClassroomTable({
             ) : null}
 
         {viewMode === "review" && pendingHomeworkReviews.length === 0 && pendingWorksheetReviews.length === 0 && (
-            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-600">{t("classroomReviewEmpty")}</div>
+            <div className={`${CLASSROOM_PANEL_CLASS} p-8 text-center text-slate-600`}>{t("classroomReviewEmpty")}</div>
         )}
-        {viewMode !== "review" && <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-sm shadow-sm">
+        {viewMode !== "review" && <div className={`${CLASSROOM_PANEL_CLASS} flex h-full min-h-0 flex-col overflow-hidden text-sm`}>
             {refreshableAssignments.length > 0 && sortedStudents.length > 0 ? (
                 <div className="flex shrink-0 justify-end border-b border-slate-200 bg-slate-50/70 px-3 py-2">
                     <Button
@@ -1129,12 +1130,12 @@ export function ClassroomTable({
             <div className="hidden min-h-0 flex-1 flex-col md:flex">
                 <div className="h-full min-h-0 flex-1 overflow-auto">
                 <Table>
-                    <TableHeader className="bg-slate-50 shadow-sm">
+                    <TableHeader className="bg-indigo-50 text-indigo-900 shadow-sm">
                         <TableRow>
-                            <TableHead className="sticky left-0 top-0 z-40 w-[220px] min-w-[220px] border-r bg-slate-50 shadow-[8px_0_12px_-12px_rgba(15,23,42,0.45)]">{t("studentName")}</TableHead>
-                            {viewMode !== "attendance" && <TableHead className="sticky top-0 z-30 w-[100px] border-r bg-emerald-50 text-center text-emerald-700">{t("classroomTableBehaviorShort")}</TableHead>}
-                            {viewMode === "attendance" && <TableHead className="sticky top-0 z-30 min-w-[140px] border-r bg-sky-50 text-center text-sky-700">{t("status")}</TableHead>}
-                            {viewMode === "full" && <TableHead className="sticky top-0 z-30 w-[100px] border-r bg-blue-50 text-center text-blue-700">{t("academicPointsColumnLabel")}</TableHead>}
+                            <TableHead className="sticky left-0 top-0 z-40 w-[220px] min-w-[220px] border-r border-indigo-100 bg-indigo-50 pl-5 font-bold text-indigo-900 shadow-[8px_0_12px_-12px_rgba(15,23,42,0.2)]">{t("studentName")}</TableHead>
+                            {viewMode !== "attendance" && <TableHead className="sticky top-0 z-30 w-[100px] border-r border-indigo-100 bg-indigo-50 text-center font-bold text-emerald-700">{t("classroomTableBehaviorShort")}</TableHead>}
+                            {viewMode === "attendance" && <TableHead className="sticky top-0 z-30 min-w-[140px] border-r border-indigo-100 bg-indigo-50 py-3 text-center font-bold text-sky-700">{t("status")}</TableHead>}
+                            {viewMode === "full" && <TableHead className="sticky top-0 z-30 w-[100px] border-r border-indigo-100 bg-indigo-50 text-center font-bold text-sky-700">{t("academicPointsColumnLabel")}</TableHead>}
                             {viewMode === "full" && assignments.map((a) => {
                                 const formType = dbAssignmentTypeToFormType(a.type);
                                 const dl = formatDeadlineDisplayTh(a.deadline);
@@ -1143,10 +1144,10 @@ export function ClassroomTable({
                                 <TableHead
                                     key={a.id}
                                     id={`assignment-col-${a.id}`}
-                                    className={`sticky top-0 z-30 border-r bg-slate-50 text-center ${formType === "checklist" ? "min-w-[160px]" : "min-w-[100px]"}`}
+                                    className={`sticky top-0 z-30 border-r border-indigo-100 bg-indigo-50 text-center text-indigo-900 ${formType === "checklist" ? "min-w-[160px]" : "min-w-[100px]"}`}
                                 >
                                     <div className="flex flex-col items-center gap-0.5 px-0.5">
-                                        <span className="font-bold text-slate-800 leading-tight">{a.name}</span>
+                                        <span className="font-bold text-indigo-900 leading-tight">{a.name}</span>
                                         {formType === "checklist" ? (
                                             <span className="text-[10px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-full font-semibold">
                                                 {t("classroomTableChecklistHeader", {
@@ -1155,7 +1156,7 @@ export function ClassroomTable({
                                                 })}
                                             </span>
                                         ) : (
-                                            <span className="text-[10px] text-slate-400">{t("maxScore", { score: a.maxScore })}</span>
+                                            <span className="text-[10px] text-slate-500">{t("maxScore", { score: a.maxScore })}</span>
                                         )}
                                         <span
                                             className={cn(
@@ -1186,11 +1187,11 @@ export function ClassroomTable({
                             <TableRow
                                 key={student.id}
                                 data-state={selectedStudentIds.includes(student.id) ? "selected" : undefined}
-                                className="group hover:bg-slate-50/50 data-[state=selected]:bg-indigo-50/70"
+                                className="group h-16 even:bg-slate-50/80 hover:bg-indigo-50/50 data-[state=selected]:bg-indigo-50/70"
                             >
                                 <TableCell 
                                         className={cn(
-                                        "sticky left-0 z-20 w-[220px] min-w-[220px] border-r bg-white transition-colors shadow-[8px_0_12px_-12px_rgba(15,23,42,0.45)] group-hover:bg-slate-50",
+                                        "sticky left-0 z-20 w-[220px] min-w-[220px] border-r bg-white pl-5 transition-colors shadow-[8px_0_12px_-12px_rgba(15,23,42,0.45)] group-even:bg-slate-50/80 group-hover:bg-indigo-50",
                                         onStudentClick && "cursor-pointer hover:bg-indigo-50 active:bg-indigo-100",
                                         selectedStudentIds.includes(student.id) && "bg-indigo-50"
                                     )}

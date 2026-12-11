@@ -10,6 +10,7 @@ import { PostCard } from "./PostCard";
 import type { BoardPostCardData } from "./PostCard";
 import { CreatePostModal } from "./CreatePostModal";
 import { getBoardWithPosts, ensureDefaultBoard } from "@/lib/actions/board-actions";
+import { CLASSROOM_PANEL_CLASS, CLASSROOM_PRIMARY_BUTTON_CLASS, CLASSROOM_SECONDARY_BUTTON_CLASS } from "@/components/classroom/classroom-ui";
 
 type BoardData = {
     id: string;
@@ -119,7 +120,7 @@ export function ClassBoard({ classId, studentId, userId, isTeacher }: ClassBoard
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                    <div className="rounded-xl bg-indigo-600 p-2 text-white shadow-lg shadow-indigo-200">
+                    <div className="rounded-xl bg-emerald-600 p-2 text-white shadow-sm">
                         <MessageSquare className="h-5 w-5" />
                     </div>
                     <div>
@@ -134,14 +135,14 @@ export function ClassBoard({ classId, studentId, userId, isTeacher }: ClassBoard
                         size="icon"
                         onClick={() => fetchBoard(true)}
                         disabled={isRefreshing}
-                        className="rounded-xl border-slate-200"
+                        className={CLASSROOM_SECONDARY_BUTTON_CLASS}
                         aria-label={t("teacherCommandRefresh")}
                     >
                         <RefreshCw className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />
                     </Button>
                     <Button
                         onClick={() => setShowCreateModal(true)}
-                        className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 px-4 font-black text-white shadow-lg shadow-indigo-200 transition-all hover:shadow-xl active:scale-95"
+                        className={`${CLASSROOM_PRIMARY_BUTTON_CLASS} gap-2`}
                     >
                         <Plus className="h-5 w-5" />
                         <span>{t("boardWriteIdea")}</span>
@@ -150,7 +151,7 @@ export function ClassBoard({ classId, studentId, userId, isTeacher }: ClassBoard
             </div>
 
             {posts.length === 0 ? (
-                <div className="rounded-3xl border-2 border-dashed border-slate-200 bg-white p-12 text-center">
+                <div className={`${CLASSROOM_PANEL_CLASS} border-dashed p-12 text-center`}>
                     <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-slate-50">
                         <Layout className="h-10 w-10 text-slate-200" />
                     </div>
@@ -159,7 +160,7 @@ export function ClassBoard({ classId, studentId, userId, isTeacher }: ClassBoard
                     <Button
                         onClick={() => setShowCreateModal(true)}
                         variant="outline"
-                        className="rounded-xl border-indigo-200 font-bold text-indigo-600 hover:bg-indigo-50"
+                        className={CLASSROOM_SECONDARY_BUTTON_CLASS}
                     >
                         {t("boardCreateFirstPost")}
                     </Button>

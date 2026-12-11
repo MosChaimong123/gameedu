@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { getThemeBgStyle, getThemeHorizontalBgClass } from "@/lib/classroom-utils";
 import { CalendarDays, CheckSquare, ChevronLeft, ChevronRight, Users } from "lucide-react";
 import type { SavedGroupSummary } from "./toolkit/group-maker";
+import { CLASSROOM_ATTENDANCE_BANNER_CLASS } from "./classroom-ui";
 
 type AttendanceBannerProps = {
     theme: string;
@@ -36,9 +37,8 @@ export function ClassroomAttendanceBanner({
         <div
             className={cn(
                 "mb-6 flex flex-col gap-4 rounded-xl p-4 text-white shadow-md animate-in slide-in-from-top-2 lg:flex-row lg:items-center lg:justify-between",
-                getThemeHorizontalBgClass(theme)
+                CLASSROOM_ATTENDANCE_BANNER_CLASS
             )}
-            style={getThemeBgStyle(theme)}
         >
             <div className="flex items-center gap-4">
                 <div className="rounded-lg bg-white/18 p-2 ring-1 ring-white/20 backdrop-blur-sm">

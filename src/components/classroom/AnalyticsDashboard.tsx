@@ -27,6 +27,7 @@ import {
 import { loadClassroomAnalytics, type AnalyticsData } from "@/lib/classroom-tab-loaders";
 import { AcademicGradingSettingsDialog } from "@/components/classroom/academic-grading-settings-dialog";
 import { useToast } from "@/components/ui/use-toast";
+import { CLASSROOM_PANEL_CLASS, CLASSROOM_PRIMARY_BUTTON_CLASS, CLASSROOM_SECONDARY_BUTTON_CLASS, CLASSROOM_TABLE_HEADER_CLASS } from "./classroom-ui";
 
 function attendanceSegmentLabel(
   t: (key: string, params?: Record<string, string | number>) => string,
@@ -231,7 +232,7 @@ export function AnalyticsDashboard({ classId, googleSheetsEnabled = false }: { c
     }));
 
   return (
-    <div className="space-y-6 animate-in fade-in">
+    <section className={`${CLASSROOM_PANEL_CLASS} space-y-6 p-4 animate-in fade-in sm:p-6`}>
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -246,10 +247,10 @@ export function AnalyticsDashboard({ classId, googleSheetsEnabled = false }: { c
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => setAcademicSettingsOpen(true)} size="sm" variant="outline" className="gap-2 rounded-xl font-bold">
+          <Button onClick={() => setAcademicSettingsOpen(true)} size="sm" variant="outline" className={`${CLASSROOM_SECONDARY_BUTTON_CLASS} gap-2`}>
             <Settings2 className="h-4 w-4" /> {t("academicConfigOpenAction")}
           </Button>
-          <Button onClick={handleExportCsv} size="sm" className="gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black">
+          <Button onClick={handleExportCsv} size="sm" className={`${CLASSROOM_PRIMARY_BUTTON_CLASS} gap-2`}>
             <FileSpreadsheet className="w-4 h-4" /> {t("analyticsExportCsvButton")}
           </Button>
         </div>
@@ -257,13 +258,13 @@ export function AnalyticsDashboard({ classId, googleSheetsEnabled = false }: { c
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { icon: <BookOpenCheck className="w-5 h-5 text-indigo-500" />, label: t("analyticsAssignmentCountLabel"), value: String(data.academicSummary.assignmentCount), bg: "bg-indigo-50", border: "border-indigo-100" },
-          { icon: <CheckCircle2 className="w-5 h-5 text-emerald-500" />, label: t("analyticsOverallSubmissionRateLabel"), value: `${data.academicSummary.submissionRate}%`, bg: "bg-emerald-50", border: "border-emerald-100" },
-          { icon: <Gauge className="w-5 h-5 text-sky-500" />, label: weightedFormulaActive ? t("academicWeightedClassAverageLabel") : t("analyticsClassAverageLabel"), value: `${effectiveClassAverage}%`, bg: "bg-sky-50", border: "border-sky-100" },
-          { icon: <UserRoundSearch className="w-5 h-5 text-rose-500" />, label: t("analyticsStudentsNeedAttentionLabel"), value: String(data.academicSummary.studentsNeedingAttention), bg: "bg-rose-50", border: "border-rose-100" },
+          { icon: <BookOpenCheck className="w-5 h-5 text-indigo-500" />, label: t("analyticsAssignmentCountLabel"), value: String(data.academicSummary.assignmentCount) },
+          { icon: <CheckCircle2 className="w-5 h-5 text-emerald-500" />, label: t("analyticsOverallSubmissionRateLabel"), value: `${data.academicSummary.submissionRate}%` },
+          { icon: <Gauge className="w-5 h-5 text-sky-500" />, label: weightedFormulaActive ? t("academicWeightedClassAverageLabel") : t("analyticsClassAverageLabel"), value: `${effectiveClassAverage}%` },
+          { icon: <UserRoundSearch className="w-5 h-5 text-rose-500" />, label: t("analyticsStudentsNeedAttentionLabel"), value: String(data.academicSummary.studentsNeedingAttention) },
         ].map((card, i) => (
           <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }}
-            className={`rounded-2xl border-2 ${card.border} ${card.bg} p-4 flex items-center gap-3 shadow-sm`}>
+            className={`${CLASSROOM_PANEL_CLASS} flex items-center gap-3 p-4`}>
             <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-sm shrink-0">
               {card.icon}
             </div>
@@ -275,8 +276,8 @@ export function AnalyticsDashboard({ classId, googleSheetsEnabled = false }: { c
         ))}
       </div>
 
-      <section className="overflow-hidden rounded-2xl border border-indigo-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-indigo-100 bg-indigo-50/70 px-5 py-4">
+      <section className={`${CLASSROOM_PANEL_CLASS} overflow-hidden`}>
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-4">
           <div>
             <h3 className="flex items-center gap-2 font-black text-slate-900">
               <Calculator className="h-4 w-4 text-indigo-600" />
@@ -318,7 +319,7 @@ export function AnalyticsDashboard({ classId, googleSheetsEnabled = false }: { c
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+              <thead className={`${CLASSROOM_TABLE_HEADER_CLASS} text-xs uppercase`}>
                 <tr>
                   <th className="px-4 py-3 text-left">{t("analyticsTableNameHeader")}</th>
                   <th className="px-4 py-3 text-center">{t("academicWeightedScoreLabel")}</th>
@@ -752,6 +753,6 @@ export function AnalyticsDashboard({ classId, googleSheetsEnabled = false }: { c
         }
         assignments={data.assignmentStats.map((assignment) => ({ id: assignment.id, name: assignment.name }))}
       />
-    </div>
+    </section>
   );
 }

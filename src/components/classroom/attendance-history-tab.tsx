@@ -22,6 +22,7 @@ import {
     getLocalizedErrorMessageFromResponse,
     tryLocalizeFetchNetworkFailureMessage,
 } from "@/lib/ui-error-messages";
+import { CLASSROOM_PANEL_CLASS, CLASSROOM_SECONDARY_BUTTON_CLASS } from "./classroom-ui";
 
 interface AttendanceHistoryTabProps {
     classId: string;
@@ -181,7 +182,7 @@ export function AttendanceHistoryTab({ classId, onOpenDate }: AttendanceHistoryT
 
     return (
         <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-4">
-            <Card className="shadow-sm">
+            <Card className={CLASSROOM_PANEL_CLASS}>
                 <CardHeader className="flex flex-col gap-4 space-y-0 border-b border-slate-100 pb-5 lg:flex-row lg:items-end lg:justify-between">
                     <div>
                         <CardTitle>{t("attendanceTermSummaryTitle")}</CardTitle>
@@ -190,7 +191,7 @@ export function AttendanceHistoryTab({ classId, onOpenDate }: AttendanceHistoryT
                     <div className="grid w-full gap-2 sm:grid-cols-2 lg:w-auto lg:min-w-[520px]">
                         <label className="text-xs font-bold text-slate-600">{t("attendanceTermFromLabel")}<span className="mt-1 block text-base font-black text-slate-900">{formatAttendanceDate(termFrom, language)}</span><input type="date" value={termFrom} max={termTo} onChange={(event) => setTermFrom(event.target.value)} className="mt-1 flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm" /></label>
                         <label className="text-xs font-bold text-slate-600">{t("attendanceTermToLabel")}<span className="mt-1 block text-base font-black text-slate-900">{formatAttendanceDate(termTo, language)}</span><input type="date" value={termTo} min={termFrom} onChange={(event) => setTermTo(event.target.value)} className="mt-1 flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm" /></label>
-                        <Button type="button" variant="outline" className="gap-2 sm:col-span-2 sm:justify-self-end" disabled={!termSummary?.recordCount} onClick={exportAttendanceCsv}><Download className="h-4 w-4" />{t("attendanceExportCsv")}</Button>
+                        <Button type="button" variant="outline" className={`${CLASSROOM_SECONDARY_BUTTON_CLASS} gap-2 sm:col-span-2 sm:justify-self-end`} disabled={!termSummary?.recordCount} onClick={exportAttendanceCsv}><Download className="h-4 w-4" />{t("attendanceExportCsv")}</Button>
                     </div>
                 </CardHeader>
                 <CardContent className="space-y-6 pt-5">

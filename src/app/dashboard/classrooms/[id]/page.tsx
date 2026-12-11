@@ -16,6 +16,7 @@ import { isCoursesUiEnabled } from "@/lib/courses-ui-enabled";
 import { ClassroomPageTabs } from "./classroom-page-tabs";
 import { isGoogleSheetsGradebookEnabledForClass } from "@/lib/google-workspace/google-sheets-rollout";
 import { getLineGroupName } from "@/lib/line-bot/client";
+import { CLASSROOM_CONTENT_CLASS, CLASSROOM_TABS_LIST_CLASS } from "@/components/classroom/classroom-ui";
 
 interface ClassroomPageProps {
     params: Promise<{
@@ -64,7 +65,7 @@ export default async function ClassroomPage(props: ClassroomPageProps) {
 
     const classroom = {
         ...classroomResult.classroom,
-        lineBotGroups: await Promise.all(classroomResult.classroom.lineBotGroups.map(async (group) => ({
+        lineBotGroups: await Promise.all((classroomResult.classroom.lineBotGroups ?? []).map(async (group) => ({
             ...group,
             name: await getLineGroupName(group.lineGroupId) ?? group.name,
         }))),
@@ -78,18 +79,18 @@ export default async function ClassroomPage(props: ClassroomPageProps) {
                 defaultValue={requestedTab}
                 className="flex w-full flex-1 flex-col"
             >
-                <TabsList className="mb-4 h-auto w-full justify-start gap-0.5 overflow-x-auto overflow-y-hidden rounded-full border border-[#e5e7eb] bg-white p-1 text-[#212121] shadow-none">
+                <TabsList className={`${CLASSROOM_TABS_LIST_CLASS} mb-4`}>
                     <TranslatedTabsTriggers />
                 </TabsList>
 
-                <TabsContent value="overview" className="mt-0 flex-1 overflow-y-auto">
+                <TabsContent value="overview" className={`${CLASSROOM_CONTENT_CLASS} mt-0 flex-1 overflow-y-auto`}>
                     <ClassroomOverview
                         classroom={classroom}
                         googleSheetsEnabled={isGoogleSheetsGradebookEnabledForClass(classroom.id)}
                     />
                 </TabsContent>
 
-                <TabsContent value="students" className="mt-0 flex-1">
+                <TabsContent value="students" className={`${CLASSROOM_CONTENT_CLASS} mt-0 flex-1`}>
                     <ClassroomDashboard
                         classroom={classroom}
                         initialStudentLookup={studentLookup}
@@ -98,7 +99,7 @@ export default async function ClassroomPage(props: ClassroomPageProps) {
                     />
                 </TabsContent>
 
-                <TabsContent value="work" className="mt-0 flex-1 overflow-y-auto">
+                <TabsContent value="work" className={`${CLASSROOM_CONTENT_CLASS} mt-0 flex-1 overflow-y-auto`}>
                     <ClassroomWorkTabs
                         classroom={classroom}
                         defaultSection={workSection}
@@ -108,11 +109,11 @@ export default async function ClassroomPage(props: ClassroomPageProps) {
                     />
                 </TabsContent>
 
-                <TabsContent value="line-work" className="mt-0 flex-1 overflow-y-auto">
+                <TabsContent value="line-work" className={`${CLASSROOM_CONTENT_CLASS} mt-0 flex-1 overflow-y-auto`}>
                     <ClassroomLineManagerPage classroom={classroom} />
                 </TabsContent>
 
-                <TabsContent value="attendance" className="mt-0 flex-1 overflow-y-auto">
+                <TabsContent value="attendance" className={`${CLASSROOM_CONTENT_CLASS} mt-0 flex-1 overflow-y-auto`}>
                     <ClassroomAttendanceBehaviorTabs
                         key={attendanceSection}
                         classroom={classroom}
@@ -120,14 +121,14 @@ export default async function ClassroomPage(props: ClassroomPageProps) {
                     />
                 </TabsContent>
 
-                <TabsContent value="results" className="mt-0 flex-1 overflow-y-auto">
+                <TabsContent value="results" className={`${CLASSROOM_CONTENT_CLASS} mt-0 flex-1 overflow-y-auto`}>
                     <AnalyticsDashboard
                         classId={classroom.id}
                         googleSheetsEnabled={isGoogleSheetsGradebookEnabledForClass(classroom.id)}
                     />
                 </TabsContent>
 
-                <TabsContent value="board" className="mt-0 flex-1 overflow-y-auto bg-slate-50/50 p-4">
+                <TabsContent value="board" className={`${CLASSROOM_CONTENT_CLASS} mt-0 flex-1 overflow-y-auto bg-slate-50/50 p-4`}>
                     <ClassBoard classId={classroom.id} userId={session.user.id} isTeacher={true} />
                 </TabsContent>
 

@@ -35,6 +35,7 @@ import { canUseLineFeature } from "@/lib/line-bot/plan-access";
 import { isWithinClassroomLineQuietHours } from "@/lib/line-bot/reminder-settings";
 import { parseClassroomAcademicConfig } from "@/lib/services/classroom-settings/academic-config";
 import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashboard/classroom-dashboard.types";
+import { CLASSROOM_PANEL_CLASS, CLASSROOM_PRIMARY_BUTTON_CLASS } from "./classroom-ui";
 
 type ClassroomLineAssignmentPanelProps = {
     classroom: ClassroomDashboardViewModel;
@@ -1584,7 +1585,7 @@ export function ClassroomLineAssignmentPanel({
     }
 
     return (
-        <section className={cn("rounded-[22px] border border-[#d9d9dd] bg-white p-4 shadow-sm sm:p-6", className, connectionDialogOnly && "hidden")}>
+        <section className={cn(CLASSROOM_PANEL_CLASS, "p-4 sm:p-6", className, connectionDialogOnly && "hidden")}>
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                     <p className="text-xs font-semibold uppercase tracking-[0.28px] text-[#93939f]">
@@ -1610,7 +1611,7 @@ export function ClassroomLineAssignmentPanel({
                             : "ยังไม่ได้เชื่อม LINE"}
                     </span>
                     {connectedGroupCount === 0 ? (
-                        <Button type="button" size="sm" className="h-9 rounded-full" onClick={openBindingManager}>
+                        <Button type="button" size="sm" className={`${CLASSROOM_PRIMARY_BUTTON_CLASS} gap-1.5`} onClick={openBindingManager}>
                             <Link2 className="mr-1.5 h-4 w-4" />
                             เชื่อม LINE กับห้องนี้
                         </Button>
@@ -1620,7 +1621,7 @@ export function ClassroomLineAssignmentPanel({
                                 <Button
                                     type="button"
                                     size="sm"
-                                    className="h-9 rounded-full bg-[#000000] text-white hover:opacity-85"
+                                    className={`${CLASSROOM_PRIMARY_BUTTON_CLASS} gap-1.5`}
                                     onClick={() => void handleBulkReminder()}
                                     disabled={bulkSending || !lineReminderUnlocked}
                                 >

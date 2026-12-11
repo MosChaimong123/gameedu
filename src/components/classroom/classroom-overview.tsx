@@ -8,7 +8,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { GoogleSheetsConnectionPanel } from "@/components/classroom/google-sheets-connection-panel";
 import { ClassroomLineManagerPage } from "@/components/classroom/classroom-line-manager-page";
 import {
-    ArrowRight,
     AlertTriangle,
     BookOpenCheck,
     CalendarDays,
@@ -25,6 +24,7 @@ import { useLanguage } from "@/components/providers/language-provider";
 import { parseClassroomAcademicConfig } from "@/lib/services/classroom-settings/academic-config";
 import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashboard/classroom-dashboard.types";
 import { normalizeAttendanceStatus } from "@/lib/attendance-status";
+import { CLASSROOM_PANEL_CLASS, CLASSROOM_SECONDARY_BUTTON_CLASS } from "./classroom-ui";
 
 type ClassroomOverviewProps = {
     classroom: ClassroomDashboardViewModel;
@@ -39,6 +39,11 @@ function formatDate(value: Date | string | null | undefined, language: "th" | "e
     }).format(new Date(value));
 }
 
+function getMissingStudentDisplayName(student: ClassroomDashboardViewModel["students"][number]) {
+    const name = student.name.trim();
+    return name && !/^\d+$/.test(name) ? name : "ไม่พบชื่อจริง";
+}
+
 export function ClassroomOverview({ classroom, googleSheetsEnabled = false }: ClassroomOverviewProps) {
     const { language, t } = useLanguage();
     const router = useRouter();
@@ -48,6 +53,8 @@ export function ClassroomOverview({ classroom, googleSheetsEnabled = false }: Cl
     const academicConfig = parseClassroomAcademicConfig(classroom.academicConfig);
     const activeTerm = academicConfig.terms.find((term) => term.id === academicConfig.activeTermId);
     const visibleAssignments = classroom.assignments.filter((assignment) => assignment.visible);
+    const trackedAssignmentIds = new Set(Object.keys(academicConfig.assignmentMappings));
+    const trackedVisibleAssignments = visibleAssignments.filter((assignment) => trackedAssignmentIds.has(assignment.id));
     const scoredSubmissions = classroom.students.flatMap((student) => student.submissions).filter((submission) => submission.score !== null);
     const averagePercent = scoredSubmissions.length === 0
         ? null
@@ -62,13 +69,7 @@ export function ClassroomOverview({ classroom, googleSheetsEnabled = false }: Cl
     const attendanceRate = classroom.students.length === 0
         ? null
         : Math.round((attendanceReady / classroom.students.length) * 100);
-    const submissionSlots = visibleAssignments.length * classroom.students.length;
-    const submittedSlots = classroom.students.reduce(
-        (sum, student) => sum + student.submissions.filter((submission) => visibleAssignments.some((assignment) => assignment.id === submission.assignmentId)).length,
-        0
-    );
-    const missingSubmissions = Math.max(submissionSlots - submittedSlots, 0);
-    const missingByAssignment = visibleAssignments.map((assignment) => {
+    const missingByAssignment = trackedVisibleAssignments.map((assignment) => {
         const submittedStudentIds = new Set(classroom.students.flatMap((student) =>
             student.submissions.some((submission) => submission.assignmentId === assignment.id) ? [student.id] : []
         ));
@@ -76,6 +77,7 @@ export function ClassroomOverview({ classroom, googleSheetsEnabled = false }: Cl
         return { assignment, missingStudents };
     }).filter((item) => item.missingStudents.length > 0)
         .sort((left, right) => right.missingStudents.length - left.missingStudents.length || left.assignment.name.localeCompare(right.assignment.name, "th"));
+    const missingSubmissions = missingByAssignment.reduce((total, item) => total + item.missingStudents.length, 0);
     const pendingReview = classroom.students.reduce(
         (sum, student) => sum + student.submissions.filter((submission) => submission.submittedAt && submission.score === null).length,
         0
@@ -132,7 +134,7 @@ export function ClassroomOverview({ classroom, googleSheetsEnabled = false }: Cl
             </section>
 
             <div className="grid gap-5 lg:grid-cols-2">
-                <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <section className={`${CLASSROOM_PANEL_CLASS} p-5`}>
                     <h2 className="font-black text-slate-950">{t("classroomOverviewAttentionTitle")}</h2>
                     <div className="mt-4 space-y-3">
                         {overdueAssignments.slice(0, 3).map((assignment) => (
@@ -141,7 +143,7 @@ export function ClassroomOverview({ classroom, googleSheetsEnabled = false }: Cl
                         {upcomingAssignments.slice(0, 3).map((assignment) => (
                             <div key={`upcoming-${assignment.id}`} className="flex items-start gap-3 rounded-xl bg-indigo-50 p-3 text-indigo-900"><CalendarDays className="mt-0.5 h-5 w-5 shrink-0" /><span>{t("classroomOverviewUpcomingAssignment", { name: assignment.name, time: formatDate(assignment.deadline, language) || "–" })}</span></div>
                         ))}
-                        {missingSubmissions > 0 ? <div className="flex items-start gap-3 rounded-xl bg-amber-50 p-3 text-amber-900"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" /><div className="min-w-0 flex-1"><p className="font-bold">รวมค้างส่ง {missingSubmissions} งาน</p><ol className="mt-2 space-y-2 text-sm">{missingByAssignment.map(({ assignment, missingStudents }) => <li key={`missing-${assignment.id}`} className="rounded-lg bg-white/70 p-2"><p className="font-bold">งาน “{assignment.name}” — ยังไม่ส่ง {missingStudents.length} คน</p><ul className="mt-1 list-inside list-disc break-words">{missingStudents.map((student) => { const studentName = student.nickname || student.name; const label = /^\d+$/.test(studentName.trim()) ? `เลขที่ ${studentName.trim()}` : studentName; return <li key={student.id}>{label}</li>; })}</ul></li>)}</ol></div></div> : null}
+                        {missingSubmissions > 0 ? <div className="flex items-start gap-3 rounded-xl bg-amber-50 p-3 text-amber-900"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" /><div className="min-w-0 flex-1"><p className="font-bold">รวมค้างส่ง {missingSubmissions} งาน</p><ol className="mt-2 space-y-2 text-sm">{missingByAssignment.map(({ assignment, missingStudents }) => <li key={`missing-${assignment.id}`} className="rounded-lg bg-white/70 p-2"><p className="font-bold">งาน “{assignment.name}” — ยังไม่ส่ง {missingStudents.length} คน</p><ul className="mt-1 list-inside list-disc break-words">{missingStudents.map((student) => <li key={student.id}>{getMissingStudentDisplayName(student)}</li>)}</ul></li>)}</ol></div></div> : null}
                         {pendingReview > 0 ? <div className="flex items-start gap-3 rounded-xl bg-sky-50 p-3 text-sky-900"><Clock3 className="mt-0.5 h-5 w-5 shrink-0" /><span>{t("classroomOverviewPendingReviews", { count: pendingReview })}</span></div> : null}
                         {missingSubmissions === 0 && pendingReview === 0 && overdueAssignments.length === 0 && upcomingAssignments.length === 0 ? <div className="flex items-center gap-3 rounded-xl bg-emerald-50 p-3 text-emerald-900"><CheckCircle2 className="h-5 w-5" />{t("analyticsNoAttentionNeeded")}</div> : null}
                     </div>
@@ -155,7 +157,7 @@ export function ClassroomOverview({ classroom, googleSheetsEnabled = false }: Cl
                     </div>
                 </section>
 
-                <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <section className={`${CLASSROOM_PANEL_CLASS} p-5`}>
                     <h2 className="font-black text-slate-950">{t("classroomOverviewConnectionsTitle")}</h2>
                     <div className="mt-4 space-y-3">
                         <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 p-4">
@@ -166,7 +168,7 @@ export function ClassroomOverview({ classroom, googleSheetsEnabled = false }: Cl
                                     type="button"
                                     size="sm"
                                     variant="outline"
-                                    className="min-h-10"
+                                    className={CLASSROOM_SECONDARY_BUTTON_CLASS}
                                     aria-label={`${t("classroomOverviewGoogleSheetsSettings")} · ${t("classroomOverviewGoogleSheetsTitle")}`}
                                     onClick={() => setSheetsSettingsOpen(true)}
                                 >
@@ -175,25 +177,29 @@ export function ClassroomOverview({ classroom, googleSheetsEnabled = false }: Cl
                                 </Button>
                             </div>
                         </div>
-                        <button
-                            type="button"
-                            onClick={() => setLineConnectionOpen(true)}
-                            className="group flex min-h-20 w-full items-center justify-between gap-4 rounded-xl border border-slate-200 p-4 text-left transition-colors hover:border-emerald-300 hover:bg-emerald-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
-                            aria-label={`LINE · ${lineGroup?.name || t("classroomOverviewNotConnected")} · ${t("classroomOverviewManageLine")}`}
-                        >
+                        <div className="flex min-h-20 items-center justify-between gap-4 rounded-xl border border-slate-200 p-4">
                             <div className="flex min-w-0 items-center gap-3">
                                 <MessageCircleMore className="h-5 w-5 shrink-0 text-emerald-600" />
                                 <div className="min-w-0">
                                     <p className="font-bold text-slate-900">LINE</p>
                                     <p className="truncate text-xs text-slate-500">{lineGroup?.name || t("classroomOverviewNotConnected")}</p>
-                                    <p className="mt-1 text-xs font-medium text-emerald-700">{t("classroomOverviewManageLine")}</p>
                                 </div>
                             </div>
                             <div className="flex shrink-0 items-center gap-2">
                                 <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${lineGroup?.isActive ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>{lineGroup?.isActive ? t("classroomOverviewConnectionReady") : t("classroomOverviewNotConnected")}</span>
-                                <ArrowRight className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-emerald-700" aria-hidden="true" />
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    className={CLASSROOM_SECONDARY_BUTTON_CLASS}
+                                    aria-label={`${t("classroomOverviewManageLine")} · LINE`}
+                                    onClick={() => setLineConnectionOpen(true)}
+                                >
+                                    <Settings2 className="mr-2 h-4 w-4" aria-hidden="true" />
+                                    {t("classroomOverviewManageLine")}
+                                </Button>
                             </div>
-                        </button>
+                        </div>
                     </div>
                 </section>
             </div>

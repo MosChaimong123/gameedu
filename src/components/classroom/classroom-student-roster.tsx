@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashboard/classroom-dashboard.types";
+import { CLASSROOM_PANEL_CLASS, CLASSROOM_SECONDARY_BUTTON_CLASS, CLASSROOM_TABLE_HEADER_CLASS } from "./classroom-ui";
 
 type Student = ClassroomDashboardViewModel["students"][number];
 type StatusFilter = "all" | "linked" | "unlinked" | "line-linked" | "line-unlinked";
@@ -72,7 +73,7 @@ export function ClassroomStudentRoster({
         String((Number.isFinite(student.order) ? student.order : index) + 1).padStart(2, "0");
 
     return (
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <section className={`${CLASSROOM_PANEL_CLASS} overflow-hidden`}>
             <div className="flex flex-col gap-3 border-b border-slate-100 p-4 xl:flex-row xl:items-center xl:justify-between">
                 <div>
                     <h2 className="font-black text-slate-950">{t("classroomStudentRosterTitle")}</h2>
@@ -105,7 +106,7 @@ export function ClassroomStudentRoster({
                         <option value="line-linked">LINE · {lineStatus(true)}</option>
                         <option value="line-unlinked">LINE · {lineStatus(false)}</option>
                     </select>
-                    {onManageRoster ? <Button type="button" variant="outline" className="min-h-11 rounded-xl" onClick={onManageRoster}><UsersRound className="mr-2 h-4 w-4" />{t("classroomManageRoster")}</Button> : null}
+                    {onManageRoster ? <Button type="button" variant="outline" className={CLASSROOM_SECONDARY_BUTTON_CLASS} onClick={onManageRoster}><UsersRound className="mr-2 h-4 w-4" />{t("classroomManageRoster")}</Button> : null}
                     {toolbarActions}
                 </div>
             </div>
@@ -155,10 +156,10 @@ export function ClassroomStudentRoster({
                     <div className="hidden overflow-x-auto md:block">
                         <Table>
                             <TableHeader>
-                                <TableRow className="bg-slate-50">
-                                    <TableHead>{t("studentName")}</TableHead>
-                                    <TableHead>Google</TableHead>
-                                    <TableHead>LINE</TableHead>
+                                <TableRow className={CLASSROOM_TABLE_HEADER_CLASS}>
+                                    <TableHead className="pl-5">{t("studentName")}</TableHead>
+                                    <TableHead className="px-5">Google</TableHead>
+                                    <TableHead className="px-5">LINE</TableHead>
                                     <TableHead className="w-36 text-right">{t("actions")}</TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -168,10 +169,10 @@ export function ClassroomStudentRoster({
                                     return (
                                         <TableRow
                                             key={student.id}
-                                            className={cn(isSelected && "bg-indigo-50")}
+                                            className={cn("h-16 even:bg-slate-50/80 hover:bg-indigo-50/50", isSelected && "bg-indigo-50")}
                                             aria-selected={isSelectMultiple ? isSelected : undefined}
                                         >
-                                            <TableCell className="font-bold text-slate-900">
+                                            <TableCell className="pl-5 font-bold text-slate-900">
                                                 <span className="flex items-center gap-3">
                                                     <span className="flex h-9 min-w-9 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 px-2 text-xs font-black tabular-nums text-indigo-700 shadow-sm">
                                                         {studentNumber(student, index)}
@@ -179,10 +180,10 @@ export function ClassroomStudentRoster({
                                                     <span className="min-w-0"><span className="block truncate">{student.name}</span>{student.nickname ? <span className="block truncate text-xs font-normal text-slate-500">{student.nickname}</span> : null}</span>
                                                 </span>
                                             </TableCell>
-                                            <TableCell>
+                                            <TableCell className="px-5">
                                                 {student.userId ? <span className="block max-w-72"><span className="block truncate text-sm font-semibold text-slate-800">{student.user?.name || googleStatus(true)}</span><span className="block truncate text-xs text-slate-500">{student.user?.email || (language === "th" ? "ไม่พบอีเมล" : "Email unavailable")}</span></span> : <span aria-label={language === "th" ? "ยังไม่เชื่อมบัญชี Google" : "Google account not linked"} className="text-slate-300">—</span>}
                                             </TableCell>
-                                            <TableCell>
+                                            <TableCell className="px-5">
                                                 {student.lineLink?.linked ? <span className="block max-w-56 truncate text-sm font-semibold text-slate-800">{lineIdentity(student)}</span> : <span aria-label={language === "th" ? "ยังไม่เชื่อม LINE" : "LINE not linked"} className="text-slate-300">—</span>}
                                             </TableCell>
                                             <TableCell className="text-right">

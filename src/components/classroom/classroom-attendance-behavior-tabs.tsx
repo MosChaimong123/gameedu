@@ -9,6 +9,7 @@ import { AttendanceHistoryTab } from "./attendance-history-tab";
 import { ClassroomDashboard } from "./classroom-dashboard";
 import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashboard/classroom-dashboard.types";
 import { requestClassroomNavigation } from "./classroom-navigation-guard";
+import { CLASSROOM_TABS_LIST_CLASS, CLASSROOM_TAB_TRIGGER_CLASS } from "./classroom-ui";
 
 type AttendanceWorkspace = "take" | "history" | "behavior";
 
@@ -41,14 +42,14 @@ export function ClassroomAttendanceBehaviorTabs({
                 router.replace(`${pathname}?${next.toString()}`, { scroll: false });
             }}
         >
-            <TabsList className="grid h-auto w-full grid-cols-1 gap-1 rounded-2xl border border-slate-200 bg-slate-50 p-1 sm:grid-cols-3">
-                <TabsTrigger value="take" className="min-h-11 rounded-xl gap-2">
+            <TabsList className={CLASSROOM_TABS_LIST_CLASS}>
+                <TabsTrigger value="take" className={`${CLASSROOM_TAB_TRIGGER_CLASS} gap-2`}>
                     <ClipboardCheck className="h-4 w-4" />{t("classroomAttendanceTakeTab")}
                 </TabsTrigger>
-                <TabsTrigger value="history" className="min-h-11 rounded-xl gap-2">
+                <TabsTrigger value="history" className={`${CLASSROOM_TAB_TRIGGER_CLASS} gap-2`}>
                     <History className="h-4 w-4" />{t("classroomAttendanceHistoryTab")}
                 </TabsTrigger>
-                <TabsTrigger value="behavior" className="min-h-11 rounded-xl gap-2">
+                <TabsTrigger value="behavior" className={`${CLASSROOM_TAB_TRIGGER_CLASS} gap-2`}>
                     <Sparkles className="h-4 w-4" />{t("classroomBehaviorTab")}
                 </TabsTrigger>
             </TabsList>

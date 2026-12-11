@@ -9,6 +9,7 @@ import { ClassroomTable, type AssignmentWithChecklist } from "./classroom-table"
 import { ClassroomLessonsProgressTab } from "./classroom-lessons-progress-tab";
 import { ClassroomCoursesProgressTab } from "./classroom-courses-progress-tab";
 import type { ClassroomDashboardViewModel } from "@/lib/services/classroom-dashboard/classroom-dashboard.types";
+import { CLASSROOM_TABS_LIST_CLASS, CLASSROOM_TAB_TRIGGER_CLASS } from "./classroom-ui";
 
 type ClassroomWorkTabsProps = {
     classroom: ClassroomDashboardViewModel;
@@ -57,11 +58,11 @@ export function ClassroomWorkTabs({
             }}
             className="space-y-4"
         >
-            <TabsList className="h-auto w-full justify-start gap-1 overflow-x-auto rounded-xl border bg-slate-50 p-1">
-                <TabsTrigger value="assignments">{t("classroomWorkAssignments")}</TabsTrigger>
-                <TabsTrigger value="review">{t("classroomWorkReview")}</TabsTrigger>
-                <TabsTrigger value="lessons">{t("classroomWorkLessons")}</TabsTrigger>
-                {coursesEnabled && <TabsTrigger value="courses">{t("classroomWorkCourses")}</TabsTrigger>}
+            <TabsList className={CLASSROOM_TABS_LIST_CLASS}>
+                <TabsTrigger className={CLASSROOM_TAB_TRIGGER_CLASS} value="assignments">{t("classroomWorkAssignments")}</TabsTrigger>
+                <TabsTrigger className={CLASSROOM_TAB_TRIGGER_CLASS} value="review">{t("classroomWorkReview")}</TabsTrigger>
+                <TabsTrigger className={CLASSROOM_TAB_TRIGGER_CLASS} value="lessons">{t("classroomWorkLessons")}</TabsTrigger>
+                {coursesEnabled && <TabsTrigger className={CLASSROOM_TAB_TRIGGER_CLASS} value="courses">{t("classroomWorkCourses")}</TabsTrigger>}
             </TabsList>
             <TabsContent value="assignments" className="mt-0">
                 <ClassroomDashboard

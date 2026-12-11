@@ -19,7 +19,6 @@ const nextConfig: NextConfig = {
   experimental: {
     cpus: 2,
   },
-  serverExternalPackages: ["pokemon-showdown"],
   images: {
     dangerouslyAllowSVG: true,
     contentDispositionType: 'attachment',
